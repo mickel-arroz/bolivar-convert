@@ -5,16 +5,14 @@ import { useAdvice } from '@/hooks/useAdvice'
 import { AdviceCard } from '@/components/billetera/AdviceCard'
 import { ADVICE_MAX_LENGTH, GENERIC_ADVICE, type StoredAdvice } from '@/lib/wallet/advice'
 
-const todos = (text: string) => ({ '1m': text, '6m': text, '1y': text, all: text })
-
 const SAVED: StoredAdvice = {
-  stats: todos('En comida se te fue casi todo.'),
+  stats: 'En comida se te fue casi todo.',
   budget: 'Recorta ocio este mes.',
   generatedAt: '2026-09-20T10:00:00.000Z',
 }
 
 const FRESH: StoredAdvice = {
-  stats: todos('Hoy: vas bien con el ahorro.'),
+  stats: 'Hoy: vas bien con el ahorro.',
   budget: 'Hoy: frena las compras.',
   generatedAt: '2026-09-21T10:00:00.000Z',
 }
@@ -142,7 +140,7 @@ describe('useAdvice', () => {
 
 describe('AdviceCard', () => {
   it('muestra el texto genérico cuando no hay consejo', () => {
-    render(<AdviceCard title="En qué se te fue el dinero" text={GENERIC_ADVICE.stats['1m']} />)
+    render(<AdviceCard title="En qué se te fue el dinero" text={GENERIC_ADVICE.stats} />)
 
     expect(screen.getByTestId('advice-text')).toHaveTextContent('Registra tus ingresos y gastos')
     expect(screen.getByText('En qué se te fue el dinero')).toBeInTheDocument()
@@ -156,7 +154,7 @@ describe('AdviceCard', () => {
   })
 
   it('mientras se lee lo guardado muestra un skeleton y no el texto genérico', () => {
-    render(<AdviceCard title="Consejo" text={GENERIC_ADVICE.stats['1m']} loading />)
+    render(<AdviceCard title="Consejo" text={GENERIC_ADVICE.stats} loading />)
 
     expect(screen.getByTestId('advice-skeleton')).toBeInTheDocument()
     expect(screen.queryByTestId('advice-text')).not.toBeInTheDocument()

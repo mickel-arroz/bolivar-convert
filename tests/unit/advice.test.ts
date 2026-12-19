@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from 'vitest'
 import {
   ADVICE_ATTEMPTS_PER_DAY,
   ADVICE_MAX_LENGTH,
-  ADVICE_PERIODS,
   ADVICE_REJECT_LENGTH,
   GENERIC_ADVICE,
   canAttemptAdviceToday,
@@ -16,16 +15,11 @@ import {
 
 const CHAIN = ['modelo-a', 'modelo-b', 'modelo-c']
 
-type Periodos = Record<'1m' | '6m' | '1y' | 'all', string>
-
-/** El mismo texto para los cuatro períodos. */
-const todos = (text: string): Periodos => ({ '1m': text, '6m': text, '1y': text, all: text })
-
-function json(stats: string | Periodos, budget: string): string {
-  return JSON.stringify({ stats: typeof stats === 'string' ? todos(stats) : stats, budget })
+function json(stats: unknown, budget: string): string {
+  return JSON.stringify({ stats, budget })
 }
 
-const consejo = (stats: string, budget: string) => ({ stats: todos(stats), budget })
+const consejo = (stats: string, budget: string) => ({ stats, budget })
 
 describe('canAttemptAdviceToday', () => {
   const TODAY = '2026-09-21'
@@ -84,9 +78,10 @@ describe('meetsAdviceThreshold', () => {
 })
 
 describe('parseAdviceResponse', () => {
-  it('acepta un texto de Estadísticas por período y el de Presupuestos', () => {
-    const stats = { '1m': 'Este mes.', '6m': 'Seis meses.', '1y': 'Este año.', all: 'Desde siempre.' }
-    expect(parseAdviceResponse(json(stats, 'Mira adelante.'))).toEqual({ stats, budget: 'Mira adelante.' })
+  it('acepta un texto de Estadísticas y el de Presupuestos', () => {
+    expect(parseAdviceResponse(json('Desde siempre.', 'Mira adelante.'))).toEqual(
+      consejo('Desde siempre.', 'Mira adelante.')
+    )
   })
 
   it('acepta JSON envuelto en vallas de código', () => {
@@ -94,22 +89,15 @@ describe('parseAdviceResponse', () => {
     expect(parseAdviceResponse(raw)).toEqual(consejo('Atrás.', 'Adelante.'))
   })
 
-  it('descarta una respuesta a la que le falta algún período o el de Presupuestos', () => {
+  it('descarta una respuesta a la que le falta el de Estadísticas o el de Presupuestos', () => {
     expect(parseAdviceResponse(json('Atrás.', '   '))).toBeNull()
-    expect(
-      parseAdviceResponse(json({ '1m': 'a', '6m': 'b', '1y': 'c', all: ' ' }, 'Adelante.'))
-    ).toBeNull()
-    expect(parseAdviceResponse(JSON.stringify({ stats: 'un solo texto', budget: 'b' }))).toBeNull()
+    expect(parseAdviceResponse(json(' ', 'Adelante.'))).toBeNull()
+    expect(parseAdviceResponse(json({ all: 'por período' }, 'Adelante.'))).toBeNull()
     expect(parseAdviceResponse('Un único párrafo sin nada más.')).toBeNull()
   })
 
-  it('parte en cinco párrafos una respuesta sin JSON: los cuatro períodos y luego Presupuestos', () => {
-    const prosa = ['Mes.', 'Semestre.', 'Año.', 'Todo.', 'Ajusta ocio.'].join('\n\n')
-    expect(parseAdviceResponse(prosa)).toEqual({
-      stats: { '1m': 'Mes.', '6m': 'Semestre.', '1y': 'Año.', all: 'Todo.' },
-      budget: 'Ajusta ocio.',
-    })
-    expect(parseAdviceResponse('Atrás.\n\nAdelante.')).toBeNull()
+  it('parte en dos párrafos una respuesta sin JSON: Estadísticas y luego Presupuestos', () => {
+    expect(parseAdviceResponse('Atrás.\n\nAdelante.')).toEqual(consejo('Atrás.', 'Adelante.'))
   })
 
   it('quita los espacios de los bordes de cada párrafo', () => {
@@ -121,7 +109,7 @@ describe('parseAdviceResponse', () => {
   it('nunca recorta un consejo que se pasa un poco del límite del prompt', () => {
     const long = 'b'.repeat(ADVICE_MAX_LENGTH + 50)
     const advice = parseAdviceResponse(json(long, 'Adelante.'))
-    expect(advice?.stats['1y']).toBe(long)
+    expect(advice?.stats).toBe(long)
   })
 
   it('acepta un párrafo justo en 3 veces el límite', () => {
@@ -131,7 +119,7 @@ describe('parseAdviceResponse', () => {
 
   it('descarta la respuesta cuando cualquier párrafo pasa de 3 veces el límite', () => {
     const tooLong = 'd'.repeat(ADVICE_REJECT_LENGTH + 1)
-    expect(parseAdviceResponse(json({ ...todos('Atrás.'), '6m': tooLong }, 'Adelante.'))).toBeNull()
+    expect(parseAdviceResponse(json(tooLong, 'Adelante.'))).toBeNull()
     expect(parseAdviceResponse(json('Atrás.', tooLong))).toBeNull()
   })
 
@@ -142,13 +130,9 @@ describe('parseAdviceResponse', () => {
 })
 
 describe('GENERIC_ADVICE', () => {
-  it('tiene un texto de Estadísticas para cada período', () => {
-    expect(Object.keys(GENERIC_ADVICE.stats).sort()).toEqual([...ADVICE_PERIODS].sort())
-  })
-
   it('habla de planes de ahorro, no de metas de ahorro', () => {
     expect(GENERIC_ADVICE.budget).toContain('plan de ahorro')
-    expect(`${Object.values(GENERIC_ADVICE.stats).join(' ')} ${GENERIC_ADVICE.budget}`).not.toMatch(
+    expect(`${GENERIC_ADVICE.stats} ${GENERIC_ADVICE.budget}`).not.toMatch(
       /metas? de ahorro/i
     )
   })
@@ -205,15 +189,12 @@ describe('runAdviceChain', () => {
   it('acepta la prosa sin JSON del último recurso de la cadena', async () => {
     const call = vi.fn(async (model: string) => {
       if (model !== 'modelo-c') throw new Error('sin cuota')
-      return ['Mes.', 'Semestre.', 'Año.', 'Todo.', 'Recorta ocio.'].join('\n\n')
+      return 'Todo.\n\nRecorta ocio.'
     })
 
     const advice = await runAdviceChain('prompt', CHAIN, call)
 
-    expect(advice).toEqual({
-      stats: { '1m': 'Mes.', '6m': 'Semestre.', '1y': 'Año.', all: 'Todo.' },
-      budget: 'Recorta ocio.',
-    })
+    expect(advice).toEqual(consejo('Todo.', 'Recorta ocio.'))
     expect(call).toHaveBeenCalledTimes(3)
   })
 
@@ -226,7 +207,7 @@ describe('runAdviceChain', () => {
 
     expect(advice).toBeNull()
     expect(call).toHaveBeenCalledTimes(CHAIN.length)
-    expect(GENERIC_ADVICE.stats['1m'].length).toBeGreaterThan(0)
+    expect(GENERIC_ADVICE.stats.length).toBeGreaterThan(0)
     expect(GENERIC_ADVICE.budget.length).toBeGreaterThan(0)
   })
 
@@ -238,13 +219,13 @@ describe('runAdviceChain', () => {
 })
 
 describe('statsFromStorage', () => {
-  it('lee el consejo de Estadísticas guardado por período', () => {
-    const stats = { '1m': 'Mes.', '6m': 'Semestre.', '1y': 'Año.', all: 'Todo.' }
-    expect(statsFromStorage(stats, 'viejo')).toEqual(stats)
+  it('lee el texto guardado', () => {
+    expect(statsFromStorage(null, 'Desde siempre.')).toBe('Desde siempre.')
   })
 
-  it('un consejo guardado antes de los períodos usa su único texto en los cuatro', () => {
-    expect(statsFromStorage(null, 'Un solo texto.')).toEqual(todos('Un solo texto.'))
+  it('uno guardado con un texto por Periodo usa el de todo', () => {
+    const byPeriod = { '1m': 'Mes.', '6m': 'Semestre.', '1y': 'Año.', all: 'Todo.' }
+    expect(statsFromStorage(byPeriod, 'Mes.')).toBe('Todo.')
   })
 
   it('sin nada usable devuelve null', () => {

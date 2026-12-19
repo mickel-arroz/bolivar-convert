@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { buildAdvicePayload, buildAdvicePrompt, type AdviceInput } from '@/lib/wallet/advicePayload'
-import { ADVICE_MAX_LENGTH, ADVICE_PERIODS } from '@/lib/wallet/advice'
+import { ADVICE_MAX_LENGTH } from '@/lib/wallet/advice'
 import type { Rates } from '@/constants/rates'
 
 const RATES: Rates = {
@@ -108,15 +108,13 @@ describe('buildAdvicePayload', () => {
     ])
   })
 
-  it('lleva los totales por categoría de cada período, con el nombre que escribió el usuario', () => {
+  it('lleva los totales por categoría de todo el historial, con el nombre que escribió el usuario', () => {
     const payload = buildAdvicePayload(input(), RATES)
 
-    for (const period of ADVICE_PERIODS) {
-      expect(payload.periods[period].categories).toContainEqual({ name: 'Comida', kind: 'expense', total: 120 })
-    }
+    expect(payload.history.categories).toContainEqual({ name: 'Comida', kind: 'expense', total: 120 })
   })
 
-  it('cada período cuenta solo los movimientos de su rango', () => {
+  it('el historial cuenta también los movimientos viejos', () => {
     const hace3Meses = new Date()
     hace3Meses.setMonth(hace3Meses.getMonth() - 3)
     const fecha = hace3Meses.toISOString().slice(0, 10)
@@ -138,10 +136,7 @@ describe('buildAdvicePayload', () => {
       RATES
     )
 
-    expect(payload.periods['1m'].income).toBe(0)
-    expect(payload.periods['6m'].income).toBe(500)
-    expect(payload.periods['1y'].income).toBe(500)
-    expect(payload.periods.all.income).toBe(500)
+    expect(payload.history.income).toBe(500)
   })
 
   it('lleva el avance de cada presupuesto y de cada meta', () => {
@@ -161,12 +156,12 @@ describe('buildAdvicePayload', () => {
     ])
   })
 
-  it('lleva el patrimonio una vez y los ingresos y gastos totales de cada período', () => {
+  it('lleva el patrimonio y los ingresos y gastos totales del historial, sin desglose por período', () => {
     const payload = buildAdvicePayload(input(), RATES)
 
     expect(payload.netWorth).toBe(880)
-    expect(Object.keys(payload.periods)).toEqual([...ADVICE_PERIODS])
-    expect(payload.periods['1m']).toMatchObject({ income: 0, expense: 120 })
+    expect(payload).not.toHaveProperty('periods')
+    expect(payload.history).toMatchObject({ income: 0, expense: 120 })
   })
 
   it('lleva el Restante por pagar de cada lista y el Restante total por pagar', () => {
@@ -175,7 +170,7 @@ describe('buildAdvicePayload', () => {
     expect(payload.shopping).toEqual({ lists: [{ name: 'Mercado', remaining: 50 }], remaining: 50 })
   })
 
-  it('lleva lo aportado a cada plan dentro del período, neto de retiros', () => {
+  it('lleva lo aportado a cada plan en todo el historial, neto de retiros', () => {
     const payload = buildAdvicePayload(
       input({
         goalContributions: [
@@ -188,8 +183,7 @@ describe('buildAdvicePayload', () => {
     )
 
     expect(payload.goals[0]).toMatchObject({ saved: 750 })
-    expect(payload.periods['1m'].goals).toEqual([{ name: 'Viaje a Mérida', contributed: 250, currency: 'USD' }])
-    expect(payload.periods.all.goals).toEqual([{ name: 'Viaje a Mérida', contributed: 750, currency: 'USD' }])
+    expect(payload.history.goals).toEqual([{ name: 'Viaje a Mérida', contributed: 750, currency: 'USD' }])
   })
 
   it('lo que le falta a un plan nunca es negativo, y sin Meta no hay nada que alcanzar', () => {
@@ -285,7 +279,7 @@ describe('buildAdvicePayload', () => {
     )
 
     expect(payload.accounts).toEqual([])
-    expect(payload.periods['1m'].categories).toEqual([])
+    expect(payload.history.categories).toEqual([])
     expect(payload.shopping).toEqual({ lists: [], remaining: 0 })
   })
 })
@@ -329,8 +323,9 @@ describe('buildAdvicePrompt', () => {
     const prompt = buildAdvicePrompt(buildAdvicePayload(input(), RATES))
     const statsLine = prompt.split('\n').find((l) => l.startsWith('- "stats"')) ?? ''
 
-    for (const period of ADVICE_PERIODS) expect(statsLine).toContain(`"${period}"`)
-    expect(statsLine).toContain('"periods"')
+    expect(statsLine).toContain('"history"')
+    expect(statsLine).toContain('todo su historial')
+    expect(statsLine).not.toMatch(/"1m"|"6m"|"1y"/)
     expect(statsLine).toContain('planes de ahorro')
     expect(statsLine).toContain('cuánto le falta')
     expect(statsLine).toContain('listas de compras')

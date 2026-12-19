@@ -16,7 +16,7 @@ vi.mock('@/hooks/useWalletResource', () => ({
 vi.mock('@/hooks/useAdvice', () => ({
   useAdvice: () => ({
     advice: {
-      stats: { '1m': 'Consejo del mes.', '6m': 'Consejo del semestre.', '1y': 'Consejo del año.', all: 'Consejo de siempre.' },
+      stats: 'Consejo de siempre.',
       budget: '',
     },
     loaded: adviceLoaded,

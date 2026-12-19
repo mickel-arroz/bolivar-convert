@@ -64,8 +64,8 @@ export async function saveAdvice(
     {
       id: ADVICE_ROW_ID,
       user_id: userId,
-      stats_by_period: advice.stats,
-      stats_text: advice.stats['1m'],
+      stats_by_period: null,
+      stats_text: advice.stats,
       budget_text: advice.budget,
       generated_at: advice.generatedAt,
       advice_date: day,

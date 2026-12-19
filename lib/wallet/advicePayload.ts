@@ -17,11 +17,10 @@ import type {
   GoalContribution,
   ShoppingList,
   ShoppingListItem,
-  TimeRange,
   Transaction,
   Transfer,
 } from '@/hooks/useWallet'
-import { ADVICE_MAX_LENGTH, ADVICE_PERIODS } from './advice'
+import { ADVICE_MAX_LENGTH } from './advice'
 import {
   computeAccountFunds,
   computeStats,
@@ -75,17 +74,17 @@ export interface AdvicePayload {
   }[]
   /** Listas de compras: el Restante por pagar de cada una y el **Restante total por pagar**. */
   shopping: { lists: { name: string; remaining: number | null }[]; remaining: number | null }
-  /** Lo que mira hacia atrás, en cada período de Estadísticas. */
-  periods: Record<TimeRange, AdvicePeriod>
+  /** Lo que mira hacia atrás: todo el historial, el mismo Periodo que muestra Estadísticas. */
+  history: AdvicePeriod
 }
 
-/** Un período de Estadísticas: sus totales, sus categorías y lo aportado a cada plan. */
+/** Todo el historial: sus totales, sus categorías y lo aportado a cada plan. */
 export interface AdvicePeriod {
   income: number
   expense: number
   /** Totales por categoría, con el nombre que el usuario le puso. */
   categories: { name: string; kind: 'income' | 'expense'; total: number }[]
-  /** Lo aportado a cada plan en el período, neto de retiros; solo los que se movieron. */
+  /** Lo aportado a cada plan, neto de retiros; solo los que se movieron. */
   goals: { name: string; contributed: number; currency: CurrencyId }[]
 }
 
@@ -105,41 +104,36 @@ export function buildAdvicePayload(input: AdviceInput, rates: Rates): AdvicePayl
   })
   const accountById = new Map(input.accounts.map((a) => [a.id, a]))
 
-  const statsFor = (timeRange: TimeRange) =>
-    computeStats(
-      {
-        accounts: input.accounts,
-        transactions: input.transactions,
-        transfers: input.transfers,
-        categories: input.categories,
-        budgets: input.budgets,
-        budgetTransfers: input.budgetTransfers,
-      },
-      rates,
-      { displayCurrency, statsRateSource, timeRange }
-    )
-  const statsByPeriod = new Map(ADVICE_PERIODS.map((period) => [period, statsFor(period)]))
-  // El patrimonio y los presupuestos del mes no dependen del período.
-  const stats = statsByPeriod.get('all')!
+  const stats = computeStats(
+    {
+      accounts: input.accounts,
+      transactions: input.transactions,
+      transfers: input.transfers,
+      categories: input.categories,
+      budgets: input.budgets,
+      budgetTransfers: input.budgetTransfers,
+    },
+    rates,
+    { displayCurrency, statsRateSource, timeRange: 'all' }
+  )
 
-  const savedByGoal = sumGoalContributions(input.goalContributions, inPeriod('all')).saved
+  const { saved: savedByGoal, contributed } = sumGoalContributions(
+    input.goalContributions,
+    inPeriod('all')
+  )
 
-  const period = (range: TimeRange): AdvicePeriod => {
-    const periodStats = statsByPeriod.get(range)!
-    const { contributed } = sumGoalContributions(input.goalContributions, inPeriod(range))
-    return {
-      income: round2(periodStats.incomeVsExpense.income),
-      expense: round2(periodStats.incomeVsExpense.expense),
-      categories: periodStats.categorySummary.map((row) => ({
-        name: row.name,
-        kind: row.kind,
-        total: round2(row.total),
-      })),
-      goals: input.goals.flatMap((goal) => {
-        const amount = round2(contributed.get(goal.id) ?? 0)
-        return amount === 0 ? [] : [{ name: goal.name, contributed: amount, currency: goal.currency }]
-      }),
-    }
+  const history: AdvicePeriod = {
+    income: round2(stats.incomeVsExpense.income),
+    expense: round2(stats.incomeVsExpense.expense),
+    categories: stats.categorySummary.map((row) => ({
+      name: row.name,
+      kind: row.kind,
+      total: round2(row.total),
+    })),
+    goals: input.goals.flatMap((goal) => {
+      const amount = round2(contributed.get(goal.id) ?? 0)
+      return amount === 0 ? [] : [{ name: goal.name, contributed: amount, currency: goal.currency }]
+    }),
   }
 
   const resolvedRates = resolveRates(rates, statsRateSource)
@@ -181,14 +175,11 @@ export function buildAdvicePayload(input: AdviceInput, rates: Rates): AdvicePayl
       lists: shopping.rows.map((row) => ({ name: row.name, remaining: round2OrNull(row.remaining) })),
       remaining: round2OrNull(shopping.remaining),
     },
-    periods: Object.fromEntries(ADVICE_PERIODS.map((range) => [range, period(range)])) as Record<
-      TimeRange,
-      AdvicePeriod
-    >,
+    history,
   }
 }
 
-/** El prompt de una sola petición que devuelve los consejos de Estadísticas por período y el de Presupuestos. */
+/** El prompt de una sola petición que devuelve el consejo de Estadísticas y el de Presupuestos. */
 export function buildAdvicePrompt(payload: AdvicePayload, now: Date = new Date()): string {
   return [
     'Eres un asesor financiero personal venezolano, cercano y claro. Hablas en español de Venezuela, tuteando, concreto y sin formalidades.',
@@ -199,7 +190,7 @@ export function buildAdvicePrompt(payload: AdvicePayload, now: Date = new Date()
     JSON.stringify(payload),
     '',
     'Devuelve EXACTAMENTE un objeto JSON con dos claves:',
-    '- "stats": un objeto con cuatro textos que miran hacia atrás, uno por período, con las claves "1m" (el último mes), "6m" (los últimos 6 meses), "1y" (el último año) y "all" (desde siempre). Cada uno usa solo los datos de su período en "periods": sus ingresos y gastos totales ("income", "expense"), sus categorías más grandes y lo que aportó a sus planes de ahorro en ese período, neto de retiros ("goals" del período). Además comenta su patrimonio ("netWorth"), cuánto le falta a cada plan con Meta para alcanzarla (en "goals", "missing") y cuánto compromete lo que le falta por pagar en sus listas de compras (en "shopping"), y recomienda a dónde asignar el dinero. Los cuatro textos deben ser distintos entre sí: cada uno habla de lo que pasó en su período. Puedes destacar los planes o listas que más pesen, sin enumerar todo uno por uno. No enumeres los gastos menores uno por uno.',
+    '- "stats": un texto que mira hacia atrás, sobre todo su historial (desde su primer movimiento hasta hoy), con los datos de "history": sus ingresos y gastos totales ("income", "expense"), sus categorías más grandes y lo que aportó a sus planes de ahorro, neto de retiros ("goals" de "history"). Además comenta su patrimonio ("netWorth"), cuánto le falta a cada plan con Meta para alcanzarla (en "goals", "missing") y cuánto compromete lo que le falta por pagar en sus listas de compras (en "shopping"), y recomienda a dónde asignar el dinero. Puedes destacar los planes o listas que más pesen, sin enumerar todo uno por uno. No enumeres los gastos menores uno por uno.',
     '- "budget": mira hacia adelante. Qué conviene ajustar este mes, considerando sus presupuestos, sus planes de ahorro (en "goals"; "target" es la Meta del plan, opcional) y lo que le falta por pagar en sus listas de compras.',
     '',
     `Cada texto debe ser un solo párrafo de máximo ${ADVICE_MAX_LENGTH} caracteres.`,

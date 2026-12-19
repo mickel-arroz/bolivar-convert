@@ -228,7 +228,7 @@ export function EstadisticasTab({ wallet }: EstadisticasTabProps) {
   const adviceCard = (
     <AdviceCard
       title="En qué se te fue el dinero"
-      text={advice.stats[STATS_TIME_RANGE]}
+      text={advice.stats}
       loading={!adviceLoaded || !statsReady}
     />
   )

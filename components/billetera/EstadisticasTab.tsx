@@ -45,12 +45,8 @@ const BY_PERIOD: Record<Grouping, string> = {
 /** Con tan pocos puntos, una línea sin marcas apenas se ve (con uno, nada). */
 const FEW_POINTS = 2
 
-const RANGES: { id: TimeRange; label: string }[] = [
-  { id: '1m', label: '1M' },
-  { id: '6m', label: '6M' },
-  { id: '1y', label: '1A' },
-  { id: 'all', label: 'Todo' },
-]
+/** Estadísticas siempre miran todo el historial: no hay selector de Periodo. */
+const STATS_TIME_RANGE: TimeRange = 'all'
 
 const chartConfig: ChartConfig = {
   income: { label: 'Ingresos', color: 'var(--rate-usd)' },
@@ -70,12 +66,12 @@ function fillsRow(index: number, count: number): boolean {
 }
 
 export function EstadisticasTab({ wallet }: EstadisticasTabProps) {
-  const { state, setTimeRange, setDisplayCurrency, setStatsRateSource } = wallet
+  const { state, setDisplayCurrency, setStatsRateSource } = wallet
   const cur = state.displayCurrency
   const { advice, loaded: adviceLoaded } = useAdvice()
 
   const selection = {
-    timeRange: state.timeRange,
+    timeRange: STATS_TIME_RANGE,
     displayCurrency: cur,
     statsRateSource: state.statsRateSource,
   }
@@ -173,7 +169,7 @@ export function EstadisticasTab({ wallet }: EstadisticasTabProps) {
         expense={stats.incomeVsExpense.expense}
         byPeriod={BY_PERIOD[stats.grouping]}
         currency={cur}
-        timeRange={state.timeRange}
+        timeRange={STATS_TIME_RANGE}
         className={className}
       />
     ),
@@ -183,7 +179,7 @@ export function EstadisticasTab({ wallet }: EstadisticasTabProps) {
         className={className}
         rows={stats.budgetRange}
         usage={stats.budgetUsage}
-        timeRange={state.timeRange}
+        timeRange={STATS_TIME_RANGE}
       />
     ),
     expenseByCategory: (className) => (
@@ -210,7 +206,7 @@ export function EstadisticasTab({ wallet }: EstadisticasTabProps) {
       <SavingsPlansStatsCard
         key="savingsPlans"
         plans={stats.savingsPlans}
-        timeRange={state.timeRange}
+        timeRange={STATS_TIME_RANGE}
         currency={cur}
         className={className}
       />
@@ -220,7 +216,7 @@ export function EstadisticasTab({ wallet }: EstadisticasTabProps) {
         key="shoppingLists"
         lists={stats.shoppingLists}
         rateSource={stats.params.statsRateSource}
-        timeRange={state.timeRange}
+        timeRange={STATS_TIME_RANGE}
         currency={cur}
         className={className}
       />
@@ -232,56 +228,35 @@ export function EstadisticasTab({ wallet }: EstadisticasTabProps) {
   const adviceCard = (
     <AdviceCard
       title="En qué se te fue el dinero"
-      text={advice.stats[state.timeRange]}
+      text={advice.stats[STATS_TIME_RANGE]}
       loading={!adviceLoaded || !statsReady}
     />
   )
 
-  // Moneda, fuente de tasa y Periodo: arriba de todo, también mientras cargan las cifras.
+  // Moneda y fuente de tasa: arriba de todo, también mientras cargan las cifras.
   const selectors = (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      {/* Izquierda: moneda de visualización + fuente de tasa */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Mostrar en
-          </span>
-          <div className="w-32">
-            <CurrencyToggle value={cur} onChange={setDisplayCurrency} />
-          </div>
-        </div>
-        <div className="flex items-center gap-1 rounded-lg bg-muted/50 p-1">
-          {(['bcvUsd', 'binanceUsdAvg'] as const).map((src) => (
-            <Button
-              key={src}
-              variant="ghost"
-              size="sm"
-              onClick={() => setStatsRateSource(src)}
-              className={cn(
-                'h-7 px-2.5 text-[10px] font-bold uppercase tracking-wider',
-                state.statsRateSource === src && 'bg-background shadow-sm'
-              )}
-            >
-              {src === 'bcvUsd' ? 'BCV' : 'Binance'}
-            </Button>
-          ))}
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          Mostrar en
+        </span>
+        <div className="w-32">
+          <CurrencyToggle value={cur} onChange={setDisplayCurrency} />
         </div>
       </div>
-
-      {/* Derecha: rango de tiempo */}
-      <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/50 p-1 sm:justify-end">
-        {RANGES.map((r) => (
+      <div className="flex items-center gap-1 rounded-lg bg-muted/50 p-1">
+        {(['bcvUsd', 'binanceUsdAvg'] as const).map((src) => (
           <Button
-            key={r.id}
-            variant={state.timeRange === r.id ? 'secondary' : 'ghost'}
+            key={src}
+            variant="ghost"
             size="sm"
-            onClick={() => setTimeRange(r.id)}
+            onClick={() => setStatsRateSource(src)}
             className={cn(
-              'h-8 px-3 text-[10px] font-bold uppercase tracking-wider',
-              state.timeRange === r.id && 'bg-background shadow-sm'
+              'h-7 px-2.5 text-[10px] font-bold uppercase tracking-wider',
+              state.statsRateSource === src && 'bg-background shadow-sm'
             )}
           >
-            {r.label}
+            {src === 'bcvUsd' ? 'BCV' : 'Binance'}
           </Button>
         ))}
       </div>

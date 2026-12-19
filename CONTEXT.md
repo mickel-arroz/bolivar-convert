@@ -131,7 +131,7 @@ _Avoid_: completados, pendientes, hechos
 ### Estadísticas
 
 **Periodo**:
-El tramo de tiempo que el usuario elige en Estadísticas: el último mes, los últimos 6 meses, el último año o todo. Toda card de Estadísticas lo respeta; las cifras que son estado de hoy (lo ahorrado frente a la Meta, el Restante por pagar) lo acompañan sin depender de él.
+El tramo de tiempo que miran las Estadísticas. Hoy está fijo en «todo» (desde el primer movimiento) y no hay selector; el cálculo sigue soportando el último mes, los últimos 6 meses y el último año. Toda card de Estadísticas lo respeta; las cifras que son estado de hoy (lo ahorrado frente a la Meta, el Restante por pagar) lo acompañan sin depender de él.
 _Avoid_: rango, filtro, intervalo, fechas
 
 **Agrupación**:

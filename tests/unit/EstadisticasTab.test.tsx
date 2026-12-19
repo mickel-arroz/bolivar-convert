@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { EstadisticasTab } from '@/components/billetera/EstadisticasTab'
-import type { BudgetStatusRow, CategorySummaryRow, TimeRange, WalletApi } from '@/hooks/useWallet'
+import type { BudgetStatusRow, CategorySummaryRow, WalletApi } from '@/hooks/useWallet'
 import { EMPTY_STATS_VIEW, type StatsView } from '@/lib/wallet/statsView'
 
 let stats: StatsView | undefined
@@ -48,17 +48,15 @@ const expenseRow: CategorySummaryRow = {
 function renderTab(
   data: StatsView | undefined,
   accounts: { id: string }[] = [],
-  timeRange: TimeRange = '1m',
   /** Sin `fresh`, los datos se dejan tal cual: pueden ser de otra selección. */
   fresh = true
 ) {
   stats =
     data && fresh
-      ? { ...data, params: { timeRange, displayCurrency: 'USD', statsRateSource: 'bcvUsd' } }
+      ? { ...data, params: { timeRange: 'all', displayCurrency: 'USD', statsRateSource: 'bcvUsd' } }
       : data
   const wallet = {
-    state: { displayCurrency: 'USD', statsRateSource: 'bcvUsd', timeRange, accounts },
-    setTimeRange: vi.fn(),
+    state: { displayCurrency: 'USD', statsRateSource: 'bcvUsd', timeRange: '1m', accounts },
     setDisplayCurrency: vi.fn(),
     setStatsRateSource: vi.fn(),
     syncedVersion: 0,
@@ -364,7 +362,7 @@ describe('EstadisticasTab — porcentaje al pasar sobre las barras', () => {
   })
 })
 
-describe('EstadisticasTab — Presupuesto vs gastado según el rango', () => {
+describe('EstadisticasTab — Presupuesto vs gastado de todo el historial', () => {
   const budgetRow = {
     budget: { id: 'b', categoryId: 'food', currency: 'USD', month: '2026-11' },
     categoryName: 'Comida',
@@ -379,14 +377,9 @@ describe('EstadisticasTab — Presupuesto vs gastado según el rango', () => {
   } as BudgetStatusRow
   const withBudget = { ...EMPTY, budgetRange: [budgetRow] }
 
-  it.each([
-    ['1m', 'este mes'],
-    ['6m', 'en los últimos 6 meses'],
-    ['1y', 'en el último año'],
-    ['all', 'desde tu primer presupuesto'],
-  ] as const)('con %s dice que abarca %s', (range, text) => {
-    renderTab(withBudget, [], range)
-    expect(card('Presupuesto vs gastado')).toHaveTextContent(text)
+  it('abarca desde el primer presupuesto', () => {
+    renderTab(withBudget)
+    expect(card('Presupuesto vs gastado')).toHaveTextContent('desde tu primer presupuesto')
   })
 
   it('usa los presupuestos del rango, no solo los del mes actual', () => {
@@ -395,7 +388,7 @@ describe('EstadisticasTab — Presupuesto vs gastado según el rango', () => {
   })
 })
 
-describe('EstadisticasTab — Planes y Listas según el rango', () => {
+describe('EstadisticasTab — Planes y Listas de todo el historial', () => {
   const data: StatsView = {
     ...EMPTY,
     savingsPlans: {
@@ -416,16 +409,11 @@ describe('EstadisticasTab — Planes y Listas según el rango', () => {
     },
   }
 
-  it.each([
-    ['1m', 'en el último mes'],
-    ['6m', 'en los últimos 6 meses'],
-    ['1y', 'en el último año'],
-    ['all', 'desde el inicio'],
-  ] as const)('con %s resume lo aportado y lo comprado %s', (range, text) => {
-    renderTab(data, [], range)
+  it('resume lo aportado y lo comprado desde el inicio', () => {
+    renderTab(data)
 
-    expect(card('Planes de ahorro')).toHaveTextContent(`Aportaste $ 40.00 ${text}`)
-    expect(card('Listas de compras')).toHaveTextContent(`Comprado ${text}: $ 405.00`)
+    expect(card('Planes de ahorro')).toHaveTextContent('Aportaste $ 40.00 desde el inicio')
+    expect(card('Listas de compras')).toHaveTextContent('Comprado desde el inicio: $ 405.00')
   })
 
   it('cada fila dice lo suyo del periodo', () => {
@@ -449,77 +437,64 @@ describe('EstadisticasTab — Tasa de ahorro', () => {
     expense,
   })
 
-  it('en 1M muestra la tasa del periodo y también la gráfica por semanas', () => {
-    renderTab(
-      {
-        ...EMPTY,
-        incomeVsExpense: { income: 1000, expense: 770 },
-        grouping: 'week',
-        periodSeries: [month('2026-10-26', 1000, 300), month('2026-11-02', 0, 470)],
-      },
-      [],
-      '1m'
-    )
+  it('con pocas semanas muestra la tasa y también la gráfica por semanas', () => {
+    renderTab({
+      ...EMPTY,
+      incomeVsExpense: { income: 1000, expense: 770 },
+      grouping: 'week',
+      periodSeries: [month('2026-10-26', 1000, 300), month('2026-11-02', 0, 470)],
+    })
 
     const tasa = card('Tasa de ahorro')
     expect(tasa).toHaveTextContent('23%')
-    expect(tasa).toHaveTextContent('Ahorraste el 23% de tus ingresos en el último mes')
+    expect(tasa).toHaveTextContent('Ahorraste el 23% de tus ingresos desde el inicio')
     expect(tasa).toHaveTextContent('Te quedaron $ 230.00 de $ 1,000.00')
     expect(within(tasa).getByTestId('chart')).toBeInTheDocument()
   })
 
   it('con varios meses suma la línea mes a mes', () => {
-    renderTab(
-      {
-        ...EMPTY,
-        incomeVsExpense: { income: 300, expense: 150 },
-        periodSeries: [month('2026-10', 100, 50), month('2026-11', 200, 100)],
-      },
-      [],
-      '6m'
-    )
+    renderTab({
+      ...EMPTY,
+      incomeVsExpense: { income: 300, expense: 150 },
+      periodSeries: [month('2026-10', 100, 50), month('2026-11', 200, 100)],
+    })
 
     const tasa = card('Tasa de ahorro')
-    expect(tasa).toHaveTextContent('Ahorraste el 50% de tus ingresos en los últimos 6 meses')
+    expect(tasa).toHaveTextContent('Ahorraste el 50% de tus ingresos desde el inicio')
     expect(within(tasa).getByTestId('chart')).toBeInTheDocument()
   })
 
   it('si gastaste más de lo que ingresaste lo dice así', () => {
-    renderTab(
-      {
-        ...EMPTY,
-        incomeVsExpense: { income: 100, expense: 115 },
-        periodSeries: [month('2026-11', 100, 115)],
-      },
-      [],
-      '1y'
-    )
+    renderTab({
+      ...EMPTY,
+      incomeVsExpense: { income: 100, expense: 115 },
+      periodSeries: [month('2026-11', 100, 115)],
+    })
 
     expect(card('Tasa de ahorro')).toHaveTextContent(
-      'Gastaste un 15% más de lo que ingresaste en el último año'
+      'Gastaste un 15% más de lo que ingresaste desde el inicio'
     )
   })
 })
 
 describe('EstadisticasTab — datos de otra selección', () => {
-  it('pide las estadísticas con el Periodo, la moneda y la fuente elegidos', () => {
-    renderTab(EMPTY, [], '6m')
-    expect(requestedUrl).toBe('/api/wallet/stats?range=6m&currency=USD&source=bcvUsd')
+  it('pide las estadísticas de todo el historial con la moneda y la fuente elegidas', () => {
+    renderTab(EMPTY)
+    expect(requestedUrl).toBe('/api/wallet/stats?range=all&currency=USD&source=bcvUsd')
   })
 
   it.each([
     ['otra moneda', { displayCurrency: 'VES' }],
     ['otra fuente', { statsRateSource: 'binanceUsdAvg' }],
-    ['otro Periodo', { timeRange: '6m' }],
+    ['otro Periodo', { timeRange: '1m' }],
   ] as const)('con datos de %s muestra todo en skeleton hasta que llegan los nuevos', (_, diff) => {
     renderTab(
       {
         ...EMPTY,
         incomeVsExpense: { income: 100, expense: 30 },
-        params: { timeRange: '1m', displayCurrency: 'USD', statsRateSource: 'bcvUsd', ...diff },
+        params: { timeRange: 'all', displayCurrency: 'USD', statsRateSource: 'bcvUsd', ...diff },
       },
       [],
-      '1m',
       false
     )
 
@@ -536,28 +511,32 @@ describe('EstadisticasTab — datos de otra selección', () => {
   })
 })
 
-describe('EstadisticasTab — Consejo por período', () => {
-  it.each([
-    ['1m', 'Consejo del mes.'],
-    ['6m', 'Consejo del semestre.'],
-    ['1y', 'Consejo del año.'],
-    ['all', 'Consejo de siempre.'],
-  ] as const)('con el período %s muestra su propio consejo', (timeRange, text) => {
-    renderTab(EMPTY, [], timeRange)
+describe('EstadisticasTab — Periodo fijo en Todo', () => {
+  it('no ofrece selector de Periodo', () => {
+    renderTab(EMPTY)
 
-    expect(screen.getByTestId('advice')).toHaveTextContent(text)
+    for (const name of ['1M', '6M', '1A', 'Todo']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    }
+  })
+
+  it('aunque la preferencia guardada sea otro Periodo, pide y muestra todo', () => {
+    renderTab(EMPTY)
+
+    expect(requestedUrl).toContain('range=all')
+    expect(screen.getByTestId('advice')).toHaveTextContent('Consejo de siempre.')
   })
 })
 
 describe('EstadisticasTab — Consejo al cambiar de selección', () => {
-  it('mientras llegan las cifras del Periodo nuevo, el Consejo también va en skeleton', () => {
-    renderTab({ ...EMPTY, params: { timeRange: '1m', displayCurrency: 'USD', statsRateSource: 'bcvUsd' } }, [], '6m', false)
+  it('mientras llegan las cifras nuevas, el Consejo también va en skeleton', () => {
+    renderTab({ ...EMPTY, params: { timeRange: 'all', displayCurrency: 'VES', statsRateSource: 'bcvUsd' } }, [], false)
 
     expect(screen.getByTestId('advice')).toHaveAttribute('data-loading', 'true')
   })
 
   it('con las cifras de lo elegido, el Consejo se muestra', () => {
-    renderTab(EMPTY, [], '6m')
+    renderTab(EMPTY)
 
     expect(screen.getByTestId('advice')).toHaveAttribute('data-loading', 'false')
   })
@@ -566,18 +545,18 @@ describe('EstadisticasTab — Consejo al cambiar de selección', () => {
 describe('EstadisticasTab — selectores arriba del Consejo', () => {
   const before = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
-  it('«Mostrar en» y el Periodo van arriba y el Consejo debajo', () => {
+  it('«Mostrar en» y la fuente de tasa van arriba y el Consejo debajo', () => {
     renderTab(EMPTY)
 
     expect(before(screen.getByText('Mostrar en'), screen.getByTestId('advice'))).toBe(true)
-    expect(before(screen.getByRole('button', { name: '6M' }), screen.getByTestId('advice'))).toBe(true)
+    expect(before(screen.getByRole('button', { name: 'BCV' }), screen.getByTestId('advice'))).toBe(true)
   })
 
-  it('mientras cargan las cifras de otro Periodo, los selectores siguen arriba y a la mano', () => {
-    renderTab({ ...EMPTY, params: { timeRange: '1m', displayCurrency: 'USD', statsRateSource: 'bcvUsd' } }, [], '6m', false)
+  it('mientras cargan las cifras, los selectores siguen arriba y a la mano', () => {
+    renderTab({ ...EMPTY, params: { timeRange: 'all', displayCurrency: 'VES', statsRateSource: 'bcvUsd' } }, [], false)
 
     expect(screen.getByTestId('stats-skeleton')).toBeInTheDocument()
     expect(before(screen.getByText('Mostrar en'), screen.getByTestId('advice'))).toBe(true)
-    expect(screen.getByRole('button', { name: '1A' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Binance' })).toBeInTheDocument()
   })
 })

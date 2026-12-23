@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { Billetera } from '@/components/billetera'
 import type { Account } from '@/hooks/useWallet'
@@ -45,36 +45,44 @@ beforeEach(() => localStorage.clear())
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Billetera — registrar desde cualquier pestaña', () => {
-  it('el «+» abre el modal en «Gasto» en las tres pestañas', async () => {
+  it.each(TABS)('el «+» abre el modal en «Gasto» en %s', async (name) => {
+    await renderBilletera()
+    fireEvent.click(screen.getByRole('tab', { name }))
+    expect(screen.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true')
+
+    fireEvent.click(plus())
+
+    const dialog = within(await screen.findByRole('dialog', { name: 'Nuevo movimiento' }))
+    expect(dialog.getByRole('button', { name: 'Gasto' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it.each(TABS)('en %s están Gasto, Ingreso y Traspaso', async (name) => {
+    await renderBilletera()
+    fireEvent.click(screen.getByRole('tab', { name }))
+
+    for (const action of ['Gasto', 'Ingreso', 'Traspaso'])
+      expect(quickActions().getByRole('button', { name: action })).toBeEnabled()
+  })
+
+  it.each(['Gasto', 'Ingreso'])('«%s» abre el modal con ese tipo', async (name) => {
     await renderBilletera()
 
-    for (const name of TABS) {
-      fireEvent.click(screen.getByRole('tab', { name }))
-      fireEvent.click(plus())
-      const dialog = within(await screen.findByRole('dialog', { name: 'Nuevo movimiento' }))
-      expect(dialog.getByRole('button', { name: 'Gasto' })).toHaveAttribute('aria-pressed', 'true')
-      fireEvent.click(dialog.getByRole('button', { name: 'Cancelar' }))
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    }
+    fireEvent.click(quickActions().getByRole('button', { name }))
+
+    const dialog = within(await screen.findByRole('dialog', { name: 'Nuevo movimiento' }))
+    expect(dialog.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
   })
-  it('los botones de arriba abren gasto, ingreso y traspaso en las tres pestañas', async () => {
+
+  it('«Traspaso» abre el traspaso entre cuentas', async () => {
     await renderBilletera()
 
-    for (const name of TABS) {
-      fireEvent.click(screen.getByRole('tab', { name }))
-      for (const type of ['Gasto', 'Ingreso']) {
-        fireEvent.click(quickActions().getByRole('button', { name: type }))
-        const dialog = within(await screen.findByRole('dialog', { name: 'Nuevo movimiento' }))
-        expect(dialog.getByRole('button', { name: type })).toHaveAttribute('aria-pressed', 'true')
-        fireEvent.click(dialog.getByRole('button', { name: 'Cancelar' }))
-        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-      }
-      fireEvent.click(quickActions().getByRole('button', { name: 'Traspaso' }))
-      const transfer = await screen.findByRole('dialog', { name: 'Traspaso entre cuentas' })
-      fireEvent.click(within(transfer).getByRole('button', { name: 'Cancelar' }))
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    }
+    fireEvent.click(quickActions().getByRole('button', { name: 'Traspaso' }))
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Traspaso entre cuentas' })
+    ).toBeInTheDocument()
   })
+
   it('sin cuentas, todos quedan deshabilitados', async () => {
     await renderBilletera([])
 

@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { remainderGap, round2, type CloseMode } from '@/lib/wallet/monthClose'
 import {
   NONE,
+  destId,
   isCategoryDest,
   isGoalDest,
   tramoValues,
@@ -93,6 +94,12 @@ interface ConcludeMonthRowProps {
 export function ConcludeMonthRow(props: ConcludeMonthRowProps) {
   const { row, plan, split, problem, open, onOpen, onClose, infoOf } = props
   const short = row.remaining < 0
+  const describe = (dest: string): DestinationInfo => {
+    const info = infoOf(dest)
+    if (isGoalDest(dest)) return { ...info, label: `Guardar en ${info.label}` }
+    if (!isCategoryDest(dest) || destId(dest) === row.categoryId) return info
+    return { ...info, label: `${short ? 'Descontar de' : 'Pasar a'} ${info.label}` }
+  }
   return (
     <li id={`cierre-${row.categoryId}`} className="scroll-mt-20 py-4">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto]">
@@ -113,7 +120,7 @@ export function ConcludeMonthRow(props: ConcludeMonthRowProps) {
           {!open &&
             plan.tramos.map((t, j) => (
               <li key={j} className="flex items-center justify-between gap-3">
-                <DestinationLabel info={infoOf(t.dest)} />
+                <DestinationLabel info={describe(t.dest)} />
                 {plan.tramos.length > 1 && split && (
                   <span className="shrink-0 tabular-nums text-muted-foreground">
                     {formatMoney(Math.abs(split[j]), row.currency)}

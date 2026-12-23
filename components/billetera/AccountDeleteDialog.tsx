@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import type { Account, WalletApi } from '@/hooks/useWallet'
 import { AlertIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
@@ -121,31 +121,32 @@ function AccountDeleteContent({
                 )
                   .filter((o) => o.id === 'remove' || others.length > 0)
                   .map((o) => (
-                    <button
-                      key={o.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={kind === o.id}
-                      onClick={() => setKind(o.id)}
-                      className={cn(
-                        'rounded-lg border p-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
-                        kind === o.id ? 'border-primary bg-muted/50' : 'border-border hover:bg-muted/30'
+                    <Fragment key={o.id}>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={kind === o.id}
+                        onClick={() => setKind(o.id)}
+                        className={cn(
+                          'rounded-lg border p-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
+                          kind === o.id ? 'border-primary bg-muted/50' : 'border-border hover:bg-muted/30'
+                        )}
+                      >
+                        <span className="block font-semibold">{o.title}</span>
+                        <span className="text-muted-foreground">{o.hint}</span>
+                      </button>
+                      {o.id === 'reassign' && kind === 'reassign' && (
+                        <AccountSelect
+                          label="Cuenta que recibe el dinero de los planes"
+                          accounts={others}
+                          availableByAccount={availableByAccount}
+                          value={targetId}
+                          onChange={setTargetId}
+                        />
                       )}
-                    >
-                      <span className="block font-semibold">{o.title}</span>
-                      <span className="text-muted-foreground">{o.hint}</span>
-                    </button>
+                    </Fragment>
                   ))}
               </div>
-              {kind === 'reassign' && (
-                <AccountSelect
-                  label="Cuenta que recibe el dinero de los planes"
-                  accounts={others}
-                  availableByAccount={availableByAccount}
-                  value={targetId}
-                  onChange={setTargetId}
-                />
-              )}
             </>
           )}
 

@@ -37,11 +37,14 @@ El estado de un Plan de ahorro con Meta cuyo dinero ahorrado llega a ella o la s
 _Avoid_: meta cumplida, plan lleno, objetivo logrado
 
 **Plan completado**:
-Un Plan de ahorro con Meta alcanzada que el usuario decide gastar. Deja un gasto en «Planes de ahorro» por cada cuenta que aportó y deja de mostrarse; lo que llegó sin cuenta desaparece. Eliminar cualquiera de esos gastos lo devuelve tal como estaba. Nunca ocurre solo.
+Un Plan de ahorro con Meta alcanzada que el usuario decide gastar. Deja un gasto en «Planes de ahorro» por cada cuenta que aportó y deja de mostrarse. No se puede mientras tenga Dinero sin cuenta. Eliminar cualquiera de esos gastos lo devuelve tal como estaba. Nunca ocurre solo.
 _Avoid_: plan cerrado, plan terminado, meta cumplida
 
+**Dinero sin cuenta**:
+La parte de un Plan de ahorro que ninguna cuenta respalda. Ya no se genera: solo queda de datos anteriores al 2026-12-23. No se retira, mueve ni completa hasta asignarle una cuenta de la misma moneda con Disponible suficiente o quitarla del plan.
+
 **Movimiento entre planes**:
-Dinero que pasa de un Plan de ahorro a otro de la misma moneda sin pasar por una cuenta. Conserva la cuenta que lo aportó, así que no cambia el Saldo, el Disponible ni lo que hay En planes. Sale primero de la cuenta que más aportó y al final lo que llegó sin cuenta. Si uno de los dos planes está completado, no se edita ni se elimina.
+Dinero que pasa de un Plan de ahorro a otro de la misma moneda sin pasar por una cuenta. Conserva la cuenta que lo aportó, así que no cambia el Saldo, el Disponible ni lo que hay En planes. Sale primero de la cuenta que más aportó; el Dinero sin cuenta no se mueve. Si uno de los dos planes está completado, no se edita ni se elimina.
 _Avoid_: traspaso (es entre cuentas), retiro y aporte, transferencia
 
 **Saldo de la cuenta**:
@@ -75,7 +78,7 @@ Lo que el usuario decide, al concluir un mes, sobre el sobrante o déficit de ca
 _Avoid_: distribución, asignación, cierre
 
 **Tramo**:
-Una parte del Reparto del cierre con un destino: el arrastre de una categoría el mes siguiente (la misma u otra de la misma moneda), un Plan de ahorro de la misma moneda (solo un sobrante, y entra sin cuenta) o descartarla. El último tramo de una fila absorbe el redondeo de céntimos.
+Una parte del Reparto del cierre con un destino: el arrastre de una categoría el mes siguiente (la misma u otra de la misma moneda), un Plan de ahorro de la misma moneda (solo un sobrante, y sale de la cuenta que se elija) o descartarla. El último tramo de una fila absorbe el redondeo de céntimos.
 _Avoid_: porción, división, partida
 
 ### Lista de compras

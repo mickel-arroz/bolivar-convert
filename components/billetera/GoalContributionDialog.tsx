@@ -288,7 +288,7 @@ export function GoalContributionDialog({
         </DialogHeader>
 
         {editing?.direction !== 'transfer' && (
-          <div className={cn('grid gap-1 rounded-lg bg-muted/50 p-1', editing ? 'grid-cols-2' : 'grid-cols-3')}>
+          <div className={cn('mb-4 grid gap-1 rounded-lg bg-muted/50 p-1', editing ? 'grid-cols-2' : 'grid-cols-3')}>
             {(editing ? (['in', 'out'] as const) : (['in', 'out', 'transfer'] as const)).map((o) => (
               <button
                 key={o}

@@ -85,3 +85,20 @@ sigue sin cuenta: no se registra ningún ingreso. Solo entre planes de la misma 
 Un movimiento no se puede deshacer si dejaría a un plan debiendo dinero de una cuenta
 (p. ej. un aporte que ya se movió a otro plan). Al eliminar uno de los dos planes, el
 otro conserva su parte como aportes o retiros sueltos.
+
+## Nota (2026-12-23): el dinero de un plan siempre tiene cuenta
+
+Reemplaza lo dicho arriba sobre aportes sin cuenta: permitirlos dejaba planes con dinero
+que no estaba en ningún sitio y retiros que inventaban ingresos en «Otros».
+
+- El sobrante que el Reparto del cierre manda a un plan sale de una cuenta elegida, y el
+  total por cuenta no puede superar su Disponible.
+- Borrar una cuenta con dinero En planes exige pasarlo a otra cuenta de la misma moneda o
+  quitarlo de los planes. Se rechaza si deshacer sus traspasos deja otra cuenta en negativo.
+- Un retiro solo devuelve lo que esa cuenta aportó; ya no registra ingresos.
+- El Saldo no puede bajar de lo que hay En planes, y la moneda de una cuenta con
+  movimientos o de un plan con aportes no se cambia.
+
+`goal_contributions.account_id` sigue admitiendo nulos: los datos anteriores conservan su
+**Dinero sin cuenta** hasta que el usuario lo asigne o lo quite. Los ingresos en «Otros»
+que dejaron retiros viejos no se tocan.

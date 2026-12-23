@@ -33,7 +33,8 @@ const isWalletTab = (value: string | null): value is WalletTab =>
 
 export function Billetera() {
   const wallet = useWallet()
-  const { rates } = useRates()
+  const ratesState = useRates()
+  const { rates } = ratesState
   const [activeTab, setActiveTab] = useState<WalletTab>('resumen')
   useEffect(() => {
     const saved = localStorage.getItem(ACTIVE_TAB_KEY)
@@ -90,11 +91,8 @@ export function Billetera() {
 
   return (
     <>
-      <div className="flex flex-col gap-8 pb-2 animate-in fade-in duration-500">
-        <SectionHeader
-          title="Billetera"
-          description="Gestiona tus cuentas, gastos e ingresos en bolívares, dólares y euros."
-        />
+      <div className="flex flex-col gap-5 pb-2 animate-in fade-in duration-500">
+        <SectionHeader title="Billetera" rates={ratesState} />
 
         {wallet.isMounted && <MigrationPrompt cloudHasData={wallet.hasData} />}
 

@@ -95,7 +95,7 @@ export default function RootLayout({
             <SileoToaster />
             <RedirectGuard>
               <Header />
-              <main className="flex-1 w-full pt-[4.5rem]">
+              <main className="flex-1 w-full pt-6">
                 <OfflineBanner />
                 <div className="max-w-7xl mx-auto py-6 px-4 md:px-6 md:py-10">
                   {children}

@@ -16,7 +16,8 @@ export function LastKnownRateNotice({ day, isOffline, loading }: LastKnownRateNo
   return (
     <p
       role="status"
-      className="flex items-center justify-center gap-2 text-center text-sm font-medium text-amber-700 dark:text-amber-400"
+      data-offline-rates={isOffline || undefined}
+      className="flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-400"
     >
       <Icon className="size-4 shrink-0" />
       <span>{`${reason}, tasa del ${day}`}</span>

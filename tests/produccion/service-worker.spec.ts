@@ -102,7 +102,7 @@ test('una sección visitada abre sin conexión, también si se llegó por el men
   await goOffline(context)
   await page.goto('/dividir')
   await expect(page.getByRole('heading', { name: 'Dividir Factura' })).toBeVisible()
-  await expect(page.getByText('Modo offline')).toBeVisible()
+  await expect(page.getByText('Sin conexión, tasa del 23 dic')).toBeVisible()
   await page.getByText('Partes iguales').click()
   await expect(page.getByLabel('Número de personas')).toBeVisible()
 })

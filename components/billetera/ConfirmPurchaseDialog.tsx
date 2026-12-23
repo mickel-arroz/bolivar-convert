@@ -236,6 +236,7 @@ export function ConfirmPurchaseDialog({
 
             {differentCur && (
               <Field
+                group
                 label="Tasa de cambio"
                 preview={
                   rateSource === 'custom' && customRateInput.showPreview ? (
@@ -276,7 +277,7 @@ export function ConfirmPurchaseDialog({
                     </button>
                   </div>
                   {rateSource === 'custom' && (
-                    <Input {...customRateInput.inputProps} placeholder={customRateLabel} />
+                    <Input {...customRateInput.inputProps} aria-label={customRateLabel} placeholder={customRateLabel} />
                   )}
                 </div>
               </Field>

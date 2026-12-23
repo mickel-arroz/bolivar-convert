@@ -95,7 +95,7 @@ export function AmountCalculatorDialog({
 
         <div className="flex flex-col gap-4">
           {accountCurrency === 'VES' && (
-            <Field label="Convertir desde">
+            <Field group label="Convertir desde">
               <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted/50 p-1">
                 {(['USD', 'EUR'] as const).map((c) => (
                   <button

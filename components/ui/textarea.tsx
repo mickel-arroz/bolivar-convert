@@ -1,6 +1,7 @@
 'use client'
 
 import { ComponentProps, useCallback, useLayoutEffect, useRef } from 'react'
+import { Field as FieldPrimitive } from '@base-ui/react/field'
 
 import { cn } from '@/lib/utils'
 
@@ -33,23 +34,28 @@ function Textarea({
   }, [resize, value])
 
   return (
-    <textarea
-      ref={ref}
-      data-slot="textarea"
+    <FieldPrimitive.Control
       value={value}
-      onChange={(e) => {
-        resize(e.currentTarget)
-        onChange?.(e)
-      }}
-      className={cn(
-        'w-full min-w-0 resize-none rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base transition-colors outline-none',
-        'placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
-        'disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50',
-        'aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20',
-        'md:text-sm dark:bg-input/30 dark:disabled:bg-input/80',
-        className
-      )}
-      {...props}
+      render={
+        <textarea
+          ref={ref}
+          data-slot="textarea"
+          value={value}
+          onChange={(e) => {
+            resize(e.currentTarget)
+            onChange?.(e)
+          }}
+          className={cn(
+            'w-full min-w-0 resize-none rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-base transition-colors outline-none',
+            'placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
+            'disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50',
+            'aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20',
+            'md:text-sm dark:bg-input/30 dark:disabled:bg-input/80',
+            className
+          )}
+          {...props}
+        />
+      }
     />
   )
 }

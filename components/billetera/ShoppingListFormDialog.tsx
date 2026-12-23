@@ -93,7 +93,7 @@ export function ShoppingListFormDialog({
             />
           </Field>
 
-          <Field label="Icono">
+          <Field group label="Icono">
             <div className="grid grid-cols-5 gap-1.5">
               {PLAN_ICON_KEYS.map((key) => {
                 const Icon = getAccountIcon(key)
@@ -116,7 +116,7 @@ export function ShoppingListFormDialog({
             </div>
           </Field>
 
-          <Field label="Color">
+          <Field group label="Color">
             <ColorPicker value={color} onChange={setColor} />
           </Field>
         </div>

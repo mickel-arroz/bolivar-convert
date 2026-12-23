@@ -288,6 +288,7 @@ export function TransferFormDialog({ open, onOpenChange, wallet, rates }: Transf
 
             {differentCur && (
               <Field
+                group
                 label="Tasa de cambio"
                 preview={
                   rateSource === 'custom' && customRateInput.showPreview ? (
@@ -328,7 +329,7 @@ export function TransferFormDialog({ open, onOpenChange, wallet, rates }: Transf
                     </button>
                   </div>
                   {rateSource === 'custom' && (
-                    <Input {...customRateInput.inputProps} placeholder={customRateLabel} />
+                    <Input {...customRateInput.inputProps} aria-label={customRateLabel} placeholder={customRateLabel} />
                   )}
                 </div>
               </Field>

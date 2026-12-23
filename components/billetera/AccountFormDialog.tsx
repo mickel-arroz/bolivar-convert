@@ -113,6 +113,7 @@ export function AccountFormDialog({ open, onOpenChange, wallet, editing }: Accou
           </Field>
 
           <Field
+            group
             label="Moneda"
             hint={
               currencyLocked
@@ -123,7 +124,7 @@ export function AccountFormDialog({ open, onOpenChange, wallet, editing }: Accou
             <CurrencyToggle value={currency} onChange={setCurrency} disabled={currencyLocked} />
           </Field>
 
-          <Field label="Icono">
+          <Field group label="Icono">
             <div className="grid grid-cols-5 gap-1.5">
               {ACCOUNT_ICON_KEYS.map((key) => {
                 const Icon = getAccountIcon(key)
@@ -146,7 +147,7 @@ export function AccountFormDialog({ open, onOpenChange, wallet, editing }: Accou
             </div>
           </Field>
 
-          <Field label="Color">
+          <Field group label="Color">
             <ColorPicker value={color} onChange={setColor} />
           </Field>
 

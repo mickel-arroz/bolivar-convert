@@ -693,6 +693,120 @@ describe('useWallet Hook', () => {
       expect(funds(cash)).toMatchObject({ balance: 500, inGoals: 100, available: 400 })
     })
 
+    describe('entre planes', () => {
+      async function setupTransfer() {
+        const base = await setup()
+        const { result, cash, zelle, goalId: from } = base
+        act(() => result.current.addGoal('Viaje', 'USD'))
+        act(() => result.current.addGoal('Bolívares', 'VES'))
+        const goal = (name: string) => result.current.state.goals.find((g) => g.name === name)!.id
+        const to = goal('Viaje')
+        act(() => {
+          result.current.moveToGoal({ goalId: from, accountId: cash, amount: '100', direction: 'in', date: today })
+        })
+        act(() => {
+          result.current.moveToGoal({ goalId: from, accountId: zelle, amount: '50', direction: 'in', date: today })
+        })
+        const move = (amount: string, goalId = from, toGoalId = to) => {
+          let ok = false
+          act(() => {
+            ok = result.current.moveToGoal({ goalId, toGoalId, amount, direction: 'transfer', date: today })
+          })
+          return ok
+        }
+        const saved = (id: string) => result.current.goalBalances.find((g) => g.goalId === id)?.balance
+        const transferId = () =>
+          result.current.state.goalContributions.find((c) => c.goalId === to)!.movementId!
+        return { ...base, from, to, ves: goal('Bolívares'), move, saved, transferId }
+      }
+
+      it('pasa el dinero sin cambiar las cuentas ni registrar ingresos, y se puede devolver', async () => {
+        const { result, cash, zelle, from, to, move, saved, funds } = await setupTransfer()
+
+        expect(move('120')).toBe(true)
+
+        expect([saved(from), saved(to)]).toEqual([30, 120])
+        expect(funds(cash)).toMatchObject({ balance: 500, inGoals: 100, available: 400 })
+        expect(funds(zelle)).toMatchObject({ balance: 300, inGoals: 50, available: 250 })
+        expect(result.current.state.transactions).toHaveLength(0)
+
+        expect(move('120', to, from)).toBe(true)
+        expect([saved(from), saved(to)]).toEqual([150, 0])
+      })
+
+      it('rechaza más de lo ahorrado, otra moneda o el mismo plan', async () => {
+        const { from, ves, move, saved } = await setupTransfer()
+
+        expect(move('150.01')).toBe(false)
+        expect(move('10', from, ves)).toBe(false)
+        expect(move('10', from, from)).toBe(false)
+        expect(saved(from)).toBe(150)
+      })
+
+      it('se edita y se elimina completo', async () => {
+        const { result, from, to, move, saved, transferId } = await setupTransfer()
+        move('120')
+        const id = transferId()
+
+        act(() => {
+          result.current.updateGoalMovement(id, {
+            goalId: from,
+            toGoalId: to,
+            amount: '140',
+            direction: 'transfer',
+            date: today,
+          })
+        })
+        expect([saved(from), saved(to)]).toEqual([10, 140])
+        expect(transferId()).toBe(id)
+
+        act(() => {
+          result.current.removeGoalMovement(id)
+        })
+        expect([saved(from), saved(to)]).toEqual([150, 0])
+      })
+
+      it('no deja eliminar un aporte que ya se movió a otro plan', async () => {
+        const { result, from, move, saved } = await setupTransfer()
+        const contributionId = result.current.state.goalContributions[0].movementId!
+        move('120')
+
+        let res: ReturnType<typeof result.current.removeGoalMovement> | undefined
+        act(() => {
+          res = result.current.removeGoalMovement(contributionId)
+        })
+
+        expect(res).toEqual({ ok: false, reason: 'planOverdraw' })
+        expect(saved(from)).toBe(30)
+      })
+
+      it('no se elimina si uno de los planes está completado', async () => {
+        const { result, to, move, transferId } = await setupTransfer()
+        move('120')
+        act(() => {
+          result.current.completeGoal(to, today)
+        })
+
+        let res: ReturnType<typeof result.current.removeGoalMovement> | undefined
+        act(() => {
+          res = result.current.removeGoalMovement(transferId())
+        })
+
+        expect(res).toEqual({ ok: false, reason: 'completedPlan' })
+      })
+
+      it('al eliminar el plan de origen, el destino conserva su parte como aportes sueltos', async () => {
+        const { result, cash, zelle, from, to, move, saved, funds } = await setupTransfer()
+        move('120')
+        act(() => result.current.removeGoal(from))
+
+        expect(saved(to)).toBe(120)
+        expect(result.current.state.goalContributions.map((c) => c.movementId)).toEqual([undefined, undefined])
+        expect(funds(cash).available).toBe(400)
+        expect(funds(zelle).available).toBe(280)
+      })
+    })
+
     it('del gasto de un plan completado no se puede cambiar el monto', async () => {
       const { result, cash, goalId } = await setup()
       act(() => {

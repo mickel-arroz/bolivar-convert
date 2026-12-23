@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computePlanWithdrawable, splitPlanWithdrawal } from '@/lib/wallet/compute'
+import { computePlanWithdrawable, splitPlanTransfer, splitPlanWithdrawal } from '@/lib/wallet/compute'
 import type { GoalContribution } from '@/hooks/useWallet'
 
 let seq = 0
@@ -34,6 +34,25 @@ describe('computePlanWithdrawable', () => {
       fromAccount: 0,
       unattributed: 0,
     })
+  })
+})
+
+describe('splitPlanTransfer', () => {
+  const contributions = [gc('p', 25), gc('p', 50, 'B'), gc('p', 100, 'A'), gc('q', 900, 'A')]
+
+  it('saca primero de la cuenta que más aportó y al final lo sin cuenta', () => {
+    expect(splitPlanTransfer(contributions, 'p', 80)).toEqual([{ accountId: 'A', amount: 80 }])
+    expect(splitPlanTransfer(contributions, 'p', 160)).toEqual([
+      { accountId: 'A', amount: 100 },
+      { accountId: 'B', amount: 50 },
+      { accountId: undefined, amount: 10 },
+    ])
+  })
+
+  it('rechaza más de lo ahorrado, aunque otra cuenta esté en negativo', () => {
+    expect(splitPlanTransfer(contributions, 'p', 175.01)).toBeNull()
+    expect(splitPlanTransfer([gc('p', 100, 'A'), gc('p', -40, 'B')], 'p', 80)).toBeNull()
+    expect(splitPlanTransfer(contributions, 'p', 0)).toBeNull()
   })
 })
 

@@ -74,3 +74,14 @@ después lo que llegó al plan sin cuenta (sobrante de un mes, o aportes de una 
 borrada). Esa segunda parte entra a la cuenta como un ingreso en «Otros», porque
 nunca estuvo en su Saldo de la cuenta. Lo que aportó otra cuenta no se puede retirar
 hacia esta: así En planes nunca queda negativo y el Disponible nunca supera el Saldo.
+
+## Nota (2026-12-23): movimientos entre planes
+
+Mover dinero de un plan a otro escribe una resta en el origen y una suma en el destino
+por cada cuenta que lo aportó, todas con el mismo `movement_id`. La atribución a la
+cuenta se conserva, así que ninguna cifra de la cuenta cambia y lo que llegó sin cuenta
+sigue sin cuenta: no se registra ningún ingreso. Solo entre planes de la misma moneda.
+
+Un movimiento no se puede deshacer si dejaría a un plan debiendo dinero de una cuenta
+(p. ej. un aporte que ya se movió a otro plan). Al eliminar uno de los dos planes, el
+otro conserva su parte como aportes o retiros sueltos.

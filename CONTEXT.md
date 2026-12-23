@@ -40,6 +40,10 @@ _Avoid_: meta cumplida, plan lleno, objetivo logrado
 Un Plan de ahorro con Meta alcanzada que el usuario decide gastar. Deja un gasto en «Planes de ahorro» por cada cuenta que aportó y deja de mostrarse; lo que llegó sin cuenta desaparece. Eliminar cualquiera de esos gastos lo devuelve tal como estaba. Nunca ocurre solo.
 _Avoid_: plan cerrado, plan terminado, meta cumplida
 
+**Movimiento entre planes**:
+Dinero que pasa de un Plan de ahorro a otro de la misma moneda sin pasar por una cuenta. Conserva la cuenta que lo aportó, así que no cambia el Saldo, el Disponible ni lo que hay En planes. Sale primero de la cuenta que más aportó y al final lo que llegó sin cuenta. Si uno de los dos planes está completado, no se edita ni se elimina.
+_Avoid_: traspaso (es entre cuentas), retiro y aporte, transferencia
+
 **Saldo de la cuenta**:
 Todo el dinero que hay en una cuenta, planes incluidos: lo que diría el banco. Es la cifra que el usuario escribe al cuadrar una cuenta, y equivale a Disponible más En planes.
 _Avoid_: saldo total, balance real

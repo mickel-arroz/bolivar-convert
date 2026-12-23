@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { GoalContributionDialog } from '@/components/billetera/GoalContributionDialog'
+import { BUDGET_SURPLUS_NOTE } from '@/lib/wallet/goalMovements'
 import { formatMoney as rawFormatMoney } from '@/components/billetera/format'
 import type { Account, Goal, GoalContribution, WalletApi } from '@/hooks/useWallet'
 
@@ -105,5 +106,71 @@ describe('GoalContributionDialog — restante para la meta', () => {
     renderDialog([account('A', 'Banco')], [gc(125, 'A')])
 
     expect(screen.queryByText('Restante para la meta')).not.toBeInTheDocument()
+  })
+})
+
+describe('GoalContributionDialog — mover', () => {
+  const other: Goal = { ...plan, id: 'q', name: 'Moto' }
+  const euros: Goal = { ...plan, id: 'e', name: 'Europa', currency: 'EUR' }
+
+  const escape = (n: number) => formatMoney(n, 'USD').replace(/[.$]/g, '\\$&')
+
+  function renderMove(goals: Goal[], contributions = [gc(100, 'A'), gc(25)]) {
+    const moveToGoal = vi.fn(() => true)
+    const wallet = {
+      state: {
+        accounts: [account('A', 'Banco')],
+        goalContributions: contributions,
+        goals,
+        transactions: [],
+        transfers: [],
+      },
+      moveToGoal,
+    } as unknown as WalletApi
+    render(<GoalContributionDialog open onOpenChange={vi.fn()} wallet={wallet} goal={plan} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Mover' }))
+    return moveToGoal
+  }
+  const submitMove = () => screen.getAllByRole('button', { name: 'Mover' }).at(-1)!
+
+  it('mueve al otro plan, muestra el desglose y avisa de la moneda', () => {
+    const moveToGoal = renderMove([plan, euros, other])
+    typeAmount('110')
+
+    expect(screen.getByText(/entre planes de la misma moneda/)).toBeInTheDocument()
+    expect(screen.getByTestId('plan-transfer-parts')).toHaveTextContent(
+      new RegExp(
+        `Banco.*${escape(100)}.*Sin cuenta asignada.*${escape(10)}.*Total a mover.*${escape(110)}`
+      )
+    )
+    fireEvent.click(submitMove())
+    expect(moveToGoal).toHaveBeenCalledWith(
+      expect.objectContaining({ direction: 'transfer', goalId: 'p', toGoalId: 'q', amount: '110' })
+    )
+  })
+
+  it('dice que es sobrante de presupuesto cuando todo lo sin cuenta lo es', () => {
+    renderMove([plan, other], [gc(100, 'A'), { ...gc(25), note: BUDGET_SURPLUS_NOTE }])
+    typeAmount('110')
+
+    expect(screen.getByText('Sobrante de presupuesto')).toBeInTheDocument()
+  })
+
+  it('invertir los planes cambia el origen y su tope', () => {
+    renderMove([plan, other])
+    typeAmount('10')
+    expect(submitMove()).toBeEnabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Invertir los planes' }))
+
+    expect(screen.getByText('El monto supera lo ahorrado en el plan.')).toBeInTheDocument()
+    expect(submitMove()).toBeDisabled()
+  })
+
+  it('sin otro plan de la misma moneda lo explica', () => {
+    renderMove([plan, euros])
+
+    expect(screen.getByText(/Necesitas otro plan de ahorro activo/)).toBeInTheDocument()
+    expect(submitMove()).toBeDisabled()
   })
 })

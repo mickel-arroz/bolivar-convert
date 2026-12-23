@@ -30,6 +30,42 @@ interface MovementRowProps {
   onDeleteGoalMovement?: (id: string) => void
 }
 
+function GoalMovementActions({
+  id,
+  onEdit,
+  onDelete,
+}: {
+  id: string
+  onEdit?: (id: string) => void
+  onDelete?: (id: string) => void
+}) {
+  if (!onEdit && !onDelete) return null
+  return (
+    <div className="flex items-center">
+      {onEdit && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => onEdit(id)}
+          aria-label="Editar movimiento del plan"
+        >
+          <PencilIcon className="size-4" />
+        </Button>
+      )}
+      {onDelete && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={() => onDelete(id)}
+          aria-label="Eliminar movimiento del plan"
+        >
+          <TrashIcon className="size-4" />
+        </Button>
+      )}
+    </div>
+  )
+}
+
 export function MovementRow({
   item,
   accountById,
@@ -154,6 +190,41 @@ export function MovementRow({
   if (item.kind === 'goalMovement') {
     const m = item.movement
     const goal = goalById?.get(m.goalId)
+    const actions = (
+      <GoalMovementActions id={m.id} onEdit={onEditGoalMovement} onDelete={onDeleteGoalMovement} />
+    )
+    if (m.direction === 'transfer') {
+      const toGoal = goalById?.get(m.toGoalId)
+      const toAccent = toGoal?.color ?? DEFAULT_ACCOUNT_COLOR
+      return (
+        <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-card px-3 py-2.5">
+          <div
+            className="flex size-9 shrink-0 items-center justify-center rounded-full"
+            style={{ backgroundColor: `color-mix(in oklch, ${toAccent} 18%, transparent)`, color: toAccent }}
+          >
+            <TransferIcon className="size-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold">
+              <span style={{ color: goal?.color ?? DEFAULT_ACCOUNT_COLOR }}>
+                {goal?.name ?? 'Plan de ahorro'}
+              </span>{' '}
+              → <span style={{ color: toAccent }}>{toGoal?.name ?? 'Plan de ahorro'}</span>
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              Entre planes{m.note ? ` · ${m.note}` : ''} · {formatDate(m.date)}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-sm font-black tabular-nums">
+              {goal ? formatMoney(m.amount, goal.currency) : m.amount}
+            </p>
+            <p className="text-[11px] text-muted-foreground">Apartado</p>
+          </div>
+          {!m.locked && actions}
+        </div>
+      )
+    }
     const account = accountById.get(m.accountId)
     const accent = goal?.color ?? DEFAULT_ACCOUNT_COLOR
     const AccIcon = ACCOUNT_ICON_MAP[account?.icon ?? 'wallet'] ?? WalletIcon
@@ -185,30 +256,7 @@ export function MovementRow({
           </p>
           <p className="text-[11px] text-muted-foreground">{isIn ? 'Apartado' : 'Disponible'}</p>
         </div>
-        {(onEditGoalMovement || onDeleteGoalMovement) && (
-          <div className="flex items-center">
-            {onEditGoalMovement && (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => onEditGoalMovement(m.id)}
-                aria-label="Editar movimiento del plan"
-              >
-                <PencilIcon className="size-4" />
-              </Button>
-            )}
-            {onDeleteGoalMovement && (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => onDeleteGoalMovement(m.id)}
-                aria-label="Eliminar movimiento del plan"
-              >
-                <TrashIcon className="size-4" />
-              </Button>
-            )}
-          </div>
-        )}
+        {actions}
       </div>
     )
   }

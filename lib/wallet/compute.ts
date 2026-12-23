@@ -354,6 +354,53 @@ export function splitPlanWithdrawal(withdrawable: PlanWithdrawable, value: numbe
   return { fromAccount: withdrawable.fromAccount, unattributed }
 }
 
+/** Lo que sale de un plan hacia otro, por la cuenta que lo aportó (sin cuenta = `undefined`). */
+export interface PlanTransferPart {
+  accountId?: string
+  amount: number
+}
+
+/**
+ * Lo que un plan puede mover a otro, en el orden en que sale: primero la cuenta que más
+ * aportó y al final lo que llegó sin cuenta.
+ */
+export function computePlanSources(
+  contributions: readonly GoalContribution[],
+  goalId: string
+): PlanTransferPart[] {
+  const byAccount = new Map<string | undefined, number>()
+  for (const gc of contributions) {
+    if (gc.goalId !== goalId) continue
+    byAccount.set(gc.accountId, (byAccount.get(gc.accountId) ?? 0) + parseSigned(gc.amount))
+  }
+  return [...byAccount]
+    .map(([accountId, amount]) => ({ accountId, amount }))
+    .filter((p) => p.amount > OVERDRAW_EPS)
+    .sort((a, b) => Number(!a.accountId) - Number(!b.accountId) || b.amount - a.amount)
+}
+
+/** Reparte un movimiento entre planes según {@link computePlanSources}. `null` si no alcanza. */
+export function splitPlanTransfer(
+  contributions: readonly GoalContribution[],
+  goalId: string,
+  value: number
+): PlanTransferPart[] | null {
+  const saved = contributions.reduce(
+    (sum, gc) => (gc.goalId === goalId ? sum + parseSigned(gc.amount) : sum),
+    0
+  )
+  if (value <= 0 || value - saved > OVERDRAW_EPS) return null
+  const parts: PlanTransferPart[] = []
+  let remaining = value
+  for (const source of computePlanSources(contributions, goalId)) {
+    if (remaining <= OVERDRAW_EPS) break
+    const amount = Math.min(source.amount, remaining)
+    parts.push({ accountId: source.accountId, amount })
+    remaining -= amount
+  }
+  return remaining > OVERDRAW_EPS ? null : parts
+}
+
 /* ─── Estadísticas ─── */
 
 /** Preferencias que afectan la normalización de las estadísticas. */

@@ -83,7 +83,13 @@ export function DeleteMovementDialog({ target, onClose, wallet, rates }: DeleteM
         onClose()
         return
       }
-      notify.success(movement.direction === 'in' ? 'Aporte eliminado' : 'Retiro eliminado')
+      notify.success(
+        movement.direction === 'transfer'
+          ? 'Movimiento eliminado'
+          : movement.direction === 'in'
+            ? 'Aporte eliminado'
+            : 'Retiro eliminado'
+      )
     } else if (transfer) {
       const res = removeTransfer(transfer.id)
       if (!res.ok) {
@@ -110,6 +116,11 @@ export function DeleteMovementDialog({ target, onClose, wallet, rates }: DeleteM
     body = account
       ? `«${category?.name ?? 'Sin categoría'}» · ${formatMoney(amount, account.currency)} · ${formatDate(tx.date)}. El saldo de «${account.name}» ${isIncome ? 'baja' : 'sube'} ${formatMoney(effect, account.currency)}.`
       : `«${category?.name ?? 'Sin categoría'}» · ${formatDate(tx.date)}.`
+  } else if (movement?.direction === 'transfer') {
+    const from = state.goals.find((g) => g.id === movement.goalId)
+    const to = state.goals.find((g) => g.id === movement.toGoalId)
+    title = 'Eliminar movimiento entre planes'
+    body = `${from ? formatMoney(movement.amount, from.currency) : 'El dinero'} vuelven de «${to?.name ?? 'Plan'}» a «${from?.name ?? 'Plan'}». Tus cuentas no cambian.`
   } else if (movement) {
     const account = state.accounts.find((a) => a.id === movement.accountId)
     const goal = state.goals.find((g) => g.id === movement.goalId)

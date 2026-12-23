@@ -12,7 +12,7 @@ import {
   isSystemCategory,
 } from '@/constants/walletCategories'
 import { buildWalletDelta, isEmptyDelta } from '@/lib/wallet/delta'
-import { movementIdOf } from '@/lib/wallet/goalMovements'
+import { BUDGET_SURPLUS_NOTE, isPlanTransfer, movementIdOf } from '@/lib/wallet/goalMovements'
 import { settleCarryover, type MonthCloseAllocation } from '@/lib/wallet/monthClose'
 import {
   DEFAULT_DISPLAY_CURRENCY,
@@ -30,6 +30,7 @@ import {
   computeAccountFunds,
   computePlanWithdrawable,
   splitPlanWithdrawal,
+  splitPlanTransfer,
   OVERDRAW_EPS,
   computeTotalsByCurrency,
   computeStats as computeStatsCore,
@@ -685,8 +686,10 @@ export type MutationResult =
       /**
        * `overdraw`: dejaría una cuenta en negativo. `locked`: toca el dinero de un gasto
        * que es la compra de un producto. `invalid`: datos que no cuadran. `missing`: ya no existe.
+       * `planOverdraw`: dejaría un plan de ahorro en negativo. `completedPlan`: toca un plan
+       * completado, cuyo dinero ya se gastó.
        */
-      reason: 'overdraw' | 'locked' | 'invalid' | 'missing'
+      reason: 'overdraw' | 'locked' | 'invalid' | 'missing' | 'planOverdraw' | 'completedPlan'
     }
 
 /** Cómo aplicar las correcciones de `planTransactionChange`. */
@@ -714,7 +717,7 @@ function sumDeficits(a: string | undefined, b: string | undefined): string | und
 }
 
 /** Datos de un aporte o retiro entre una cuenta y un plan de ahorro. */
-export interface GoalMoveParams {
+export interface AccountGoalMoveParams {
   goalId: string
   accountId: string
   amount: string
@@ -722,6 +725,18 @@ export interface GoalMoveParams {
   note?: string
   date: string
 }
+
+/** Datos de un movimiento entre planes: sale de `goalId` y entra a `toGoalId`. */
+export interface PlanTransferParams {
+  goalId: string
+  toGoalId: string
+  amount: string
+  direction: 'transfer'
+  note?: string
+  date: string
+}
+
+export type GoalMoveParams = AccountGoalMoveParams | PlanTransferParams
 
 function availableIn(s: WalletState, accountId: string): number {
   return (
@@ -744,6 +759,34 @@ function overdraws(before: WalletState, after: WalletState, accountIds: Iterable
   return false
 }
 
+/** Lo que cada cuenta tiene en cada plan (lo que llegó sin cuenta va aparte). */
+function savedByPlanAndAccount(s: WalletState): Map<string, number> {
+  const saved = new Map<string, number>()
+  for (const c of s.goalContributions) {
+    const key = JSON.stringify([c.goalId, c.accountId ?? null])
+    saved.set(key, (saved.get(key) ?? 0) + parseSigned(c.amount))
+  }
+  return saved
+}
+
+/** Algún plan queda debiendo dinero de una cuenta, y además más que antes. */
+function overdrawsPlan(before: WalletState, after: WalletState): boolean {
+  const prev = savedByPlanAndAccount(before)
+  for (const [key, amount] of savedByPlanAndAccount(after)) {
+    if (amount < -OVERDRAW_EPS && amount < (prev.get(key) ?? 0) - OVERDRAW_EPS) return true
+  }
+  return false
+}
+
+/** Un movimiento entre planes no se toca si uno de ellos está completado: ya se gastó. */
+function isLockedPlanTransfer(s: WalletState, movementId: string): boolean {
+  const parts = s.goalContributions.filter((c) => movementIdOf(c) === movementId)
+  return (
+    isPlanTransfer(parts) &&
+    parts.some((c) => s.goals.find((g) => g.id === c.goalId)?.completedAt)
+  )
+}
+
 /** El estado sin un aporte o retiro: sus partes y el ingreso que dejó, si lo hubo. */
 function withoutGoalMovement(s: WalletState, movementId: string): WalletState {
   return {
@@ -762,7 +805,35 @@ function goalMovementAccounts(s: WalletState, movementId: string): string[] {
 }
 
 /**
- * Las partes de un aporte o retiro, validadas contra `s`. Un retiro saca primero lo que
+ * Las partes de un movimiento entre planes: lo que sale de uno entra al otro con la misma
+ * cuenta de origen, así que ninguna cuenta cambia. `null` si no se puede.
+ */
+function planTransferMove(
+  s: WalletState,
+  p: PlanTransferParams,
+  movementId: string
+): GoalContribution[] | null {
+  const from = s.goals.find((g) => g.id === p.goalId)
+  const to = s.goals.find((g) => g.id === p.toGoalId)
+  if (!from || !to || from.id === to.id || from.completedAt || to.completedAt) return null
+  if (from.currency !== to.currency) return null
+  const parts = splitPlanTransfer(s.goalContributions, from.id, parseAmount(p.amount))
+  if (!parts) return null
+
+  const shared = {
+    note: p.note?.trim() || undefined,
+    date: p.date,
+    createdAt: new Date().toISOString(),
+    movementId,
+  }
+  return parts.flatMap(({ accountId, amount }) => [
+    { ...shared, id: generateId(), goalId: from.id, accountId, amount: String(-amount) },
+    { ...shared, id: generateId(), goalId: to.id, accountId, amount: String(amount) },
+  ])
+}
+
+/**
+ * Las partes de un aporte, retiro o movimiento entre planes, validadas contra `s`. Un retiro saca primero lo que
  * esa cuenta aportó y después lo que llegó sin cuenta; esa segunda parte entra a la
  * cuenta como ingreso en «Otros», porque nunca estuvo en su Saldo. `null` si no se puede.
  */
@@ -771,6 +842,10 @@ function planGoalMove(
   p: GoalMoveParams,
   movementId: string
 ): { contributions: GoalContribution[]; transactions: Transaction[] } | null {
+  if (p.direction === 'transfer') {
+    const contributions = planTransferMove(s, p, movementId)
+    return contributions && { contributions, transactions: [] }
+  }
   const value = parseAmount(p.amount)
   if (value <= 0) return null
   const goal = s.goals.find((g) => g.id === p.goalId)
@@ -1616,7 +1691,7 @@ export function useWallet() {
               id: generateId(),
               goalId: goal.id,
               amount: String(a.amount),
-              note: 'Extra de presupuesto',
+              note: BUDGET_SURPLUS_NOTE,
               date,
               createdAt,
             })
@@ -1795,13 +1870,22 @@ export function useWallet() {
     []
   )
 
-  /** Elimina la meta y, en cascada, sus aportes/retiros (devuelve el efecto sobre cuentas). */
+  /**
+   * Elimina la meta y, en cascada, sus aportes/retiros (devuelve el efecto sobre cuentas).
+   * De un movimiento entre planes, el otro plan conserva su parte como aportes o retiros
+   * sueltos, uno por cuenta.
+   */
   const removeGoal = useCallback((id: string) => {
-    setState((s) => ({
-      ...s,
-      goals: s.goals.filter((g) => g.id !== id),
-      goalContributions: s.goalContributions.filter((c) => c.goalId !== id),
-    }))
+    setState((s) => {
+      const removed = new Set(s.goalContributions.filter((c) => c.goalId === id).map(movementIdOf))
+      return {
+        ...s,
+        goals: s.goals.filter((g) => g.id !== id),
+        goalContributions: s.goalContributions
+          .filter((c) => c.goalId !== id)
+          .map((c) => (removed.has(movementIdOf(c)) ? { ...c, movementId: undefined } : c)),
+      }
+    })
   }, [])
 
   /**
@@ -1812,6 +1896,8 @@ export function useWallet() {
    * Un retiro saca primero lo que esa cuenta aportó al plan y después lo que llegó sin
    * cuenta; esa segunda parte entra a la cuenta como ingreso en «Otros», porque nunca
    * estuvo en su Saldo. Lo que aportó otra cuenta no se puede retirar hacia esta.
+   *
+   * `direction` 'transfer' = pasa de un plan a otro de su misma moneda, sin tocar cuentas.
    */
   const moveToGoal = useCallback((params: GoalMoveParams): boolean => {
     const plan = planGoalMove(stateRef.current, params, generateId())
@@ -1834,17 +1920,21 @@ export function useWallet() {
       if (!s.goalContributions.some((c) => movementIdOf(c) === movementId)) {
         return { ok: false, reason: 'missing' }
       }
+      if (isLockedPlanTransfer(s, movementId)) return { ok: false, reason: 'completedPlan' }
       const base = withoutGoalMovement(s, movementId)
       const plan = planGoalMove(base, params, movementId)
-      if (!plan) return { ok: false, reason: 'overdraw' }
+      if (!plan) {
+        return { ok: false, reason: params.direction === 'transfer' ? 'planOverdraw' : 'overdraw' }
+      }
       const next = {
         ...base,
         goalContributions: [...base.goalContributions, ...plan.contributions],
         transactions: [...base.transactions, ...plan.transactions],
       }
-      if (overdraws(s, next, [...goalMovementAccounts(s, movementId), params.accountId])) {
-        return { ok: false, reason: 'overdraw' }
-      }
+      const accountIds = goalMovementAccounts(s, movementId)
+      if (params.direction !== 'transfer') accountIds.push(params.accountId)
+      if (overdraws(s, next, accountIds)) return { ok: false, reason: 'overdraw' }
+      if (overdrawsPlan(s, next)) return { ok: false, reason: 'planOverdraw' }
       setState((s2) => {
         const b = withoutGoalMovement(s2, movementId)
         return {
@@ -1860,16 +1950,20 @@ export function useWallet() {
 
   /**
    * Deshace un aporte o retiro: sus partes y el ingreso que dejó. Se rechaza si deja una
-   * cuenta en negativo (p. ej. el dinero de un retiro ya se gastó).
+   * cuenta en negativo (p. ej. el dinero de un retiro ya se gastó) o un plan (p. ej. lo
+   * aportado ya se movió a otro).
    */
   const removeGoalMovement = useCallback((movementId: string): MutationResult => {
     const s = stateRef.current
     if (!s.goalContributions.some((c) => movementIdOf(c) === movementId)) {
       return { ok: false, reason: 'missing' }
     }
-    if (overdraws(s, withoutGoalMovement(s, movementId), goalMovementAccounts(s, movementId))) {
+    if (isLockedPlanTransfer(s, movementId)) return { ok: false, reason: 'completedPlan' }
+    const next = withoutGoalMovement(s, movementId)
+    if (overdraws(s, next, goalMovementAccounts(s, movementId))) {
       return { ok: false, reason: 'overdraw' }
     }
+    if (overdrawsPlan(s, next)) return { ok: false, reason: 'planOverdraw' }
     setState((s2) => withoutGoalMovement(s2, movementId))
     return { ok: true }
   }, [])

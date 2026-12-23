@@ -40,6 +40,17 @@ export function mutationError(
         title: 'Revisa los datos del movimiento',
         description: 'El monto debe ser mayor que cero y la categoría debe ser del mismo tipo.',
       }
+    case 'planOverdraw':
+      return {
+        title: action === 'edit' ? 'No se pudo guardar el cambio' : 'No se puede eliminar el movimiento',
+        description:
+          'Dejaría un plan de ahorro en negativo: ese dinero ya se movió a otro plan o se retiró.',
+      }
+    case 'completedPlan':
+      return {
+        title: 'Uno de los planes está completado',
+        description: 'Para cambiar este movimiento, elimina antes el gasto que dejó el plan completado.',
+      }
     case 'missing':
       return { title: 'Ese movimiento ya no existe', description: 'Actualiza la lista e intenta de nuevo.' }
   }

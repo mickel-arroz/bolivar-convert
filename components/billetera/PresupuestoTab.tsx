@@ -210,13 +210,6 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={() => dialogs.openNewTransaction('expense')}
-            disabled={state.accounts.length === 0}
-          >
-            <PlusIcon /> Gasto
-          </Button>
           <Button variant="outline" onClick={() => setTemplatesOpen(true)}>
             <TemplateIcon /> Plantillas
           </Button>

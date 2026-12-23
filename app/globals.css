@@ -273,6 +273,11 @@ body::-webkit-scrollbar-track {
   z-index: 60 !important;
 }
 
+/* Mientras la app instalada salta a la última sección no se muestra la de inicio. */
+html[data-restoring-section] main {
+  visibility: hidden;
+}
+
 .brand-font {
   font-family: var(--font-montserrat), sans-serif !important;
 }

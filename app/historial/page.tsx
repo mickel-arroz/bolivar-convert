@@ -173,7 +173,7 @@ export default function HistoryPage() {
                 Bs. por divisa según fecha de valor.
               </CardDescription>
             </div>
-            <HistoryRangeSelector range={range} onRangeChange={handleRangeChange} />
+            <HistoryRangeSelector range={mounted ? range : null} onRangeChange={handleRangeChange} />
           </CardHeader>
           <CardContent className="flex-1 pb-4">
             {loading ? (

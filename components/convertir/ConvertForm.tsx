@@ -44,6 +44,7 @@ export function ConvertForm() {
   const ratesState = useRates({ lastKnown: true })
   const { rates } = ratesState
   
+  const [isLoaded, setIsLoaded] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
   const [formData, setFormData] = useState<ConvertPrefs>(DEFAULT_PREFS)
 
@@ -58,8 +59,14 @@ export function ConvertForm() {
         console.error('Error loading prefs', e)
       }
     }
-    setIsMounted(true)
+    setIsLoaded(true)
   }, [])
+
+  // Un paso después de cargar, a la vez que los campos reciben lo guardado.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (isLoaded) setIsMounted(true)
+  }, [isLoaded])
 
   // Guardar preferencias
   useEffect(() => {
@@ -104,7 +111,8 @@ export function ConvertForm() {
     { maxDecimals: 4 }
   )
 
-  if (!isMounted) return null
+  // Lo guardado solo se conoce en el dispositivo: hasta entonces no se muestran valores que cambiarían.
+  const hiddenText = !isMounted && 'text-transparent'
 
   const handleCurrencyChange = (val: CurrencyId) => setFormData(prev => ({ ...prev, currency: val }))
   const showsRateOf = (unit: CurrencyId) => formData.currency === 'VES' || formData.currency === unit
@@ -130,8 +138,9 @@ export function ConvertForm() {
               <div className="relative group">
                 <input
                   {...amountInput.inputProps}
+                  readOnly={!isMounted}
                   id="amount-input"
-                  className="w-full bg-background border-2 border-border/50 rounded-xl h-16 px-5 pr-36 sm:pr-44 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border"
+                  className={cn("w-full bg-background border-2 border-border/50 rounded-xl h-16 px-5 pr-36 sm:pr-44 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border", hiddenText)}
                   placeholder="0,00 (admite + - * /)"
                 />
                 <div className="absolute right-2 top-2 bottom-2 flex p-1 bg-secondary/50 rounded-lg border border-border/50">
@@ -139,11 +148,11 @@ export function ConvertForm() {
                     <button
                       key={id}
                       type="button"
-                      aria-pressed={formData.currency === id}
+                      aria-pressed={isMounted && formData.currency === id}
                       onClick={() => handleCurrencyChange(id)}
                       className={cn(
                         "px-2 sm:px-3 rounded-md text-xs font-black transition-all",
-                        formData.currency === id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                        isMounted && formData.currency === id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                       )}
                     >
                       {id}
@@ -156,7 +165,7 @@ export function ConvertForm() {
             {/* Custom Rate */}
             <div className="flex flex-col gap-1.5">
               <div className="flex min-h-4 items-center justify-between gap-2">
-                <label htmlFor="custom-rate-input" className="text-xs font-black uppercase tracking-widest text-muted-foreground/80">Tasa Personalizada (Bs./{formData.currency === 'EUR' ? 'EUR' : 'USD'})</label>
+                <label htmlFor="custom-rate-input" className="text-xs font-black uppercase tracking-widest text-muted-foreground/80">Tasa Personalizada (Bs./<span className={cn(!isMounted && 'invisible')}>{formData.currency === 'EUR' ? 'EUR' : 'USD'}</span>)</label>
                 {rateInput.showPreview && (
                   <span className="mr-2 whitespace-nowrap text-xs font-bold tabular-nums text-primary">
                     = {formatPreview(rateInput.evaluated!, 4)}
@@ -169,8 +178,9 @@ export function ConvertForm() {
                 </div>
                 <input
                   {...rateInput.inputProps}
+                  readOnly={!isMounted}
                   id="custom-rate-input"
-                  className="w-full bg-background border-2 border-border/50 rounded-xl h-16 pl-12 px-5 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border"
+                  className={cn("w-full bg-background border-2 border-border/50 rounded-xl h-16 pl-12 px-5 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border", hiddenText)}
                   placeholder="0,00"
                 />
               </div>
@@ -180,7 +190,7 @@ export function ConvertForm() {
       </Card>
 
       {/* Results Grid - Max 3 per row, centered flex layout */}
-      <div className="flex flex-wrap justify-center gap-4 lg:gap-6">
+      <div className={cn("flex flex-wrap justify-center gap-4 lg:gap-6", !isMounted && "invisible")}>
         {/* BCV USD */}
         {showsRateOf('USD') && (
           <div className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] max-w-75">

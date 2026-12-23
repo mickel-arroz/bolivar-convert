@@ -109,30 +109,25 @@ test('una sección visitada abre sin conexión, también si se llegó por el men
 
 test('sin conexión, Tasas, Convertir y Dividir Factura usan la última tasa conocida', async ({ page, context }) => {
   const notice = page.getByText('Sin conexión, tasa del 23 dic')
-  /** `RedirectGuard` lleva a la última sección visitada: se fija para abrir la pedida. */
-  const openSection = async (path: string) => {
-    await page.evaluate((section) => localStorage.setItem('lastVisitedPath', section), path)
-    await page.goto(path)
-  }
   await openControlled(page)
   await expect(page.getByText('Bs. 389,95')).toBeVisible()
   for (const path of ['/convertir', '/dividir']) {
-    await openSection(path)
+    await page.goto(path)
     await expect.poll(() => isCached(page, path)).toBe(true)
   }
   await expect(notice).toHaveCount(0)
 
   await goOffline(context)
-  await openSection('/')
+  await page.goto('/')
   await expect(page.getByText('Bs. 389,95')).toBeVisible()
   await expect(notice).toBeVisible()
 
-  await openSection('/convertir')
+  await page.goto('/convertir')
   await page.getByLabel('Monto a Convertir').fill('2')
   await expect(page.getByText('Bs. 779,90')).toBeVisible()
   await expect(notice).toBeVisible()
 
-  await openSection('/dividir')
+  await page.goto('/dividir')
   await page.getByText('Partes iguales').click()
   await page.getByPlaceholder('0,00').fill('38995')
   await expect(page.getByText('$ 100,00').first()).toBeVisible()

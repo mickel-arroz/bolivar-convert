@@ -5,7 +5,7 @@
  * 3 dígitos es de miles.
  */
 export function toCopyableAmount(formatted: string): string {
-  const clean = formatted.replace(/[\s ]/g, '')
+  const clean = formatted.replace(/\s/g, '').replace('−', '-')
   const decimal = clean.match(/([.,])(\d{1,2})$/)
   if (!decimal) return clean.replace(/[.,]/g, '')
   const integer = clean.slice(0, -decimal[0].length).replace(/[.,]/g, '')

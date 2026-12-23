@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect, FAKE_RATES } from '../fixtures'
+import { test, expect } from '../fixtures'
 
 const SECTIONS = [
   { path: '/', content: ['El valor del Bolívar', 'Dólar Oficial (BCV)', 'Euro Oficial (BCV)'] },
@@ -98,7 +98,7 @@ test('en el navegador, la dirección de inicio muestra Tasas', async ({ page }) 
   await page.goto('/')
   await expect.poll(() => page.evaluate(() => localStorage.getItem('lastVisitedPath'))).toBe('/')
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByText(String(FAKE_RATES.bcvUsd))).toBeVisible()
+  await expect(page.getByText('389,95')).toBeVisible()
 })
 
 test('la app instalada abre en la última sección y luego deja ir a Tasas', async ({ page, isMobile }) => {

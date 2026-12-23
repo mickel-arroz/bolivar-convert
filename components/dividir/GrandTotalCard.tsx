@@ -5,22 +5,15 @@ import { Button } from '@/components/ui/button'
 import { CheckIcon, CopyIcon, DollarIcon, EuroIcon, BinanceIcon } from '@/components/icons'
 import { InlineCopy } from '@/components/dividir/InlineCopy'
 import { cn } from '@/lib/utils'
+import { formatMoney, formatNumber, formatPercent } from '@/lib/formatNumber'
+import type { CurrencyId } from '@/constants/currencies'
 import type { RateConversion, SplitMode } from '@/hooks/useBillSplitter'
 import { TAX_RATES } from '@/constants/config'
-
-/* ─── Formatting helpers ─── */
-function fmt(n: number, decimals = 2): string {
-  return n.toLocaleString('es-VE', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  })
-}
 
 export function GrandTotalCard({
   splitMode,
   perPersonTotal,
   equalSplitPeopleCount,
-  symbol,
   currency,
   tipIncluded,
   ivaIncluded,
@@ -38,8 +31,7 @@ export function GrandTotalCard({
   splitMode: SplitMode
   perPersonTotal: number | undefined
   equalSplitPeopleCount: string
-  symbol: string
-  currency: string
+  currency: CurrencyId
   tipIncluded: boolean
   ivaIncluded: boolean
   igtfIncluded: boolean
@@ -63,24 +55,24 @@ export function GrandTotalCard({
           <div className="flex flex-col gap-1 text-sm text-muted-foreground">
             <div className="flex items-center justify-between">
               <span>Subtotal</span>
-              <span className="font-mono">{symbol}{fmt(rawTotal)}</span>
+              <span className="font-mono">{formatMoney(rawTotal, currency)}</span>
             </div>
             {!tipIncluded && tipValue > 0 && (
               <div className="flex items-center justify-between">
                 <span>Propina</span>
-                <span className="font-mono">+&nbsp;{symbol}{fmt(tipValue)}</span>
+                <span className="font-mono">{formatMoney(tipValue, currency, { signed: true })}</span>
               </div>
             )}
             {!ivaIncluded && (
               <div className="flex items-center justify-between">
-                <span>IVA ({TAX_RATES.IVA * 100}%)</span>
-                <span className="font-mono">+&nbsp;{symbol}{fmt(ivaValue)}</span>
+                <span>IVA ({formatPercent(TAX_RATES.IVA)})</span>
+                <span className="font-mono">{formatMoney(ivaValue, currency, { signed: true })}</span>
               </div>
             )}
             {showIgtf && (
               <div className="flex items-center justify-between">
-                <span>IGTF ({TAX_RATES.IGTF * 100}%)</span>
-                <span className="font-mono">+&nbsp;{symbol}{fmt(igtfValue)}</span>
+                <span>IGTF ({formatPercent(TAX_RATES.IGTF)})</span>
+                <span className="font-mono">{formatMoney(igtfValue, currency, { signed: true })}</span>
               </div>
             )}
           </div>
@@ -100,11 +92,11 @@ export function GrandTotalCard({
             <div className="flex items-center gap-2">
               <div className="flex items-baseline gap-1.5">
                 <span className="text-4xl font-black tracking-tighter text-primary tabular-nums">
-                  {symbol}{fmt(perPersonTotal!)}
+                  {formatMoney(perPersonTotal!, currency)}
                 </span>
                 <span className="text-sm font-black text-primary/80">{currency}</span>
               </div>
-              <InlineCopy textToCopy={fmt(perPersonTotal!)} className="text-primary hover:bg-primary/20" />
+              <InlineCopy textToCopy={formatNumber(perPersonTotal!)} className="text-primary hover:bg-primary/20" />
             </div>
           </div>
         )}
@@ -117,11 +109,11 @@ export function GrandTotalCard({
           <div className="flex items-center gap-2 self-end sm:self-auto">
             <div className="flex items-baseline gap-1.5">
               <span className="text-3xl font-black tracking-tighter text-primary tabular-nums">
-                {symbol}{fmt(grandTotal)}
+                {formatMoney(grandTotal, currency)}
               </span>
               <span className="text-sm font-black text-muted-foreground/60">{currency}</span>
             </div>
-            <InlineCopy textToCopy={fmt(grandTotal)} className="text-primary hover:bg-primary/10" />
+            <InlineCopy textToCopy={formatNumber(grandTotal)} className="text-primary hover:bg-primary/10" />
           </div>
         </div>
 
@@ -150,9 +142,9 @@ export function GrandTotalCard({
                   </div>
                   <div className="flex items-center gap-2 self-end sm:self-auto">
                     <span className={cn('text-lg font-black font-mono tabular-nums', conv.textColor)}>
-                      {conv.symbol}{fmt(conv.value)}
+                      {formatMoney(conv.value, conv.currency)}
                     </span>
-                    <InlineCopy textToCopy={fmt(conv.value)} className={conv.textColor} />
+                    <InlineCopy textToCopy={formatNumber(conv.value)} className={conv.textColor} />
                   </div>
                 </div>
               ))}

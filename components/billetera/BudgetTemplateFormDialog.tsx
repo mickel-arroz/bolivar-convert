@@ -151,7 +151,7 @@ export function BudgetTemplateFormDialog({
               />
             </Field>
 
-            <Field label="Icono">
+            <Field group label="Icono">
               <div className="grid grid-cols-5 gap-1.5">
                 {TEMPLATE_ICON_KEYS.map((key) => {
                   const Icon = getAccountIcon(key)
@@ -174,11 +174,11 @@ export function BudgetTemplateFormDialog({
               </div>
             </Field>
 
-            <Field label="Color">
+            <Field group label="Color">
               <ColorPicker value={color} onChange={setColor} />
             </Field>
 
-            <Field label="Presupuestos">
+            <Field group label="Presupuestos">
               <div className="flex flex-col gap-2">
                 {items.length === 0 && (
                   <p className="rounded-lg border border-dashed border-border/60 px-3 py-3 text-center text-xs text-muted-foreground">

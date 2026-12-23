@@ -22,7 +22,7 @@ import { Field, AmountField, CommissionField } from './fields'
 import { useMathInput, formatPreview } from '@/hooks/useMathInput'
 import { resolveCommission } from '@/lib/wallet/compute'
 import { notify } from '@/lib/notify'
-import { todayInputValue } from './format'
+import { formatNumber, todayInputValue } from './format'
 
 interface TransferFormDialogProps {
   open: boolean
@@ -288,6 +288,7 @@ export function TransferFormDialog({ open, onOpenChange, wallet, rates }: Transf
 
             {differentCur && (
               <Field
+                group
                 label="Tasa de cambio"
                 preview={
                   rateSource === 'custom' && customRateInput.showPreview ? (
@@ -311,7 +312,7 @@ export function TransferFormDialog({ open, onOpenChange, wallet, rates }: Transf
                             : 'border-border/60 text-muted-foreground hover:text-foreground'
                         )}
                       >
-                        {opt.label} {opt.value > 0 ? opt.value.toFixed(2) : '—'}
+                        {opt.label} {opt.value > 0 ? formatNumber(opt.value) : '—'}
                       </button>
                     ))}
                     <button
@@ -328,7 +329,7 @@ export function TransferFormDialog({ open, onOpenChange, wallet, rates }: Transf
                     </button>
                   </div>
                   {rateSource === 'custom' && (
-                    <Input {...customRateInput.inputProps} placeholder={customRateLabel} />
+                    <Input {...customRateInput.inputProps} aria-label={customRateLabel} placeholder={customRateLabel} />
                   )}
                 </div>
               </Field>

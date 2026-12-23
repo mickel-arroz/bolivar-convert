@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { TrendingUpIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
+import { formatMoney, formatNumber, formatPercent } from '@/lib/formatNumber'
 import { useMathInput, formatPreview } from '@/hooks/useMathInput'
 
 import { RATES_METADATA, RateId, Rates, RateInfo } from '@/constants/rates'
@@ -105,7 +106,7 @@ const RateSelector = ({
                         if (e.key === ' ') e.stopPropagation();
                       }}
                       className="flex h-10 w-full rounded-lg border border-border bg-background px-3 py-1 text-sm shadow-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary/30"
-                      placeholder="0.00"
+                      placeholder="0,00"
                     />
                   </div>
                   <button 
@@ -188,13 +189,13 @@ export function RateDifferenceCard({ rates }: RateDifferenceCardProps) {
     // Calculamos el porcentaje siempre respecto al valor menor (brecha)
     // Esto asegura que la magnitud del porcentaje sea la misma sin importar el orden
     const minVal = Math.min(val1, val2)
-    const percent = (Math.abs(diff) / minVal) * 100
+    const ratio = Math.abs(diff) / minVal
     
-    const getLabel = (key: ExtendedRateId) => key === 'custom' ? `Personalizado (${parseFloat(state.customValue).toFixed(2)})` : RATES_METADATA[key as RateId].shortLabel
+    const getLabel = (key: ExtendedRateId) => key === 'custom' ? `Personalizado (${formatNumber(parseFloat(state.customValue))})` : RATES_METADATA[key as RateId].shortLabel
 
     return {
       diff,
-      percent,
+      ratio,
       label1: getLabel(state.rate1),
       label2: getLabel(state.rate2),
       isPositive: diff > 0,
@@ -273,7 +274,7 @@ export function RateDifferenceCard({ rates }: RateDifferenceCardProps) {
                   comparison.isNegative && "text-green-600",
                   comparison.isEqual && "text-muted-foreground"
                 )}>
-                  {comparison.isEqual ? '0.00%' : `${comparison.isPositive ? '+' : ''}${comparison.percent.toFixed(2)}%`}
+                  {formatPercent(comparison.isEqual ? 0 : comparison.ratio, { minDecimals: 2, signed: comparison.isPositive })}
                 </div>
                 <div className="text-xs font-semibold text-muted-foreground/80 mt-0.5">
                   {comparison.isEqual ? (
@@ -287,7 +288,7 @@ export function RateDifferenceCard({ rates }: RateDifferenceCardProps) {
                       )}>
                         {comparison.isPositive ? 'superior' : 'inferior'}
                       </span>{' '}
-                      por {Math.abs(comparison.diff).toFixed(2)} Bs.
+                      por {formatMoney(Math.abs(comparison.diff), 'VES')}
                     </>
                   )}
                 </div>

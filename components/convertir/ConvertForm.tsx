@@ -16,6 +16,8 @@ import {
 import { SectionHeader } from '@/components/SectionHeader'
 import { evaluateExpression } from '@/lib/mathExpression'
 import { toCopyableAmount } from '@/lib/copyAmount'
+import { formatMoney, formatNumber, formatRate } from '@/lib/formatNumber'
+import type { CurrencyId } from '@/constants/currencies'
 import { useMathInput, formatPreview } from '@/hooks/useMathInput'
 
 const STORAGE_KEY = 'bolivar_convert_prefs'
@@ -29,11 +31,7 @@ interface ConvertPrefs {
 }
 
 export function ConvertForm() {
-  const { rates: loadedRates } = useRates()
-  const rates = useMemo(
-    () => ({ bcvUsd: '---', bcvEur: '---', binanceUsdAvg: '---', ...loadedRates }),
-    [loadedRates]
-  )
+  const { rates } = useRates()
   
   const [isLoaded, setIsLoaded] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
@@ -78,12 +76,12 @@ export function ConvertForm() {
 
     const getConverted = (rateStr: string | undefined, forceInverse = false) => {
       const rate = parseFloat(rateStr || '0')
-      if (!rate) return '0.00'
+      if (!rate) return 0
       
       if (currency === 'VES' || forceInverse) {
-        return (numAmount / rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        return numAmount / rate
       } else {
-        return (numAmount * rate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        return numAmount * rate
       }
     }
 
@@ -140,7 +138,7 @@ export function ConvertForm() {
                   readOnly={!isMounted}
                   id="amount-input"
                   className={cn("w-full bg-background border-2 border-border/50 rounded-xl h-16 px-5 pr-24 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border", hiddenText)}
-                  placeholder="0.00 (admite + - * /)"
+                  placeholder="0,00 (admite + - * /)"
                 />
                 <div className="absolute right-2 top-2 bottom-2 flex p-1 bg-secondary/50 rounded-lg border border-border/50">
                   <button
@@ -184,7 +182,7 @@ export function ConvertForm() {
                   readOnly={!isMounted}
                   id="custom-rate-input"
                   className={cn("w-full bg-background border-2 border-border/50 rounded-xl h-16 pl-12 px-5 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border", hiddenText)}
-                  placeholder="0.00"
+                  placeholder="0,00"
                 />
               </div>
             </div>
@@ -199,9 +197,9 @@ export function ConvertForm() {
           <ResultCard
             label={RATES_METADATA.bcvUsd.shortLabel}
             value={results.bcvUsd}
-            currency={formData.currency === 'VES' ? 'USD' : 'Bs.'}
+            currency={formData.currency === 'VES' ? 'USD' : 'VES'}
             icon={<DollarIcon className="size-5 text-green-600 dark:text-green-400" />}
-            subLabel={`Tasa Oficial: ${rates.bcvUsd}Bs.`}
+            subLabel={`Tasa Oficial: ${formatRate(rates.bcvUsd)}`}
             colorClass="bg-green-50/50 dark:bg-green-500/10 border-green-200/60 dark:border-green-500/20"
             textColor="text-green-600 dark:text-green-400"
           />
@@ -212,9 +210,9 @@ export function ConvertForm() {
           <ResultCard
             label={RATES_METADATA.bcvEur.shortLabel}
             value={results.bcvEur}
-            currency={formData.currency === 'VES' ? 'EUR' : 'Bs.'}
+            currency={formData.currency === 'VES' ? 'EUR' : 'VES'}
             icon={<EuroIcon className="size-5 text-blue-500 dark:text-blue-400" />}
-            subLabel={`Tasa Oficial: ${rates.bcvEur}Bs.`}
+            subLabel={`Tasa Oficial: ${formatRate(rates.bcvEur)}`}
             colorClass="bg-blue-50/50 dark:bg-blue-500/10 border-blue-200/60 dark:border-blue-500/20"
             textColor="text-blue-500 dark:text-blue-400"
           />
@@ -225,9 +223,9 @@ export function ConvertForm() {
           <ResultCard
             label="Binance P2P"
             value={results.binance}
-            currency={formData.currency === 'VES' ? 'USD' : 'Bs.'}
+            currency={formData.currency === 'VES' ? 'USD' : 'VES'}
             icon={<BinanceIcon className="size-5 text-yellow-600 dark:text-yellow-500" />}
-            subLabel={`Mercado P2P: ${rates.binanceUsdAvg}Bs.`}
+            subLabel={`Mercado P2P: ${formatRate(rates.binanceUsdAvg)}`}
             colorClass="bg-yellow-50/50 dark:bg-yellow-500/10 border-yellow-200/60 dark:border-yellow-500/20"
             textColor="text-yellow-600 dark:text-yellow-500"
           />
@@ -238,9 +236,9 @@ export function ConvertForm() {
           <ResultCard
             label="Personalizada"
             value={results.custom}
-            currency={formData.currency === 'VES' ? 'USD' : 'Bs.'}
+            currency={formData.currency === 'VES' ? 'USD' : 'VES'}
             icon={<RefreshIcon className="size-5 text-primary" />}
-            subLabel={`Tu propia tasa: ${formData.customRate}Bs.`}
+            subLabel={`Tu propia tasa: ${formatRate(formData.customRate, { minDecimals: 2, maxDecimals: 4 })}`}
             colorClass="bg-primary/5 dark:bg-primary/10 border-primary/20"
             textColor="text-primary"
             highlight
@@ -253,8 +251,8 @@ export function ConvertForm() {
 
 interface ResultCardProps {
   label: string
-  value: string
-  currency: string
+  value: number
+  currency: CurrencyId
   icon: React.ReactNode
   subLabel: string
   colorClass: string
@@ -266,13 +264,13 @@ function ResultCard({ label, value, currency, icon, subLabel, colorClass, textCo
   const [copied, setCopied] = useState(false)
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(toCopyableAmount(value)).then(() => {
+    navigator.clipboard.writeText(toCopyableAmount(formatNumber(value))).then(() => {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     })
   }
 
-  // Extraer el prefijo (ej: "Tasa Oficial") y el valor (ej: "582.69Bs.") del subLabel actual
+  // Extraer el prefijo (ej: "Tasa Oficial") y el valor (ej: "Bs. 582,69") del subLabel actual
   const [subLabelPrefix, subLabelValue] = subLabel.split(': ')
 
   return (
@@ -309,7 +307,7 @@ function ResultCard({ label, value, currency, icon, subLabel, colorClass, textCo
               "text-2xl font-black tracking-tighter truncate",
               highlight ? "text-primary" : "text-foreground"
             )}>
-              {value}
+              {formatMoney(value, currency)}
             </span>
             <span className="text-xs font-black text-muted-foreground/50 shrink-0">{currency}</span>
           </div>

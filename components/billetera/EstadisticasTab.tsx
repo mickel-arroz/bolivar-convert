@@ -27,7 +27,7 @@ import { CategoryStatsCard } from './CategoryStatsCard'
 import { SavingsRateCard } from './SavingsRateCard'
 import { BudgetUsageCard } from './BudgetUsageCard'
 import { CurrencyToggle } from './fields'
-import { formatMoney } from './format'
+import { formatCompact, formatMoney } from './format'
 import { SavingsPlansStatsCard, ShoppingListsStatsCard } from './PlansAndListsStatsCards'
 
 interface EstadisticasTabProps {
@@ -55,10 +55,6 @@ const chartConfig: ChartConfig = {
 
 const netWorthConfig: ChartConfig = {
   value: { label: 'Patrimonio', color: 'var(--rate-usd)' },
-}
-
-function compact(value: number): string {
-  return Number(value).toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 })
 }
 
 function fillsRow(index: number, count: number): boolean {
@@ -115,7 +111,7 @@ export function EstadisticasTab({ wallet }: EstadisticasTabProps) {
                 axisLine={false}
                 tickMargin={8}
                 width={48}
-                tickFormatter={(v) => compact(v as number)}
+                tickFormatter={(v) => formatCompact(v as number)}
               />
               <ChartTooltip content={<ChartTooltipContent />} />
               <Bar dataKey="income" fill="var(--color-income)" radius={[4, 4, 0, 0]} />
@@ -144,7 +140,7 @@ export function EstadisticasTab({ wallet }: EstadisticasTabProps) {
                 axisLine={false}
                 tickMargin={8}
                 width={48}
-                tickFormatter={(v) => compact(v as number)}
+                tickFormatter={(v) => formatCompact(v as number)}
               />
               <ChartTooltip content={<ChartTooltipContent />} />
               <Area

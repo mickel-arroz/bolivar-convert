@@ -18,24 +18,18 @@ import {
 } from '@/components/ui/alert-dialog'
 import { TrashIcon } from '@/components/icons'
 import { parseAmount } from '@/hooks/useBillSplitter'
-
-/* ─── Formatting helpers ─── */
-function fmt(n: number, decimals = 2): string {
-  return n.toLocaleString('es-VE', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  })
-}
+import { formatMoney } from '@/lib/formatNumber'
+import type { CurrencyId } from '@/constants/currencies'
 
 export function PersonCard({
   person,
-  symbol,
+  currency,
   onRemovePerson,
   onAddItem,
   onRemoveItem,
 }: {
   person: { id: string; name: string; items: { id: string; title: string; amount: string }[] }
-  symbol: string
+  currency: CurrencyId
   onRemovePerson: (id: string) => void
   onAddItem: (personId: string, title: string, amount: string) => void
   onRemoveItem: (personId: string, itemId: string) => void
@@ -80,7 +74,7 @@ export function PersonCard({
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs font-mono text-muted-foreground bg-muted/40 px-2 py-1 rounded-md">
-            {symbol}{fmt(subtotal)}
+            {formatMoney(subtotal, currency)}
           </span>
           <AlertDialog>
             <AlertDialogTrigger
@@ -127,7 +121,7 @@ export function PersonCard({
               {item.title || <em className="opacity-40">Sin nombre</em>}
             </span>
             <span className="text-sm font-mono font-semibold text-foreground shrink-0">
-              {symbol}{fmt(parseAmount(item.amount))}
+              {formatMoney(parseAmount(item.amount), currency)}
             </span>
             <button
               onClick={() => onRemoveItem(person.id, item.id)}

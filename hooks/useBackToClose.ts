@@ -97,6 +97,7 @@ export function useBackToClose(open: boolean, close: () => void) {
     stack.push(entry)
     scheduleSync()
     return () => {
+      openRef.current = false
       const i = stack.findIndex((e) => e.id === id)
       if (i === -1) return
       stack.splice(i, 1)

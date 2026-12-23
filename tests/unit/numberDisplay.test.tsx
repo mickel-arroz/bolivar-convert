@@ -153,6 +153,8 @@ describe('Movimientos', () => {
         item={item as FeedItem}
         accountById={accountById}
         categoryById={new Map<string, Category>()}
+        goalById={new Map()}
+        onOpen={vi.fn()}
       />
     )
   const expense = {

@@ -8,7 +8,7 @@ import { BillSplitter } from '@/components/dividir/BillSplitter'
 
 vi.mock('@/hooks/useWallet', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useWallet')>()),
-  useWallet: () => ({ isMounted: true, hasData: true, computeStats: () => null }),
+  useWallet: () => ({ isMounted: true, hasData: true, state: { accounts: [] }, computeStats: () => null }),
 }))
 vi.mock('@/components/billetera/MigrationPrompt', () => ({ MigrationPrompt: () => null }))
 vi.mock('@/components/billetera/ResumenTab', () => ({

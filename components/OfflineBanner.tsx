@@ -4,8 +4,7 @@ import { WifiOffIcon } from '@/components/icons'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 
 /**
- * Indicador de conexión. Sin caché de tasas, offline simplemente muestra un aviso
- * (los datos vienen siempre en vivo de nuestra API).
+ * Indicador de conexión. La fecha de la Última tasa conocida la muestra cada sección.
  */
 export function OfflineBanner() {
   const isOnline = useOnlineStatus()

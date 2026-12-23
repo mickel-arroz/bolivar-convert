@@ -11,10 +11,20 @@ import { RATE_CARDS_CONFIG, Rates } from '@/constants/rates'
 import { useRates } from '@/hooks/useRates'
 import { PageHeader } from '@/components/PageHeader'
 import { LastUpdateBadge } from '@/components/LastUpdateBadge'
+import { LastKnownRateNotice } from '@/components/LastKnownRateNotice'
 
 export function Dashboard() {
-  const { rates, previousRates, loading, isStale, isOffline, error, fetchRates, formatLastUpdate } =
-    useRates()
+  const {
+    rates,
+    previousRates,
+    loading,
+    isStale,
+    isOffline,
+    error,
+    lastKnownDay,
+    fetchRates,
+    formatLastUpdate,
+  } = useRates({ lastKnown: true })
 
   // Badge de variación % (tasa actual vs. registro anterior, ya provisto por /api/rates).
   const renderBadge = (id: string) => {
@@ -44,7 +54,7 @@ export function Dashboard() {
         titleClassName="text-4xl md:text-6xl font-extrabold tracking-tight"
         className="pt-0"
         badge={
-          rates.lastUpdate !== '---' && !isStale && !isOffline ? (
+          rates.lastUpdate !== '---' && !isStale && !isOffline && !lastKnownDay ? (
             <LastUpdateBadge
               lastUpdate={rates.lastUpdate}
               isStale={false}
@@ -53,6 +63,8 @@ export function Dashboard() {
           ) : undefined
         }
       />
+
+      <LastKnownRateNotice day={lastKnownDay} isOffline={isOffline} loading={loading} />
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 w-full max-w-6xl mx-auto">
         {loading && rates.lastUpdate === '---'

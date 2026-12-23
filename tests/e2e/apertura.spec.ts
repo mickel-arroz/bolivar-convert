@@ -12,7 +12,7 @@ const SECTIONS = [
 const SAVED = {
   theme: 'light',
   bolivar_nav_order_v1: JSON.stringify(['/billetera', '/dividir', '/historial', '/convertir', '/']),
-  bolivar_convert_prefs: JSON.stringify({ amount: '250', currency: 'USD', customRate: '600' }),
+  bolivar_convert_prefs: JSON.stringify({ amount: '250', currency: 'EUR', customRate: '600' }),
   bolivar_history_prefs: JSON.stringify({ range: '30d', activeLines: ['bcvEur'] }),
   bolivar_comparison_pref_v2: JSON.stringify({ rate1: 'bcvEur', rate2: 'custom', customVal: '600' }),
   bolivar_bill_splitter_v1: JSON.stringify({
@@ -130,12 +130,14 @@ test('sin sesión y con la Billetera como última sección, el primer toque en T
 const FLICKER_CASES = [
   { path: '/convertir', selector: '#amount-input', saved: '250' },
   { path: '/convertir', selector: '#custom-rate-input', saved: '600' },
+  { path: '/convertir', selector: 'button[aria-pressed="true"]', saved: 'EUR' },
+  { path: '/convertir', selector: 'label[for="custom-rate-input"] span', saved: 'EUR' },
   { path: '/dividir', selector: 'button[id*="-mode-"][class*="shadow-sm"]', saved: 'Partes iguales' },
   { path: '/', selector: 'nav.fixed a', saved: 'Billetera', onlyMobile: true }
 ]
 
 for (const { path, selector, saved, onlyMobile } of FLICKER_CASES) {
-  test(`${path} no muestra lo de fábrica antes que lo guardado (${saved})`, async ({ page, isMobile }) => {
+  test(`${path} no muestra lo de fábrica antes que lo guardado (${saved}, ${selector})`, async ({ page, isMobile }) => {
     test.skip(!!onlyMobile && !isMobile, 'La barra inferior es solo del teléfono')
     await seed(page, SAVED)
     await page.addInitScript((target) => {

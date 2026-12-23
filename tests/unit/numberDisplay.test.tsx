@@ -57,6 +57,7 @@ describe('Tasas', () => {
 describe('Convertir', () => {
   it('muestra resultados y tasas en formato venezolano', () => {
     const { container } = render(<ConvertForm />)
+    fireEvent.click(screen.getByRole('button', { name: 'VES' }))
     type(screen.getByLabelText(/Monto a Convertir/i), '6966700')
 
     expect(screen.getByText('$ 6.858,61')).toBeInTheDocument()
@@ -66,6 +67,7 @@ describe('Convertir', () => {
 
   it('copia los dólares sin separador de miles y con coma decimal', () => {
     render(<ConvertForm />)
+    fireEvent.click(screen.getByRole('button', { name: 'VES' }))
     type(screen.getByLabelText(/Monto a Convertir/i), '6966700')
     fireEvent.click(screen.getByText('$ 6.858,61'))
 
@@ -74,6 +76,7 @@ describe('Convertir', () => {
 
   it('copia los euros sin separador de miles y con coma decimal', () => {
     render(<ConvertForm />)
+    fireEvent.click(screen.getByRole('button', { name: 'VES' }))
     type(screen.getByLabelText(/Monto a Convertir/i), '8233737.30')
     fireEvent.click(screen.getByText('€ 6.858,59'))
 
@@ -82,6 +85,7 @@ describe('Convertir', () => {
 
   it('pone el signo menos delante del símbolo', () => {
     render(<ConvertForm />)
+    fireEvent.click(screen.getByRole('button', { name: 'VES' }))
     type(screen.getByLabelText(/Monto a Convertir/i), '1-1016.76')
 
     expect(screen.getByText('−$ 1,00')).toBeInTheDocument()

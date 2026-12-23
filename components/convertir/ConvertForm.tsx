@@ -17,17 +17,27 @@ import { SectionHeader } from '@/components/SectionHeader'
 import { evaluateExpression } from '@/lib/mathExpression'
 import { toCopyableAmount } from '@/lib/copyAmount'
 import { formatMoney, formatNumber, formatRate } from '@/lib/formatNumber'
-import type { CurrencyId } from '@/constants/currencies'
+import { CURRENCIES, type CurrencyId } from '@/constants/currencies'
 import { useMathInput, formatPreview } from '@/hooks/useMathInput'
 
 const STORAGE_KEY = 'bolivar_convert_prefs'
 
-type Currency = 'VES' | 'USD'
+const PREFS_VERSION = 2
 
 interface ConvertPrefs {
   amount: string
-  currency: Currency
+  currency: CurrencyId
   customRate: string
+}
+
+const DEFAULT_PREFS: ConvertPrefs = { amount: '1', currency: 'USD', customRate: '0.00' }
+
+/** Lo guardado sin versión e idéntico a los valores de fábrica anteriores (1 bolívar) recibe los actuales. */
+function parsePrefs(saved: string): ConvertPrefs {
+  const { version, ...prefs }: ConvertPrefs & { version?: number } = JSON.parse(saved)
+  const isOldDefault =
+    version === undefined && prefs.amount === '1' && prefs.currency === 'VES' && prefs.customRate === '0.00'
+  return isOldDefault ? DEFAULT_PREFS : prefs
 }
 
 export function ConvertForm() {
@@ -35,20 +45,15 @@ export function ConvertForm() {
   
   const [isLoaded, setIsLoaded] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
-  const [formData, setFormData] = useState<ConvertPrefs>({
-    amount: '1',
-    currency: 'VES',
-    customRate: '0.00'
-  })
+  const [formData, setFormData] = useState<ConvertPrefs>(DEFAULT_PREFS)
 
   // Cargar preferencias en el cliente
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (saved) {
       try {
-        const prefs: ConvertPrefs = JSON.parse(saved)
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setFormData(prefs)
+        setFormData(parsePrefs(saved))
       } catch (e) {
         console.error('Error loading prefs', e)
       }
@@ -65,7 +70,7 @@ export function ConvertForm() {
   // Guardar preferencias
   useEffect(() => {
     if (isMounted) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(formData))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...formData, version: PREFS_VERSION }))
     }
   }, [formData, isMounted])
 
@@ -108,7 +113,8 @@ export function ConvertForm() {
   // Lo guardado solo se conoce en el dispositivo: hasta entonces no se muestran valores que cambiarían.
   const hiddenText = !isMounted && 'text-transparent'
 
-  const handleCurrencyChange = (val: Currency) => setFormData(prev => ({ ...prev, currency: val }))
+  const handleCurrencyChange = (val: CurrencyId) => setFormData(prev => ({ ...prev, currency: val }))
+  const showsRateOf = (unit: CurrencyId) => formData.currency === 'VES' || formData.currency === unit
 
   return (
     <div className="flex flex-col gap-8 max-w-4xl mx-auto w-full animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -137,28 +143,24 @@ export function ConvertForm() {
                   {...amountInput.inputProps}
                   readOnly={!isMounted}
                   id="amount-input"
-                  className={cn("w-full bg-background border-2 border-border/50 rounded-xl h-16 px-5 pr-24 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border", hiddenText)}
+                  className={cn("w-full bg-background border-2 border-border/50 rounded-xl h-16 px-5 pr-36 sm:pr-44 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border", hiddenText)}
                   placeholder="0,00 (admite + - * /)"
                 />
                 <div className="absolute right-2 top-2 bottom-2 flex p-1 bg-secondary/50 rounded-lg border border-border/50">
-                  <button
-                    onClick={() => handleCurrencyChange('VES')}
-                    className={cn(
-                      "px-3 rounded-md text-xs font-black transition-all",
-                      isMounted && formData.currency === 'VES' ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    VES
-                  </button>
-                  <button
-                    onClick={() => handleCurrencyChange('USD')}
-                    className={cn(
-                      "px-3 rounded-md text-xs font-black transition-all",
-                      isMounted && formData.currency === 'USD' ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    USD
-                  </button>
+                  {CURRENCIES.map(({ id }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={isMounted && formData.currency === id}
+                      onClick={() => handleCurrencyChange(id)}
+                      className={cn(
+                        "px-2 sm:px-3 rounded-md text-xs font-black transition-all",
+                        isMounted && formData.currency === id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {id}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
@@ -166,9 +168,9 @@ export function ConvertForm() {
             {/* Custom Rate */}
             <div className="flex flex-col gap-1.5">
               <div className="flex min-h-4 items-center justify-between gap-2">
-                <label htmlFor="custom-rate-input" className="text-xs font-black uppercase tracking-widest text-muted-foreground/80">Tasa Personalizada (Bs.)</label>
+                <label htmlFor="custom-rate-input" className="text-xs font-black uppercase tracking-widest text-muted-foreground/80">Tasa Personalizada (Bs./<span className={cn(!isMounted && 'invisible')}>{formData.currency === 'EUR' ? 'EUR' : 'USD'}</span>)</label>
                 {rateInput.showPreview && (
-                  <span className="mr-2 text-xs font-bold tabular-nums text-primary">
+                  <span className="mr-2 whitespace-nowrap text-xs font-bold tabular-nums text-primary">
                     = {formatPreview(rateInput.evaluated!, 4)}
                   </span>
                 )}
@@ -191,45 +193,51 @@ export function ConvertForm() {
       </Card>
 
       {/* Results Grid - Max 3 per row, centered flex layout */}
-      <div className={cn("flex flex-wrap justify-center gap-4 lg:gap-6", !isMounted && "[&_[data-amount]]:invisible")}>
+      <div className={cn("flex flex-wrap justify-center gap-4 lg:gap-6", !isMounted && "invisible")}>
         {/* BCV USD */}
-        <div className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] max-w-75">
-          <ResultCard
-            label={RATES_METADATA.bcvUsd.shortLabel}
-            value={results.bcvUsd}
-            currency={formData.currency === 'VES' ? 'USD' : 'VES'}
-            icon={<DollarIcon className="size-5 text-green-600 dark:text-green-400" />}
-            subLabel={`Tasa Oficial: ${formatRate(rates.bcvUsd)}`}
-            colorClass="bg-green-50/50 dark:bg-green-500/10 border-green-200/60 dark:border-green-500/20"
-            textColor="text-green-600 dark:text-green-400"
-          />
-        </div>
+        {showsRateOf('USD') && (
+          <div className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] max-w-75">
+            <ResultCard
+              label={RATES_METADATA.bcvUsd.shortLabel}
+              value={results.bcvUsd}
+              currency={formData.currency === 'VES' ? 'USD' : 'VES'}
+              icon={<DollarIcon className="size-5 text-green-600 dark:text-green-400" />}
+              subLabel={`Tasa Oficial: ${formatRate(rates.bcvUsd)}`}
+              colorClass="bg-green-50/50 dark:bg-green-500/10 border-green-200/60 dark:border-green-500/20"
+              textColor="text-green-600 dark:text-green-400"
+            />
+          </div>
+        )}
 
         {/* BCV EUR */}
-        <div className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] max-w-75">
-          <ResultCard
-            label={RATES_METADATA.bcvEur.shortLabel}
-            value={results.bcvEur}
-            currency={formData.currency === 'VES' ? 'EUR' : 'VES'}
-            icon={<EuroIcon className="size-5 text-blue-500 dark:text-blue-400" />}
-            subLabel={`Tasa Oficial: ${formatRate(rates.bcvEur)}`}
-            colorClass="bg-blue-50/50 dark:bg-blue-500/10 border-blue-200/60 dark:border-blue-500/20"
-            textColor="text-blue-500 dark:text-blue-400"
-          />
-        </div>
+        {showsRateOf('EUR') && (
+          <div className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] max-w-75">
+            <ResultCard
+              label={RATES_METADATA.bcvEur.shortLabel}
+              value={results.bcvEur}
+              currency={formData.currency === 'VES' ? 'EUR' : 'VES'}
+              icon={<EuroIcon className="size-5 text-blue-500 dark:text-blue-400" />}
+              subLabel={`Tasa Oficial: ${formatRate(rates.bcvEur)}`}
+              colorClass="bg-blue-50/50 dark:bg-blue-500/10 border-blue-200/60 dark:border-blue-500/20"
+              textColor="text-blue-500 dark:text-blue-400"
+            />
+          </div>
+        )}
 
         {/* Binance */}
-        <div className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] max-w-75">
-          <ResultCard
-            label="Binance P2P"
-            value={results.binance}
-            currency={formData.currency === 'VES' ? 'USD' : 'VES'}
-            icon={<BinanceIcon className="size-5 text-yellow-600 dark:text-yellow-500" />}
-            subLabel={`Mercado P2P: ${formatRate(rates.binanceUsdAvg)}`}
-            colorClass="bg-yellow-50/50 dark:bg-yellow-500/10 border-yellow-200/60 dark:border-yellow-500/20"
-            textColor="text-yellow-600 dark:text-yellow-500"
-          />
-        </div>
+        {showsRateOf('USD') && (
+          <div className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] max-w-75">
+            <ResultCard
+              label="Binance P2P"
+              value={results.binance}
+              currency={formData.currency === 'VES' ? 'USD' : 'VES'}
+              icon={<BinanceIcon className="size-5 text-yellow-600 dark:text-yellow-500" />}
+              subLabel={`Mercado P2P: ${formatRate(rates.binanceUsdAvg)}`}
+              colorClass="bg-yellow-50/50 dark:bg-yellow-500/10 border-yellow-200/60 dark:border-yellow-500/20"
+              textColor="text-yellow-600 dark:text-yellow-500"
+            />
+          </div>
+        )}
 
         {/* Custom */}
         <div className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] max-w-75">
@@ -291,7 +299,7 @@ function ResultCard({ label, value, currency, icon, subLabel, colorClass, textCo
             <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground/60 leading-none mb-0.5">
               {subLabelPrefix}
             </span>
-            <span data-amount className={cn(
+            <span className={cn(
               "text-[12px] font-black tracking-tight drop-shadow-xs",
               textColor
             )}>
@@ -302,7 +310,7 @@ function ResultCard({ label, value, currency, icon, subLabel, colorClass, textCo
         
         <div className="flex flex-col mt-1">
           <span className="text-[10px] font-bold text-muted-foreground/80">{label}</span>
-          <div data-amount className="flex items-baseline gap-1.5 overflow-hidden">
+          <div className="flex items-baseline gap-1.5 overflow-hidden">
             <span className={cn(
               "text-2xl font-black tracking-tighter truncate",
               highlight ? "text-primary" : "text-foreground"

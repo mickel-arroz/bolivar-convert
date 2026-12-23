@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures'
 
 test.describe('Dashboard and E2E Web Features', () => {
   test('should display the main titles and layout components', async ({

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures'
 
 test.describe('Bill Splitter E2E Flow', () => {
   test('should navigate to split tab and perform an itemized calculation', async ({ page }) => {

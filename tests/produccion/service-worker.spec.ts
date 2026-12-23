@@ -1,0 +1,151 @@
+import type { BrowserContext, Page } from '@playwright/test'
+import { test, expect, FAKE_RATES } from '../fixtures'
+
+const SUPABASE = 'http://127.0.0.1:59999'
+const WALLET = { accounts: [{ id: 'a1', name: 'Cuenta falsa', balance: 1234 }] }
+
+/** Abre la página y espera a que el service worker la controle. */
+async function openControlled(page: Page, path = '/') {
+  await page.goto(path)
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated')
+}
+
+/** `setOffline` no alcanza a lo que pide el service worker: también se corta cada petición. */
+async function goOffline(context: BrowserContext) {
+  await context.setOffline(true)
+  await context.route('**', (route) => route.abort('internetdisconnected'))
+}
+
+const cachedUrls = (page: Page) =>
+  page.evaluate(async () => {
+    const urls: string[] = []
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name)
+      urls.push(...(await cache.keys()).map((request) => request.url))
+    }
+    return urls
+  })
+
+const isCached = async (page: Page, path: string) =>
+  (await cachedUrls(page)).some((url) => new URL(url).pathname === path)
+
+const getJson = (page: Page, url: string) =>
+  page.evaluate(async (target) => {
+    try {
+      return await (await fetch(target)).json()
+    } catch {
+      return 'sin red'
+    }
+  }, url)
+
+const fakeWallet = (context: BrowserContext) =>
+  context.route('**/api/wallet/**', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: WALLET }) : route.fallback()
+  )
+
+test('el build genera el service worker y se activa', async ({ page, request }) => {
+  const response = await request.get('/sw.js')
+  expect(response.status()).toBe(200)
+  expect(response.headers()['content-type']).toContain('javascript')
+
+  await openControlled(page)
+})
+
+test('ninguna respuesta de la API ni de Supabase queda en caché', async ({ page, context }) => {
+  await fakeWallet(context)
+  await context.route(`${SUPABASE}/**`, (route) =>
+    route.fulfill({ json: { email: 'falso@ejemplo.test' }, headers: { 'access-control-allow-origin': '*' } })
+  )
+  await openControlled(page)
+
+  expect(await getJson(page, '/api/rates')).toEqual(FAKE_RATES)
+  expect(await getJson(page, '/api/history?range=7d')).toHaveLength(2)
+  expect(await getJson(page, '/api/wallet/state')).toEqual(WALLET)
+  expect(await getJson(page, `${SUPABASE}/auth/v1/user`)).toEqual({ email: 'falso@ejemplo.test' })
+
+  const post = page.evaluate(() => fetch('/api/wallet/sync', { method: 'POST' }))
+  await expect(post).rejects.toThrow()
+
+  await expect.poll(() => isCached(page, '/')).toBe(true)
+  const leaked = (await cachedUrls(page)).filter(
+    (url) => new URL(url).pathname.startsWith('/api/') || url.startsWith(SUPABASE)
+  )
+  expect(leaked).toEqual([])
+
+  await goOffline(context)
+  expect(await getJson(page, '/api/rates')).toBe('sin red')
+  expect(await getJson(page, '/api/wallet/state')).toBe('sin red')
+})
+
+test('con red lenta la API espera la respuesta nueva', async ({ page, context }) => {
+  let balance = 1
+  let delay = 0
+  await context.route('**/api/wallet/state', async (route) => {
+    const json = { balance }
+    await new Promise((resolve) => setTimeout(resolve, delay))
+    await route.fulfill({ json })
+  })
+  await openControlled(page)
+  expect(await getJson(page, '/api/wallet/state')).toEqual({ balance: 1 })
+
+  balance = 2
+  delay = 11_000
+  expect(await getJson(page, '/api/wallet/state')).toEqual({ balance: 2 })
+})
+
+test('una sección visitada abre sin conexión, también si se llegó por el menú', async ({ page, context }) => {
+  await openControlled(page)
+  await page.locator('header nav').getByRole('link', { name: 'Dividir Factura' }).click()
+  await expect(page.getByRole('heading', { name: 'Dividir Factura' })).toBeVisible()
+  await expect.poll(() => isCached(page, '/dividir')).toBe(true)
+
+  await goOffline(context)
+  await page.goto('/dividir')
+  await expect(page.getByRole('heading', { name: 'Dividir Factura' })).toBeVisible()
+  await expect(page.getByText('Modo offline')).toBeVisible()
+  await page.getByText('Partes iguales').click()
+  await expect(page.getByLabel('Número de personas')).toBeVisible()
+})
+
+test('la Billetera sin conexión no muestra datos guardados', async ({ page, context }) => {
+  await fakeWallet(context)
+  await openControlled(page)
+  expect(await getJson(page, '/api/wallet/state')).toEqual(WALLET)
+  await page.goto('/billetera')
+  await expect(page).toHaveURL(/\/login/)
+
+  await goOffline(context)
+  expect(await getJson(page, '/api/wallet/state')).toBe('sin red')
+  await page.goto('/billetera').catch(() => null)
+  await expect(page.getByText('Cuenta falsa')).toHaveCount(0)
+})
+
+test('borra las respuestas de la API que guardó una versión anterior', async ({ page, context }) => {
+  await context.route('**/sw.js', (route) => route.abort())
+  await page.goto('/')
+  await page.evaluate(async () => {
+    await (await caches.open('apis')).put('/api/wallet/state', new Response('{}'))
+    await (await caches.open('cross-origin')).put('/auth/v1/user', new Response('{}'))
+  })
+  await context.unroute('**/sw.js')
+  await openControlled(page)
+  const names = await page.evaluate(() => caches.keys())
+  expect(names).not.toContain('apis')
+  expect(names).not.toContain('cross-origin')
+})
+
+test('al actualizarse renueva las páginas ya visitadas', async ({ page, context }) => {
+  await context.route('**/sw.js', (route) => route.abort())
+  await page.goto('/')
+  await page.evaluate(async () => {
+    const pages = await caches.open('pages')
+    await pages.put('/historial', new Response('versión vieja', { headers: { 'content-type': 'text/html' } }))
+  })
+  await context.unroute('**/sw.js')
+  await openControlled(page)
+
+  await goOffline(context)
+  await page.goto('/historial')
+  await expect(page.locator('header nav')).toBeVisible()
+  await expect(page.getByText('versión vieja')).toHaveCount(0)
+})

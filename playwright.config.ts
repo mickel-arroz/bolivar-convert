@@ -1,57 +1,76 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const DEFAULT_DEV_PORT = 3004
+const devPort = Number(process.env.E2E_DEV_PORT ?? DEFAULT_DEV_PORT)
+const buildPort = Number(process.env.E2E_BUILD_PORT ?? 3204)
+const devURL = `http://localhost:${devPort}`
+const buildURL = `http://localhost:${buildPort}`
+
+/** `E2E_APP=dev` o `E2E_APP=build` levanta solo ese servidor y sus proyectos; sin ella, los dos. */
+const only = process.env.E2E_APP
+if (only && only !== 'dev' && only !== 'build') {
+  throw new Error(`E2E_APP debe ser "dev" o "build", no "${only}"`)
+}
+
 /**
- * See https://playwright.dev/docs/test-configuration.
+ * La base de datos del entorno local es la de producción: estos valores tapan los de
+ * cualquier `.env` (Next no pisa variables ya definidas, ni siquiera vacías). Sin Upstash
+ * ni Google la app no los llama; Supabase apunta a un puerto local sin servicio.
  */
+const fakeEnv = {
+  NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:59999',
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: 'clave-falsa',
+  UPSTASH_REDIS_REST_URL: '',
+  UPSTASH_REDIS_REST_TOKEN: '',
+  GOOGLE_AI_API_KEY: ''
+}
+
+const devProjects = [
+  { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+  { name: 'Mobile Chrome', use: { ...devices['Pixel 5'] } },
+  { name: 'Mobile Safari', use: { ...devices['iPhone 12'] } }
+].map((project) => ({
+  ...project,
+  testMatch: /\/(e2e|integration)\/.*\.spec\.ts/,
+  use: { ...project.use, baseURL: devURL }
+}))
+
+const buildProject = {
+  name: 'app compilada',
+  testMatch: /\/produccion\/.*\.spec\.ts/,
+  use: { ...devices['Desktop Chrome'], baseURL: buildURL }
+}
+
+const devServer = {
+  command: `npx next dev -p ${devPort}`,
+  url: devURL,
+  env: fakeEnv,
+  timeout: 120_000,
+  reuseExistingServer: !process.env.CI && devPort === DEFAULT_DEV_PORT
+}
+
+const buildServer = {
+  command: `npm run build && npx next start -p ${buildPort}`,
+  url: buildURL,
+  env: fakeEnv,
+  timeout: 300_000,
+  reuseExistingServer: false
+}
+
 export default defineConfig({
-  // Directory where the tests are located. Modularized for E2E and Integration.
   testDir: './tests',
-  testMatch: /.*\/(e2e|integration)\/.*\.spec\.ts/,
-
-  /* Run tests in files in parallel */
   fullyParallel: true,
-
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-
-  /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-
-  /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
-
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: 'html',
-
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
-  use: {
-    /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: 'http://localhost:3004',
-
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on-first-retry'
-  },
-
-  /* Configure projects for major browsers and devices to ensure responsive design is tested */
+  use: { trace: 'on-first-retry' },
   projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] }
-    },
-    {
-      name: 'Mobile Chrome',
-      use: { ...devices['Pixel 5'] }
-    },
-    {
-      name: 'Mobile Safari',
-      use: { ...devices['iPhone 12'] }
-    }
+    ...(only === 'dev' ? [] : [buildProject]),
+    ...(only === 'build' ? [] : devProjects)
   ],
-
-  /* Run your local dev server before starting the tests */
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3004',
-    reuseExistingServer: !process.env.CI
-  }
+  webServer: [
+    ...(only === 'build' ? [] : [devServer]),
+    ...(only === 'dev' ? [] : [buildServer])
+  ]
 })

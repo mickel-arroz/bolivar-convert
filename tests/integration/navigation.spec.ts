@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures'
 
 test.describe('Responsive Navigation Integration', () => {
   test('desktop navigation displays links natively', async ({
@@ -39,4 +39,16 @@ test.describe('Responsive Navigation Integration', () => {
     const mobileLink = sheetContent.getByText('Tasas', { exact: true })
     await expect(mobileLink).toBeVisible()
   })
+})
+
+test('el modo desarrollo no registra el service worker', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Dólar Oficial (BCV)')).toBeVisible()
+  await page.waitForLoadState('load')
+  expect(
+    await page.evaluate(async () => ({
+      registro: 'serwist' in window,
+      activos: (await navigator.serviceWorker?.getRegistrations())?.length ?? 0
+    }))
+  ).toEqual({ registro: false, activos: 0 })
 })

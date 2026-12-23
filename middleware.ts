@@ -10,9 +10,9 @@ export const config = {
     /*
      * Todas las rutas excepto:
      * - archivos estáticos de Next (_next/static, _next/image)
-     * - service worker / PWA (sw.js, workbox)
+     * - service worker / PWA (sw.js, swe-worker)
      * - assets estáticos por extensión
      */
-    '/((?!_next/static|_next/image|favicon.ico|manifest.json|sw.js|workbox-.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|manifest.json|sw.js|swe-worker-.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 }

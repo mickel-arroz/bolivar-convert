@@ -23,6 +23,12 @@ export const NAV_ITEMS = [
     icon: <CalculatorIcon className="w-5 h-5" />
   },
   {
+    label: 'Billetera',
+    shortLabel: 'Billetera',
+    href: '/billetera',
+    icon: <WalletIcon className="w-5 h-5" />
+  },
+  {
     label: 'Historial',
     shortLabel: 'Historial',
     href: '/historial',
@@ -33,12 +39,6 @@ export const NAV_ITEMS = [
     shortLabel: 'Dividir',
     href: '/dividir',
     icon: <SplitIcon className="w-5 h-5" />
-  },
-  {
-    label: 'Billetera',
-    shortLabel: 'Billetera',
-    href: '/billetera',
-    icon: <WalletIcon className="w-5 h-5" />
   }
 ]
 

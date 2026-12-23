@@ -18,6 +18,18 @@ test.describe('Responsive Navigation Integration', () => {
     await expect(menuBtn).not.toBeVisible()
   })
 
+  test('la barra del teléfono muestra Tasas, Convertir, Billetera y Más', async ({
+    page,
+    isMobile
+  }) => {
+    test.skip(!isMobile, 'Solo en el teléfono')
+
+    await page.goto('/')
+
+    const bar = page.getByRole('navigation').filter({ has: page.getByRole('button', { name: 'Más' }) })
+    await expect(bar.getByRole('link')).toHaveText(['Tasas', 'Convertir', 'Billetera'])
+  })
+
   test('mobile navigation uses hamburger menu', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'Testing mobile navigation behavior')
 

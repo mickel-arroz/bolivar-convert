@@ -26,7 +26,7 @@ import { formatMoney, formatPercent } from '@/lib/formatNumber'
 import { TrashIcon } from '@/components/icons'
 import { parseAmount } from '@/hooks/useBillSplitter'
 
-import { LastKnownRateNotice } from '@/components/LastKnownRateNotice'
+import { SectionHeader } from '@/components/SectionHeader'
 import { ToggleRow } from '@/components/dividir/ToggleRow'
 import { PersonCard } from '@/components/dividir/PersonCard'
 import { GrandTotalCard } from '@/components/dividir/GrandTotalCard'
@@ -36,7 +36,8 @@ import { TipConfigurator } from '@/components/dividir/TipConfigurator'
 /* ─── Main Component ─── */
 export function BillSplitter() {
   const uid = useId()
-  const { rates, lastKnownDay, isOffline, loading } = useRates({ lastKnown: true })
+  const ratesState = useRates({ lastKnown: true })
+  const { rates, lastKnownDay } = ratesState
 
   const {
     state,
@@ -199,8 +200,7 @@ export function BillSplitter() {
 
   return (
     <div className="flex flex-col gap-5 max-w-2xl mx-auto w-full animate-in fade-in slide-in-from-bottom-4 duration-500">
-
-      <LastKnownRateNotice day={lastKnownDay} isOffline={isOffline} loading={loading} />
+      <SectionHeader title="Dividir Factura" rates={ratesState} />
 
       {/* ── Top bar: clear button ── */}
       {hasData && (

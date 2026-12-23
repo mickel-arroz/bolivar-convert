@@ -1,39 +1,43 @@
-'use client'
-
-import { useRates } from '@/hooks/useRates'
-import { PageHeader } from '@/components/PageHeader'
-import { LastUpdateBadge } from '@/components/LastUpdateBadge'
+import type { useRates } from '@/hooks/useRates'
+import { LastKnownRateNotice } from '@/components/LastKnownRateNotice'
+import { ClockIcon } from '@/components/icons'
+import { cn } from '@/lib/utils'
 
 interface SectionHeaderProps {
   title: string
-  description?: string
+  /** El título queda solo para lectores de pantalla. */
+  titleHidden?: boolean
+  rates: Pick<
+    ReturnType<typeof useRates>,
+    'rates' | 'loading' | 'isStale' | 'isOffline' | 'lastKnownDay' | 'formatLastUpdate'
+  >
 }
 
 /**
- * Header base compartido por las secciones (Convertir, Historial, Dividir, Billetera).
- * Incluye la insignia de última actualización + título + descripción, con el mismo
- * diseño y espaciado en todas. La página de Tasas (Dashboard) queda fuera a propósito.
+ * Encabezado de todas las secciones: el título y una línea con la fecha de las tasas, o el
+ * aviso de la Última tasa conocida. La línea reserva su alto para no mover el contenido.
  */
-export function SectionHeader({ title, description }: SectionHeaderProps) {
-  const { rates, isStale, isOffline, formatLastUpdate } = useRates()
-
-  // Con datos al día se muestra la insignia; si no se está actualizando (offline o
-  // datos viejos), el OfflineBanner global se encarga del aviso para no duplicar.
-  const showBadge = rates.lastUpdate !== '---' && !isStale && !isOffline
+export function SectionHeader({ title, titleHidden = false, rates: state }: SectionHeaderProps) {
+  const { rates, loading, isStale, isOffline, lastKnownDay, formatLastUpdate } = state
+  const isCurrent = rates.lastUpdate !== '---' && !isStale && !isOffline && !lastKnownDay
 
   return (
-    <PageHeader
-      title={title}
-      description={description}
-      badge={
-        showBadge ? (
-          <LastUpdateBadge
-            lastUpdate={rates.lastUpdate}
-            isStale={false}
-            formattedDate={formatLastUpdate(rates.lastUpdate)}
-          />
-        ) : undefined
-      }
-    />
+    <header
+      className={cn(
+        'flex flex-col gap-1',
+        titleHidden ? 'items-center' : 'sm:flex-row sm:items-center sm:gap-3'
+      )}
+    >
+      <h1 className={titleHidden ? 'sr-only' : 'text-2xl font-black tracking-tighter'}>{title}</h1>
+      <div className="flex min-h-5 items-center text-sm">
+        {isCurrent && (
+          <p className="flex items-center gap-1.5 text-muted-foreground">
+            <ClockIcon className="size-4 shrink-0 text-primary" />
+            <span>Tasas del {formatLastUpdate(rates.lastUpdate)}</span>
+          </p>
+        )}
+        <LastKnownRateNotice day={lastKnownDay} isOffline={isOffline} loading={loading} />
+      </div>
+    </header>
   )
 }

@@ -2,8 +2,8 @@ import type { Page } from '@playwright/test'
 import { test, expect } from '../fixtures'
 
 const SECTIONS = [
-  { path: '/', content: ['El valor del Bolívar', 'Dólar Oficial (BCV)', 'Euro Oficial (BCV)'] },
-  { path: '/convertir', content: ['Calculadora Dinámica', 'Monto a Convertir', 'Binance P2P'] },
+  { path: '/', content: ['Tasas', 'Dólar Oficial (BCV)', 'Euro Oficial (BCV)'] },
+  { path: '/convertir', content: ['Convertir', 'Monto a Convertir', 'Binance P2P'] },
   { path: '/historial', content: ['Historial de Tasas', 'Gráfica de Evolución'] },
   { path: '/dividir', content: ['Dividir Factura', 'Moneda de la cuenta', 'Partes iguales'] }
 ]
@@ -88,7 +88,7 @@ test('abrir una dirección concreta la respeta aunque la última sección sea ot
   await pretendInstalled(page)
   await seed(page, { lastVisitedPath: '/historial' })
   await page.goto('/convertir')
-  await expect(heading(page, 'Calculadora Dinámica')).toBeVisible()
+  await expect(heading(page, 'Convertir')).toBeVisible()
   await expect.poll(() => page.evaluate(() => localStorage.getItem('lastVisitedPath'))).toBe('/convertir')
   await expect(page).toHaveURL(/\/convertir$/)
 })
@@ -106,7 +106,7 @@ test('la app instalada abre en la última sección y luego deja ir a Tasas', asy
   await seed(page, { lastVisitedPath: '/convertir' })
   await page.goto('/').catch(() => null)
   await expect(page).toHaveURL(/\/convertir$/)
-  await expect(heading(page, 'Calculadora Dinámica')).toBeVisible()
+  await expect(heading(page, 'Convertir')).toBeVisible()
 
   await page.locator(isMobile ? 'nav.fixed' : 'header nav').getByRole('link', { name: 'Tasas' }).click()
   await expect(page.getByText('Dólar Oficial (BCV)')).toBeVisible()

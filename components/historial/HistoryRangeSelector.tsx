@@ -2,6 +2,13 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { TimeRange } from './types'
 
+const RANGES: { id: TimeRange; label: string }[] = [
+  { id: '7d', label: '7 días' },
+  { id: '30d', label: '30 días' },
+  { id: '1y', label: '1 año' },
+  { id: 'all', label: 'Todo' },
+]
+
 interface HistoryRangeSelectorProps {
   /** `null` mientras no se conoce el rango guardado. */
   range: TimeRange | null
@@ -11,18 +18,18 @@ interface HistoryRangeSelectorProps {
 export function HistoryRangeSelector({ range, onRangeChange }: HistoryRangeSelectorProps) {
   return (
     <div className="flex flex-wrap items-center gap-1 bg-muted/50 p-1 rounded-lg">
-      {(['7d', '30d', '1y', 'all'] as const).map((r) => (
+      {RANGES.map(({ id, label }) => (
         <Button
-          key={r}
-          variant={range === r ? 'secondary' : 'ghost'}
+          key={id}
+          variant={range === id ? 'secondary' : 'ghost'}
           size="sm"
-          onClick={() => onRangeChange(r)}
+          onClick={() => onRangeChange(id)}
           className={cn(
-            "h-8 px-3 uppercase text-[10px] font-bold tracking-wider",
-            range === r && "bg-background shadow-sm"
+            "h-11 px-3 text-xs font-bold max-sm:flex-1 max-sm:px-1 md:h-8",
+            range === id && "bg-background shadow-sm"
           )}
         >
-          {r}
+          {label}
         </Button>
       ))}
     </div>

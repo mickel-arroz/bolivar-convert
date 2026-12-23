@@ -9,22 +9,11 @@ import { cn } from '@/lib/utils'
 import { formatPercent } from '@/lib/formatNumber'
 import { RATE_CARDS_CONFIG, Rates } from '@/constants/rates'
 import { useRates } from '@/hooks/useRates'
-import { PageHeader } from '@/components/PageHeader'
-import { LastUpdateBadge } from '@/components/LastUpdateBadge'
-import { LastKnownRateNotice } from '@/components/LastKnownRateNotice'
+import { SectionHeader } from '@/components/SectionHeader'
 
 export function Dashboard() {
-  const {
-    rates,
-    previousRates,
-    loading,
-    isStale,
-    isOffline,
-    error,
-    lastKnownDay,
-    fetchRates,
-    formatLastUpdate,
-  } = useRates({ lastKnown: true })
+  const ratesState = useRates({ lastKnown: true })
+  const { rates, previousRates, loading, isStale, isOffline, error, fetchRates } = ratesState
 
   // Badge de variación % (tasa actual vs. registro anterior, ya provisto por /api/rates).
   const renderBadge = (id: string) => {
@@ -47,24 +36,8 @@ export function Dashboard() {
   }
 
   return (
-    <div className="flex flex-col gap-10 pb-2 -mt-4 md:-mt-8 animate-in fade-in zoom-in-95 duration-500">
-      {/* 1. Título principal (H1) */}
-      <PageHeader
-        title="El valor del Bolívar, preciso y al instante."
-        titleClassName="text-4xl md:text-6xl font-extrabold tracking-tight"
-        className="pt-0"
-        badge={
-          rates.lastUpdate !== '---' && !isStale && !isOffline && !lastKnownDay ? (
-            <LastUpdateBadge
-              lastUpdate={rates.lastUpdate}
-              isStale={false}
-              formattedDate={formatLastUpdate(rates.lastUpdate)}
-            />
-          ) : undefined
-        }
-      />
-
-      <LastKnownRateNotice day={lastKnownDay} isOffline={isOffline} loading={loading} />
+    <div className="flex flex-col gap-5 pb-2 -mt-4 md:-mt-8 animate-in fade-in zoom-in-95 duration-500">
+      <SectionHeader title="Tasas" titleHidden rates={ratesState} />
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 w-full max-w-6xl mx-auto">
         {loading && rates.lastUpdate === '---'

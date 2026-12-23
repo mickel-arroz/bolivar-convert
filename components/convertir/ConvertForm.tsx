@@ -14,7 +14,6 @@ import {
   CopyIcon
 } from '@/components/icons'
 import { SectionHeader } from '@/components/SectionHeader'
-import { LastKnownRateNotice } from '@/components/LastKnownRateNotice'
 import { evaluateExpression } from '@/lib/mathExpression'
 import { toCopyableAmount } from '@/lib/copyAmount'
 import { formatMoney, formatNumber, formatRate } from '@/lib/formatNumber'
@@ -42,7 +41,8 @@ function parsePrefs(saved: string): ConvertPrefs {
 }
 
 export function ConvertForm() {
-  const { rates, lastKnownDay, isOffline, loading } = useRates({ lastKnown: true })
+  const ratesState = useRates({ lastKnown: true })
+  const { rates } = ratesState
   
   const [isLoaded, setIsLoaded] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
@@ -118,14 +118,8 @@ export function ConvertForm() {
   const showsRateOf = (unit: CurrencyId) => formData.currency === 'VES' || formData.currency === unit
 
   return (
-    <div className="flex flex-col gap-8 max-w-4xl mx-auto w-full animate-in fade-in slide-in-from-bottom-4 duration-700">
-      {/* Header Info */}
-      <SectionHeader
-        title="Calculadora Dinámica"
-        description="Ingresa un monto y obtén su valor convertido instantáneamente en todas las tasas del sistema."
-      />
-
-      <LastKnownRateNotice day={lastKnownDay} isOffline={isOffline} loading={loading} />
+    <div className="flex flex-col gap-5 max-w-4xl mx-auto w-full animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <SectionHeader title="Convertir" rates={ratesState} />
 
       {/* Input Section */}
       <Card className="border-border/60 bg-card/50 backdrop-blur-sm overflow-hidden shadow-xl shadow-primary/5 py-0">

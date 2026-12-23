@@ -128,7 +128,7 @@ describe('Última tasa conocida en Tasas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar actualización' }))
 
     expect(screen.getByText('Actualizando, tasa del 23 dic')).toBeInTheDocument()
-    expect(screen.queryByText(/Última actualización/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Tasas del/)).not.toBeInTheDocument()
   })
 
   it('no caduca: de otro año, muestra también el año', async () => {

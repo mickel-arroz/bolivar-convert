@@ -6,10 +6,7 @@ test.describe('Dashboard and E2E Web Features', () => {
   }) => {
     await page.goto('/')
 
-    // Validate main heading exists (new Hero title)
-    // Using a safer sub-string to avoid terminal encoding weirdness, but ensuring it matches
-    const mainHeading = page.locator('h1')
-    await expect(mainHeading).toContainText(/preciso y al instante/i)
+    await expect(page.locator('h1')).toHaveText('Tasas')
 
     // Validate the core Cards represent the correct info
     await expect(page.getByText('Dólar Oficial (BCV)')).toBeVisible()
@@ -25,7 +22,7 @@ test.describe('Dashboard and E2E Web Features', () => {
 
     // Wait for the page to hydrate and next-themes to apply classes
     // We can wait for the theme button to be visible
-    const themeBtn = page.getByRole('button', { name: 'Toggle theme' })
+    const themeBtn = page.getByRole('button', { name: 'Cambiar tema' })
     await expect(themeBtn).toBeVisible()
 
     // In our theme provider, default is dark, so html should have class 'dark'

@@ -10,7 +10,7 @@ import { DEFAULT_ACCOUNT_COLOR } from '@/constants/walletColors'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { AlertIcon, PencilIcon, TrashIcon, TargetIcon, WalletIcon } from '@/components/icons'
-import { cn } from '@/lib/utils'
+import { FittedAmount } from './FittedAmount'
 import { formatMoney } from './format'
 
 interface AccountCardProps {
@@ -73,15 +73,13 @@ export function AccountCard({
         </div>
 
         <div className="flex flex-col gap-0.5">
-          <p
+          <FittedAmount
             data-testid="account-available"
-            className={cn(
-              'text-2xl font-black tabular-nums',
-              available < 0 ? 'text-destructive' : 'text-foreground'
-            )}
+            size={1.5}
+            className={available < 0 ? 'text-destructive' : 'text-foreground'}
           >
             {formatMoney(available, account.currency)}
-          </p>
+          </FittedAmount>
           {conversions.length > 0 && (
             <div data-testid="account-conversions" className="flex flex-wrap gap-1.5 py-1">
               {conversions.map((c) => (

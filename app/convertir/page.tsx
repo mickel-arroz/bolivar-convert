@@ -2,7 +2,7 @@ import { ConvertForm } from '@/components/convertir/ConvertForm'
 import { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Calculadora de Conversión | Bolívar Convert',
+  title: 'Convertir | Bolívar Convert',
   description: 'Convierte montos dinámicamente entre Bolívares y Dólares usando las tasas del BCV, Binance y personalizadas.'
 }
 

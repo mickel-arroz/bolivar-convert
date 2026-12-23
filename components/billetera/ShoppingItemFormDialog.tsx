@@ -192,7 +192,7 @@ export function ShoppingItemFormDialog({
             </Field>
           )}
 
-          <Field label="Prioridad" hint="1 es la más importante; 4 la menos.">
+          <Field group label="Prioridad" hint="1 es la más importante; 4 la menos.">
             <div className="grid grid-cols-4 gap-1 rounded-lg bg-muted/50 p-1">
               {SHOPPING_PRIORITIES.map((p) => (
                 <button
@@ -238,7 +238,7 @@ export function ShoppingItemFormDialog({
               value={price}
               onValueChange={setPrice}
             />
-            <Field label="Moneda">
+            <Field group label="Moneda">
               <CurrencyToggle value={currency} onChange={setCurrency} />
             </Field>
           </div>

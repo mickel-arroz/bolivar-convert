@@ -9,7 +9,7 @@ import {
   WalletApi,
 } from '@/hooks/useWallet'
 import { Rates } from '@/constants/rates'
-import { getCurrency } from '@/constants/currencies'
+import { CurrencyId, getCurrency } from '@/constants/currencies'
 import {
   getCategoryIcon,
   CATEGORY_ICON_MAP,
@@ -17,7 +17,7 @@ import {
   initialCategoryId,
   userCategories,
 } from '@/constants/walletCategories'
-import { DotsIcon, WalletIcon, CalculatorIcon } from '@/components/icons'
+import { DotsIcon, WalletIcon, CalculatorIcon, ChevronDownIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -39,13 +39,15 @@ import {
   AlertDialogAction,
 } from '@/components/ui/alert-dialog'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
+import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from '@/components/ui/collapsible'
+import { cn } from '@/lib/utils'
 import { Field, TypeToggle, AmountPreview, CommissionField } from './fields'
 import { CarryoverCorrectionsNotice } from './CarryoverCorrectionsNotice'
 import { mutationError } from './mutationMessages'
 import { useMathInput } from '@/hooks/useMathInput'
 import { resolveCommission } from '@/lib/wallet/compute'
 import { notify } from '@/lib/notify'
-import { todayInputValue } from './format'
+import { formatMoney, formatPercent, todayInputValue } from './format'
 import { AmountCalculatorDialog } from './AmountCalculatorDialog'
 
 interface TransactionFormDialogProps {
@@ -55,6 +57,19 @@ interface TransactionFormDialogProps {
   editing?: Transaction | null
   defaultType?: TransactionType
   rates: Rates
+}
+
+/** Comisión aplicada en una línea: «Comisión: 2% (Bs. 1,00)»; vacía si no hay ninguna. */
+function commissionSummaryText(
+  value: number,
+  type: CommissionType,
+  total: number,
+  currency: CurrencyId | undefined
+): string {
+  if (value <= 0 || !currency) return ''
+  if (type === 'fixed') return `Comisión: ${formatMoney(value, currency)}`
+  const percent = `Comisión: ${formatPercent(value / 100, 2)}`
+  return total > 0 ? `${percent} (${formatMoney(total, currency)})` : percent
 }
 
 export function TransactionFormDialog({
@@ -82,6 +97,7 @@ export function TransactionFormDialog({
   const [note, setNote] = useState('')
   const [date, setDate] = useState(todayInputValue())
   const [calcOpen, setCalcOpen] = useState(false)
+  const [optionsOpen, setOptionsOpen] = useState(false)
 
   useEffect(() => {
     if (open) {
@@ -95,6 +111,7 @@ export function TransactionFormDialog({
       setCommissionTouched(!!editing)
       setNote(editing?.note ?? '')
       setDate(editing?.date ?? todayInputValue())
+      setOptionsOpen(!!(editing?.commission || editing?.note))
     }
   }, [open, editing, defaultType, state.accounts])
 
@@ -127,6 +144,12 @@ export function TransactionFormDialog({
   // El **Disponible** de la cuenta: lo apartado en planes no se puede gastar (ADR 0002).
   const currentAvailable = accountFunds.find((f) => f.accountId === accountId)?.available ?? 0
   const commissionNum = resolveCommission(amountNum, commission.trim() || undefined, commissionType)
+  const commissionSummary = commissionSummaryText(
+    parseFloat(commission.replace(',', '.')) || 0,
+    commissionType,
+    commissionNum,
+    accountCurrency
+  )
   const overBalance =
     !editing && type === 'expense' && amountNum > 0 && amountNum + commissionNum > currentAvailable + 1e-6
   const canSubmit = amountNum > 0 && !!accountId && !!categoryId && !overBalance
@@ -204,8 +227,69 @@ export function TransactionFormDialog({
               </p>
             )}
 
-            <Field label="Tipo">
+            <Field group label="Tipo">
               <TypeToggle value={type} onChange={setType} disabled={moneyLocked} />
+            </Field>
+
+            <Field
+              label="Monto"
+              preview={amountInput.showPreview ? <AmountPreview value={amountInput.evaluated!} /> : undefined}
+            >
+              <div className="flex gap-2">
+                <Input
+                  {...amountInput.inputProps}
+                  placeholder="0,00"
+                  autoFocus
+                  className="h-14 flex-1 text-2xl font-black tabular-nums md:text-2xl"
+                  disabled={moneyLocked}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-14"
+                  onClick={() => setCalcOpen(true)}
+                  disabled={!accountId || moneyLocked}
+                  title="Calcular monto con las tasas"
+                >
+                  <CalculatorIcon className="size-4" /> Calcular
+                </Button>
+              </div>
+              {overBalance && (
+                <span className="text-xs text-destructive">
+                  El monto supera el Disponible de la cuenta.
+                </span>
+              )}
+            </Field>
+
+            <Field label="Categoría">
+              <Select value={categoryId} onValueChange={(v) => setCategoryId(v as string)}>
+                <SelectTrigger>
+                  <SelectValue>
+                    {(val) => {
+                      const c = state.categories.find((x) => x.id === val)
+                      if (!c) return <span className="text-muted-foreground">Selecciona una categoría</span>
+                      const Icon = CATEGORY_ICON_MAP[c.icon] ?? DotsIcon
+                      return (
+                        <span className="flex items-center gap-2">
+                          <Icon className="size-4" style={c.color ? { color: c.color } : undefined} />
+                          {c.name}
+                        </span>
+                      )
+                    }}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((c) => {
+                    const Icon = getCategoryIcon(c.icon)
+                    return (
+                      <SelectItem key={c.id} value={c.id}>
+                        <Icon className="size-4" style={c.color ? { color: c.color } : undefined} />
+                        {c.name}
+                      </SelectItem>
+                    )
+                  })}
+                </SelectContent>
+              </Select>
             </Field>
 
             <Field label="Cuenta">
@@ -243,97 +327,58 @@ export function TransactionFormDialog({
               </Select>
             </Field>
 
-            <Field label="Categoría">
-              <Select value={categoryId} onValueChange={(v) => setCategoryId(v as string)}>
-                <SelectTrigger>
-                  <SelectValue>
-                    {(val) => {
-                      const c = state.categories.find((x) => x.id === val)
-                      if (!c) return <span className="text-muted-foreground">Selecciona una categoría</span>
-                      const Icon = CATEGORY_ICON_MAP[c.icon] ?? DotsIcon
-                      return (
-                        <span className="flex items-center gap-2">
-                          <Icon className="size-4" style={c.color ? { color: c.color } : undefined} />
-                          {c.name}
-                        </span>
-                      )
-                    }}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((c) => {
-                    const Icon = getCategoryIcon(c.icon)
-                    return (
-                      <SelectItem key={c.id} value={c.id}>
-                        <Icon className="size-4" style={c.color ? { color: c.color } : undefined} />
-                        {c.name}
-                      </SelectItem>
-                    )
-                  })}
-                </SelectContent>
-              </Select>
-            </Field>
-
-            <Field
-              label="Monto"
-              preview={amountInput.showPreview ? <AmountPreview value={amountInput.evaluated!} /> : undefined}
-            >
-              <div className="flex gap-2">
-                <Input
-                  {...amountInput.inputProps}
-                  placeholder="0,00"
-                  autoFocus
-                  className="flex-1"
-                  disabled={moneyLocked}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setCalcOpen(true)}
-                  disabled={!accountId || moneyLocked}
-                  title="Calcular monto con las tasas"
-                >
-                  <CalculatorIcon className="size-4" /> Calcular
-                </Button>
-              </div>
-              {overBalance && (
-                <span className="text-xs text-destructive">
-                  El monto supera el Disponible de la cuenta.
-                </span>
-              )}
-            </Field>
-
-            <CommissionField
-              hint={
-                type === 'income'
-                  ? 'Opcional. Se descuenta de lo recibido.'
-                  : 'Opcional. Se suma al gasto.'
-              }
-              type={commissionType}
-              onTypeChange={(t) => {
-                setCommissionType(t)
-                setCommissionTouched(true)
-              }}
-              value={commission}
-              onValueChange={(v) => {
-                setCommission(v)
-                setCommissionTouched(true)
-              }}
-              currencySymbol={accountCurrency ? getCurrency(accountCurrency).symbol : undefined}
-              disabled={moneyLocked}
-            />
-
             <Field label="Fecha">
               <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </Field>
 
-            <Field label="Nota" hint="Opcional">
-              <Input
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Descripción del movimiento"
-              />
-            </Field>
+            <Collapsible open={optionsOpen} onOpenChange={setOptionsOpen}>
+              <CollapsibleTrigger className="flex min-h-11 w-full items-center gap-2 text-left text-sm font-bold">
+                Más opciones
+                {!optionsOpen && commissionSummary && (
+                  <span className="ml-auto text-right text-xs font-medium tabular-nums text-muted-foreground">
+                    {commissionSummary}
+                  </span>
+                )}
+                <ChevronDownIcon
+                  className={cn(
+                    'size-4 shrink-0 text-muted-foreground transition-transform duration-300',
+                    optionsOpen && 'rotate-180',
+                    (optionsOpen || !commissionSummary) && 'ml-auto'
+                  )}
+                />
+              </CollapsibleTrigger>
+              <CollapsiblePanel className="-mx-1">
+                <div className="flex flex-col gap-4 px-1 pb-1 pt-2">
+                  <CommissionField
+                    hint={
+                      type === 'income'
+                        ? 'Opcional. Se descuenta de lo recibido.'
+                        : 'Opcional. Se suma al gasto.'
+                    }
+                    type={commissionType}
+                    onTypeChange={(t) => {
+                      setCommissionType(t)
+                      setCommissionTouched(true)
+                    }}
+                    value={commission}
+                    onValueChange={(v) => {
+                      setCommission(v)
+                      setCommissionTouched(true)
+                    }}
+                    currencySymbol={accountCurrency ? getCurrency(accountCurrency).symbol : undefined}
+                    disabled={moneyLocked}
+                  />
+
+                  <Field label="Nota" hint="Opcional">
+                    <Input
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      placeholder="Descripción del movimiento"
+                    />
+                  </Field>
+                </div>
+              </CollapsiblePanel>
+            </Collapsible>
           </div>
         )}
 

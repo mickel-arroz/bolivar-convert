@@ -74,7 +74,7 @@ export function CategoryFormDialog({ open, onOpenChange, wallet, editing }: Cate
           }}
         >
           {!editing && (
-            <Field label="Tipo">
+            <Field group label="Tipo">
               <TypeToggle value={kind} onChange={setKind} />
             </Field>
           )}
@@ -90,10 +90,10 @@ export function CategoryFormDialog({ open, onOpenChange, wallet, editing }: Cate
               <span className="text-xs text-destructive">Ya existe una categoría con ese nombre.</span>
             )}
           </Field>
-          <Field label="Icono">
+          <Field group label="Icono">
             <CategoryIconPicker value={icon} onChange={setIcon} color={color} />
           </Field>
-          <Field label="Color">
+          <Field group label="Color">
             <ColorPicker value={color} onChange={setColor} />
           </Field>
 

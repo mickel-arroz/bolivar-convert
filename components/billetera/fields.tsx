@@ -1,4 +1,5 @@
-import { ReactNode } from 'react'
+import { ReactNode, useId } from 'react'
+import { Field as FieldPrimitive } from '@base-ui/react/field'
 import { CURRENCIES, CurrencyId } from '@/constants/currencies'
 import { Category, TransactionType, CommissionType } from '@/hooks/useWallet'
 import { WALLET_COLORS, DEFAULT_ACCOUNT_COLOR, isDefaultColor } from '@/constants/walletColors'
@@ -15,28 +16,50 @@ import {
 } from '@/components/ui/select'
 import { useMathInput, formatPreview } from '@/hooks/useMathInput'
 
-/** Campo con etiqueta superior, usado en los formularios de la billetera. */
+const LABEL_CLASS = 'text-xs font-bold uppercase tracking-wider text-muted-foreground'
+
+/** Campo con etiqueta superior enlazada a su control, usado en los formularios de la billetera. */
 export function Field({
   label,
   children,
   hint,
   preview,
+  group,
 }: {
   label: string
   children: ReactNode
   hint?: string
   /** Nodo alineado a la derecha, en la misma fila que el label (p. ej. resultado). */
   preview?: ReactNode
+  /** El campo no es un único control (botones, cuadrículas…): la etiqueta nombra al grupo. */
+  group?: boolean
 }) {
-  return (
-    <div className="flex flex-col gap-1.5">
+  const groupLabelId = useId()
+  const className = 'flex flex-col gap-1.5'
+  const content = (
+    <>
       <div className="flex min-h-4 items-center justify-between gap-2">
-        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</span>
+        {group ? (
+          <span id={groupLabelId} className={LABEL_CLASS}>
+            {label}
+          </span>
+        ) : (
+          <FieldPrimitive.Label nativeLabel={false} render={<span />} className={LABEL_CLASS}>
+            {label}
+          </FieldPrimitive.Label>
+        )}
         {preview}
       </div>
       {children}
       {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+    </>
+  )
+  return group ? (
+    <div role="group" aria-labelledby={groupLabelId} className={className}>
+      {content}
     </div>
+  ) : (
+    <FieldPrimitive.Root className={className}>{content}</FieldPrimitive.Root>
   )
 }
 
@@ -135,12 +158,17 @@ export function CommissionField({
       preview={showPreview ? <AmountPreview value={evaluated!} /> : undefined}
     >
       <div className="flex gap-2">
-        <div className="grid shrink-0 grid-cols-2 gap-1 rounded-lg bg-muted/50 p-1">
+        <div
+          role="group"
+          aria-label={`Tipo de ${label.toLowerCase()}`}
+          className="grid shrink-0 grid-cols-2 gap-1 rounded-lg bg-muted/50 p-1"
+        >
           {options.map((o) => (
             <button
               key={o.id}
               type="button"
               onClick={() => onTypeChange(o.id)}
+              aria-pressed={type === o.id}
               disabled={disabled}
               className={cn(
                 'rounded-md px-3 py-1.5 text-sm font-bold transition-all',
@@ -238,6 +266,7 @@ export function CurrencyToggle({
           key={c.id}
           type="button"
           onClick={() => onChange(c.id)}
+          aria-pressed={value === c.id}
           disabled={disabled}
           className={cn(
             'rounded-md py-1.5 text-sm font-bold transition-all disabled:cursor-not-allowed',
@@ -318,6 +347,7 @@ export function ColorPicker({
         type="button"
         onClick={() => onChange(undefined)}
         aria-label="Sin color"
+        aria-pressed={isDefault}
         className={cn(
           'flex aspect-square items-center justify-center rounded-lg border transition-all',
           isDefault ? 'border-foreground/60' : 'border-border/50 hover:border-foreground/40'
@@ -334,6 +364,7 @@ export function ColorPicker({
             type="button"
             onClick={() => onChange(color)}
             aria-label={`Color ${color}`}
+            aria-pressed={selected}
             className={cn(
               'flex aspect-square items-center justify-center rounded-lg border transition-all',
               selected ? 'border-foreground/60' : 'border-transparent hover:border-foreground/40'
@@ -369,6 +400,7 @@ export function TypeToggle({
           key={o.id}
           type="button"
           onClick={() => onChange(o.id)}
+          aria-pressed={value === o.id}
           disabled={disabled}
           className={cn(
             'rounded-md py-1.5 text-sm font-bold transition-all disabled:cursor-not-allowed disabled:opacity-60',

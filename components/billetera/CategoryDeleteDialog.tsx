@@ -216,6 +216,7 @@ export function CategoryDeleteDialog({ open, onOpenChange, wallet, category }: C
 
                 {budgetCount > 0 && (
                   <Field
+                    group
                     label="Si coinciden presupuestos del mismo mes"
                     hint="Solo aplica cuando ambas categorías tienen presupuesto en el mismo mes."
                   >

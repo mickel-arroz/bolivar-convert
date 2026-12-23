@@ -7,7 +7,7 @@ import { useWalletResource } from '@/hooks/useWalletResource'
 import type { MovementsPage } from '@/lib/wallet/compute'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { PlusIcon, TransferIcon, ListIcon, LayoutIcon, ChevronRightIcon } from '@/components/icons'
+import { TransferIcon, ListIcon, LayoutIcon, ChevronRightIcon } from '@/components/icons'
 import { WalletDialogs } from './dialogs'
 import { MovementRow } from './MovementRow'
 import { MovementListSkeleton } from './skeletons'
@@ -55,24 +55,10 @@ export function MovementsSection({ wallet, dialogs, rates }: MovementsSectionPro
         </h2>
         <Button
           size="sm"
-          onClick={() => dialogs.openNewTransaction('expense')}
-          disabled={state.accounts.length === 0}
-        >
-          <PlusIcon /> Gasto
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => dialogs.openNewTransaction('income')}
-          disabled={state.accounts.length === 0}
-        >
-          <PlusIcon /> Ingreso
-        </Button>
-        <Button
-          size="sm"
           variant="outline"
           onClick={dialogs.openTransfer}
           disabled={state.accounts.length < 2}
+          className="md:hidden"
         >
           <TransferIcon /> Traspaso
         </Button>

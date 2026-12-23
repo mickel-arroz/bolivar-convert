@@ -168,32 +168,21 @@ describe('ResumenTab — sección Movimientos', () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(2)
   })
 
-  it('la cabecera tiene Gasto, Ingreso, Traspaso y Categorías', () => {
+  it('la cabecera tiene solo Traspaso y Categorías', () => {
     const { dialogs } = renderTab()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Gasto' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Ingreso' }))
+    expect(screen.queryByRole('button', { name: 'Gasto' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ingreso' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Traspaso' }))
     fireEvent.click(screen.getByRole('button', { name: 'Categorías' }))
 
-    expect(dialogs.openNewTransaction).toHaveBeenNthCalledWith(1, 'expense')
-    expect(dialogs.openNewTransaction).toHaveBeenNthCalledWith(2, 'income')
     expect(dialogs.openTransfer).toHaveBeenCalled()
     expect(dialogs.openCategories).toHaveBeenCalled()
   })
 
-  it('con una sola cuenta no hay traspaso', () => {
+  it('el traspaso exige dos cuentas', () => {
     renderTab([accounts[0]])
 
-    expect(screen.getByRole('button', { name: 'Traspaso' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Gasto' })).toBeEnabled()
-  })
-
-  it('sin cuentas, gasto e ingreso quedan deshabilitados', () => {
-    renderTab([])
-
-    expect(screen.getByRole('button', { name: 'Gasto' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Ingreso' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Traspaso' })).toBeDisabled()
   })
 })

@@ -84,9 +84,13 @@ export function MovementsSection({ wallet, dialogs, rates }: MovementsSectionPro
   }
 
   return (
-    <section ref={sectionRef} className="flex scroll-mt-24 flex-col gap-3">
+    <section
+      ref={sectionRef}
+      aria-labelledby="movimientos"
+      className="@container flex min-w-0 scroll-mt-24 flex-col gap-3"
+    >
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-sm font-bold uppercase tracking-wider text-muted-foreground">
+        <h2 id="movimientos" className="mr-auto text-sm font-bold uppercase tracking-wider text-muted-foreground">
           Movimientos
         </h2>
         <Button
@@ -151,7 +155,7 @@ export function MovementsSection({ wallet, dialogs, rates }: MovementsSectionPro
           ))}
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <Button
                 variant="outline"
                 size="sm"
@@ -160,7 +164,7 @@ export function MovementsSection({ wallet, dialogs, rates }: MovementsSectionPro
               >
                 <ChevronRightIcon className="size-4 rotate-180" /> Recientes
               </Button>
-              <span className="text-xs font-medium text-muted-foreground tabular-nums">
+              <span className="order-first w-full text-center text-xs font-medium text-muted-foreground tabular-nums @lg:order-none @lg:w-auto">
                 Página {currentPage} de {totalPages} · {total} movimientos
               </span>
               <Button

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { ResumenTab } from '@/components/billetera/ResumenTab'
 import type { Account, Transaction, Transfer, WalletApi } from '@/hooks/useWallet'
@@ -40,7 +40,12 @@ const funds = vi.hoisted(() => ({
   totalsByCurrency: { VES: 0, USD: 0, EUR: 0 },
   inGoalsByCurrency: { VES: 0, USD: 0, EUR: 0 },
 }))
-const requested = vi.hoisted(() => ({ urls: [] as string[], totalPages: 1 }))
+const requested = vi.hoisted(() => ({
+  urls: [] as string[],
+  totalPages: 1,
+  empty: false,
+  accounts: null as Account[] | null,
+}))
 
 vi.mock('@/hooks/useWalletResource', () => ({
   useWalletResource: (url: string) => {
@@ -48,9 +53,15 @@ vi.mock('@/hooks/useWalletResource', () => ({
     const page = Number(new URL(url, 'http://x').searchParams.get('page') ?? '1')
     return {
       data: url.startsWith('/api/wallet/movements')
-        ? { items: feed, page, pageSize: 10, total: 25, totalPages: requested.totalPages }
+        ? {
+            items: requested.empty ? [] : feed,
+            page,
+            pageSize: 10,
+            total: requested.empty ? 0 : 25,
+            totalPages: requested.totalPages,
+          }
         : {
-            accounts,
+            accounts: requested.accounts ?? accounts,
             funds: [],
             ...funds,
           },
@@ -70,6 +81,8 @@ const originalScrollIntoView = Element.prototype.scrollIntoView
 beforeEach(() => {
   requested.urls = []
   requested.totalPages = 1
+  requested.empty = false
+  requested.accounts = null
 })
 
 afterEach(() => {
@@ -200,5 +213,42 @@ describe('ResumenTab — patrimonio neto', () => {
     expect(dialogs.openNewAccount).toHaveBeenCalled()
     expect(screen.getByRole('button', { name: /Cómo se calcula el patrimonio/ })).toBeInTheDocument()
     expect(screen.queryByText(/Suma de todas tus cuentas/)).not.toBeInTheDocument()
+  })
+})
+
+describe('ResumenTab — columnas', () => {
+  const left = () => screen.getByRole('region', { name: 'Patrimonio y cuentas' })
+  const movements = () => screen.getByRole('region', { name: 'Movimientos' })
+
+  it('el patrimonio y las cuentas van juntos, antes y aparte de los movimientos', () => {
+    renderTab()
+
+    expect(within(left()).getByText('Patrimonio neto')).toBeInTheDocument()
+    expect(within(left()).getAllByRole('button', { name: 'Editar cuenta' })).toHaveLength(2)
+    expect(within(movements()).getByRole('button', { name: /^Comida/ })).toBeInTheDocument()
+    expect(left()).not.toContainElement(movements())
+    expect(
+      left().compareDocumentPosition(movements()) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('sin cuentas ni movimientos cada columna muestra su aviso', () => {
+    requested.accounts = []
+    requested.empty = true
+    renderTab([])
+
+    expect(within(left()).getByRole('button', { name: 'Crear cuenta' })).toBeInTheDocument()
+    expect(within(movements()).getByText(/No hay movimientos todavía/)).toBeInTheDocument()
+  })
+
+  it('con muchas cuentas todas quedan en su columna', () => {
+    requested.accounts = Array.from({ length: 14 }, (_, i) => ({
+      ...accounts[0],
+      id: `m${i}`,
+      name: `Cuenta ${i}`,
+    }))
+    renderTab()
+
+    expect(within(left()).getAllByText(/^Cuenta \d+$/)).toHaveLength(14)
   })
 })

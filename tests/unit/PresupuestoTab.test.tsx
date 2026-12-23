@@ -63,6 +63,7 @@ function renderTab(
       statsRateSource: 'bcvUsd',
       categories: [{ id: 'c', name: 'Otra', kind: 'expense', icon: 'other' }],
       goals: plans.goals ?? [],
+      goalContributions: [],
       concludedMonths: [],
       budgets,
       accounts,

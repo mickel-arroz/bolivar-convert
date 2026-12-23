@@ -16,6 +16,10 @@ import {
 import { ACCOUNT_ICON_KEYS, getAccountIcon } from '@/constants/walletCategories'
 import { cn } from '@/lib/utils'
 import { notify } from '@/lib/notify'
+import { parseSigned } from '@/lib/wallet/compute'
+import { round2 } from '@/lib/wallet/monthClose'
+import { isAccountCurrencyLocked } from '@/lib/wallet/planMoney'
+import { formatMoney } from './format'
 import { Field, AmountField, CommissionField, CurrencyToggle, ColorPicker } from './fields'
 
 interface AccountFormDialogProps {
@@ -26,7 +30,8 @@ interface AccountFormDialogProps {
 }
 
 export function AccountFormDialog({ open, onOpenChange, wallet, editing }: AccountFormDialogProps) {
-  const { addAccount, updateAccount, setAccountBalance, accountFunds } = wallet
+  const { state, addAccount, updateAccount, setAccountBalance, accountFunds } = wallet
+  const currencyLocked = !!editing && isAccountCurrencyLocked(state, editing.id)
   const [name, setName] = useState('')
   const [currency, setCurrency] = useState<CurrencyId>('VES')
   const [balance, setBalance] = useState('')
@@ -37,10 +42,16 @@ export function AccountFormDialog({ open, onOpenChange, wallet, editing }: Accou
 
   // El campo "Saldo" significa **Saldo de la cuenta**: quien lo abre está cuadrando
   // contra su banco, y su banco no sabe nada de sus planes de ahorro (ADR 0002).
-  const editingBalance = useMemo(() => {
-    if (!editing) return 0
-    return accountFunds.find((f) => f.accountId === editing.id)?.balance ?? 0
-  }, [editing, accountFunds])
+  const editingFunds = useMemo(
+    () => (editing ? accountFunds.find((f) => f.accountId === editing.id) : undefined),
+    [editing, accountFunds]
+  )
+  const editingBalance = editingFunds?.balance ?? 0
+  const inGoals = editingFunds?.inGoals ?? 0
+  const newBalance = parseSigned(balance)
+  // Solo cuenta como cambio lo que difiere del saldo prellenado, que va redondeado.
+  const balanceChanged = !!editing && newBalance !== round2(editingBalance)
+  const belowPlans = balanceChanged && newBalance < editingBalance && round2(inGoals) - newBalance > 0
 
   // Sincronizar el formulario al abrir / cambiar el objeto en edición
   useEffect(() => {
@@ -58,10 +69,14 @@ export function AccountFormDialog({ open, onOpenChange, wallet, editing }: Accou
   }, [open, editing, editingBalance])
 
   const handleSubmit = () => {
-    if (!name.trim()) return
+    if (!name.trim() || belowPlans) return
     const commissionValue = commission.trim() || undefined
     const commissionTypeValue = commissionValue ? commissionType : undefined
     if (editing) {
+      if (balanceChanged && !setAccountBalance(editing.id, newBalance)) {
+        notify.error('El saldo no puede ser menor que lo que la cuenta tiene en planes')
+        return
+      }
       updateAccount(editing.id, {
         name: name.trim(),
         currency,
@@ -70,7 +85,6 @@ export function AccountFormDialog({ open, onOpenChange, wallet, editing }: Accou
         commission: commissionValue,
         commissionType: commissionTypeValue,
       })
-      setAccountBalance(editing.id, parseFloat(balance.replace(',', '.')) || 0)
     } else {
       addAccount(name, currency, balance, icon, color, commissionValue, commissionTypeValue)
     }
@@ -98,8 +112,15 @@ export function AccountFormDialog({ open, onOpenChange, wallet, editing }: Accou
             />
           </Field>
 
-          <Field label="Moneda">
-            <CurrencyToggle value={currency} onChange={setCurrency} />
+          <Field
+            label="Moneda"
+            hint={
+              currencyLocked
+                ? 'No se puede cambiar: la cuenta ya tiene movimientos o dinero en planes. Para otra moneda, crea otra cuenta y haz un traspaso.'
+                : undefined
+            }
+          >
+            <CurrencyToggle value={currency} onChange={setCurrency} disabled={currencyLocked} />
           </Field>
 
           <Field label="Icono">
@@ -139,6 +160,13 @@ export function AccountFormDialog({ open, onOpenChange, wallet, editing }: Accou
             value={balance}
             onValueChange={setBalance}
           />
+          {belowPlans && editing && (
+            <p className="-mt-2 text-sm text-destructive">
+              Esta cuenta tiene {formatMoney(inGoals, editing.currency)} en planes de ahorro, así que su
+              saldo no puede ser menor. Retira antes {formatMoney(inGoals - newBalance, editing.currency)}{' '}
+              de tus planes.
+            </p>
+          )}
 
           <CommissionField
             hint="Opcional. Se prellena al registrar movimientos con esta cuenta."

@@ -3,23 +3,7 @@ import { renderHook, act, waitFor } from '@testing-library/react'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { useWallet, convertTransferAmount, DEFAULT_BUDGET_TEMPLATE_ID } from '@/hooks/useWallet'
 import { Rates } from '@/constants/rates'
-import { OTHER_CATEGORY_IDS } from '@/constants/walletCategories'
 import type { MonthCloseAllocation } from '@/lib/wallet/monthClose'
-
-/** Deja `amount` sin cuenta en un plan en USD, como lo hace el cierre de un mes. */
-function sendMonthSurplusToPlan(
-  result: { current: ReturnType<typeof useWallet> },
-  goalId: string,
-  amount: number
-) {
-  const curMonth = new Date().toISOString().slice(0, 7)
-  act(() => result.current.setBudget('cat_health', '2026-01', String(amount), 'USD'))
-  act(() =>
-    result.current.concludeBudgetMonth('2026-01', curMonth, [
-      { fromCategoryId: 'cat_health', destination: { kind: 'goal', goalId }, amount },
-    ])
-  )
-}
 
 /** El cierre de siempre: todo el sobrante o déficit de cada categoría a sí misma. */
 const carryTo = (carryovers: Record<string, number>): MonthCloseAllocation[] =>
@@ -231,7 +215,7 @@ describe('useWallet Hook', () => {
       )
     }
 
-    act(() => result.current.removeAccount(a))
+    act(() => void result.current.removeAccount(a))
 
     const deA = result.current.state.shoppingItems.find((i) => i.title === 'DeA')!
     const deB = result.current.state.shoppingItems.find((i) => i.title === 'DeB')!
@@ -265,7 +249,7 @@ describe('useWallet Hook', () => {
     )
     expect(result.current.accountFunds.find((f) => f.accountId === b)?.balance).toBe(40)
 
-    act(() => result.current.removeAccount(a))
+    act(() => void result.current.removeAccount(a))
 
     // Documenta el efecto que el diálogo de borrado avisa: B pierde lo que recibió.
     expect(result.current.state.transfers).toHaveLength(0)
@@ -419,7 +403,7 @@ describe('useWallet Hook', () => {
     rows.forEach((r) => (carryovers[r.budget.categoryId] = r.effectiveLimit - r.actual))
     expect(carryovers['cat_food']).toBe(90)
 
-    act(() => result.current.concludeBudgetMonth(prevMonth, curMonth, carryTo(carryovers)))
+    act(() => void result.current.concludeBudgetMonth(prevMonth, curMonth, carryTo(carryovers)))
 
     expect(result.current.state.concludedMonths).toContain(prevMonth)
     const newBudget = result.current.state.budgets.find(
@@ -446,13 +430,15 @@ describe('useWallet Hook', () => {
       act(() => result.current.setBudget('cat_food', prevMonth, '100', 'VES'))
       act(() => result.current.setBudget('cat_transport', prevMonth, '50', 'VES'))
       act(() => result.current.addGoal('Viaje', 'VES'))
+      act(() => result.current.addAccount('Banco', 'VES', '500'))
       const goalId = result.current.state.goals[0].id
+      const accountId = result.current.state.accounts[0].id
 
       act(() =>
-        result.current.concludeBudgetMonth(prevMonth, curMonth, [
+        void result.current.concludeBudgetMonth(prevMonth, curMonth, [
           { fromCategoryId: 'cat_food', destination: { kind: 'category', categoryId: 'cat_food' }, amount: 20 },
           { fromCategoryId: 'cat_food', destination: { kind: 'category', categoryId: 'cat_transport' }, amount: 30 },
-          { fromCategoryId: 'cat_food', destination: { kind: 'goal', goalId }, amount: 40 },
+          { fromCategoryId: 'cat_food', destination: { kind: 'goal', goalId, accountId }, amount: 40 },
           { fromCategoryId: 'cat_food', destination: { kind: 'discard' }, amount: 10 },
         ])
       )
@@ -462,7 +448,7 @@ describe('useWallet Hook', () => {
       expect(budgetOf(result, 'cat_transport', curMonth)?.carryover).toBe('30')
       expect(budgetOf(result, 'cat_transport', curMonth)?.limit).toBe('50')
       expect(result.current.goalBalances.find((g) => g.goalId === goalId)?.balance).toBe(40)
-      expect(result.current.state.goalContributions[0].accountId).toBeUndefined()
+      expect(result.current.accountFunds[0]).toMatchObject({ balance: 500, inGoals: 40, available: 460 })
 
       const history = result.current.state.budgetTransfers
       expect(history).toHaveLength(1)
@@ -483,7 +469,7 @@ describe('useWallet Hook', () => {
       act(() => result.current.setBudget('cat_transport', prevMonth, '50', 'VES'))
 
       act(() =>
-        result.current.concludeBudgetMonth(prevMonth, curMonth, [
+        void result.current.concludeBudgetMonth(prevMonth, curMonth, [
           { fromCategoryId: 'cat_food', destination: { kind: 'category', categoryId: 'cat_transport' }, amount: -25 },
         ])
       )
@@ -499,7 +485,7 @@ describe('useWallet Hook', () => {
       act(() => result.current.setBudget('cat_transport', prevMonth, '100', 'VES'))
 
       act(() =>
-        result.current.concludeBudgetMonth(prevMonth, curMonth, [
+        void result.current.concludeBudgetMonth(prevMonth, curMonth, [
           { fromCategoryId: 'cat_food', destination: { kind: 'category', categoryId: 'cat_food' }, amount: 50 },
           { fromCategoryId: 'cat_food', destination: { kind: 'category', categoryId: 'cat_transport' }, amount: 30 },
           { fromCategoryId: 'cat_transport', destination: { kind: 'category', categoryId: 'cat_transport' }, amount: -150 },
@@ -527,7 +513,7 @@ describe('useWallet Hook', () => {
       act(() => result.current.setBudget('cat_transport', prevMonth, '100', 'VES'))
       act(() => result.current.setBudget('cat_transport', curMonth, '100', 'VES', '20'))
 
-      act(() => result.current.concludeBudgetMonth(prevMonth, curMonth, carryTo({ cat_transport: -50 })))
+      act(() => void result.current.concludeBudgetMonth(prevMonth, curMonth, carryTo({ cat_transport: -50 })))
 
       expect(budgetOf(result, 'cat_transport', curMonth)).toMatchObject({ carryover: '0', carriedDeficit: '30' })
     })
@@ -538,7 +524,7 @@ describe('useWallet Hook', () => {
       act(() => result.current.setBudget('cat_food', prevMonth, '100', 'USD'))
 
       act(() =>
-        result.current.concludeBudgetMonth(prevMonth, curMonth, [
+        void result.current.concludeBudgetMonth(prevMonth, curMonth, [
           { fromCategoryId: 'cat_food', destination: { kind: 'category', categoryId: 'cat_health' }, amount: 15 },
         ])
       )
@@ -547,20 +533,55 @@ describe('useWallet Hook', () => {
       expect(created).toMatchObject({ limit: '0', carryover: '15', currency: 'USD' })
     })
 
-    it('ignora tramos inválidos: un déficit o una moneda distinta hacia un plan', async () => {
+    it('rechaza el cierre si una cuenta no alcanza o no es de la moneda del plan', async () => {
       const { result } = renderHook(() => useWallet())
       await waitFor(() => expect(result.current.isMounted).toBe(true))
       act(() => result.current.setBudget('cat_food', prevMonth, '100', 'VES'))
-      act(() => result.current.addGoal('En dólares', 'USD'))
-      act(() => result.current.addGoal('En bolívares', 'VES'))
-      const [usd, ves] = result.current.state.goals.map((g) => g.id)
+      act(() => result.current.setBudget('cat_transport', prevMonth, '100', 'VES'))
+      act(() => result.current.addGoal('Viaje', 'VES'))
+      act(() => result.current.addAccount('Banco', 'VES', '50'))
+      act(() => result.current.addAccount('Zelle', 'USD', '500'))
+      const goalId = result.current.state.goals[0].id
+      const [bank, zelle] = result.current.state.accounts.map((a) => a.id)
+      const close = (accountId: string, amounts: number[]) => {
+        let ok = true
+        act(() => {
+          ok = result.current.concludeBudgetMonth(
+            prevMonth,
+            curMonth,
+            amounts.map((amount, i) => ({
+              fromCategoryId: ['cat_food', 'cat_transport'][i],
+              destination: { kind: 'goal', goalId, accountId },
+              amount,
+            }))
+          )
+        })
+        return ok
+      }
 
-      act(() =>
+      // 30 + 30 superan los 50 disponibles, aunque cada uno quepa por separado.
+      expect(close(bank, [30, 30])).toBe(false)
+      expect(close(zelle, [30])).toBe(false)
+      expect(close('', [30])).toBe(false)
+      expect(result.current.state.concludedMonths).not.toContain(prevMonth)
+      expect(result.current.state.goalContributions).toHaveLength(0)
+
+      expect(close(bank, [30, 20])).toBe(true)
+      expect(result.current.goalBalances[0].balance).toBe(50)
+    })
+
+    it('ignora un déficit hacia un plan', async () => {
+      const { result } = renderHook(() => useWallet())
+      await waitFor(() => expect(result.current.isMounted).toBe(true))
+      act(() => result.current.setBudget('cat_food', prevMonth, '100', 'VES'))
+      act(() => result.current.addGoal('En bolívares', 'VES'))
+      const goalId = result.current.state.goals[0].id
+
+      act(() => {
         result.current.concludeBudgetMonth(prevMonth, curMonth, [
-          { fromCategoryId: 'cat_food', destination: { kind: 'goal', goalId: usd }, amount: 10 },
-          { fromCategoryId: 'cat_food', destination: { kind: 'goal', goalId: ves }, amount: -10 },
+          { fromCategoryId: 'cat_food', destination: { kind: 'goal', goalId, accountId: '' }, amount: -10 },
         ])
-      )
+      })
 
       expect(result.current.state.goalContributions).toHaveLength(0)
       expect(result.current.state.concludedMonths).toContain(prevMonth)
@@ -574,7 +595,7 @@ describe('useWallet Hook', () => {
 
     // Inyectar un carryover en el mes actual concluyendo un mes previo
     act(() => result.current.setBudget('cat_food', '2026-04', '50', 'VES'))
-    act(() => result.current.concludeBudgetMonth('2026-04', month, carryTo({ cat_food: 30 })))
+    act(() => void result.current.concludeBudgetMonth('2026-04', month, carryTo({ cat_food: 30 })))
 
     const before = result.current.state.budgets.find((b) => b.categoryId === 'cat_food' && b.month === month)
     expect(parseFloat(before?.carryover ?? '0')).toBe(30)
@@ -644,23 +665,6 @@ describe('useWallet Hook', () => {
       })
       expect(funds(cash).available).toBe(500)
       expect(funds(zelle).available).toBe(220)
-    })
-
-    it('eliminar el ingreso que dejó un retiro sin cuenta deshace todo el retiro', async () => {
-      const { result, cash, goalId } = await setup()
-      sendMonthSurplusToPlan(result, goalId, 30)
-      act(() => {
-        result.current.moveToGoal({ goalId, accountId: cash, amount: '30', direction: 'out', date: today })
-      })
-      const income = result.current.state.transactions.find((t) => t.goalMovementId)!
-      expect(income).toMatchObject({ type: 'income', amount: '30' })
-
-      act(() => {
-        result.current.removeTransaction(income.id)
-      })
-
-      expect(result.current.state.transactions.some((t) => t.goalMovementId)).toBe(false)
-      expect(result.current.goalBalances.find((g) => g.goalId === goalId)?.balance).toBe(30)
     })
 
     it('completar gasta lo ahorrado (un gasto por cuenta) y eliminar ese gasto lo devuelve', async () => {
@@ -1318,7 +1322,7 @@ describe('useWallet — listas de compras', () => {
     const carryovers: Record<string, number> = {}
     rows.forEach((r) => (carryovers[r.budget.categoryId] = r.effectiveLimit - r.actual))
     expect(carryovers['cat_food']).toBe(60)
-    act(() => result.current.concludeBudgetMonth(prevMonth, curMonth, carryTo(carryovers)))
+    act(() => void result.current.concludeBudgetMonth(prevMonth, curMonth, carryTo(carryovers)))
 
     const curRow = () =>
       result.current.budgetStatusForMonth(RATES, curMonth).find((r) => r.budget.categoryId === 'cat_food')
@@ -1372,7 +1376,7 @@ describe('useWallet — listas de compras', () => {
     const rows = result.current.budgetStatusForMonth(RATES, prevMonth)
     const carryovers: Record<string, number> = {}
     rows.forEach((r) => (carryovers[r.budget.categoryId] = r.effectiveLimit - r.actual))
-    act(() => result.current.concludeBudgetMonth(prevMonth, curMonth, carryTo(carryovers)))
+    act(() => void result.current.concludeBudgetMonth(prevMonth, curMonth, carryTo(carryovers)))
     const curLimit = () =>
       result.current
         .budgetStatusForMonth(RATES, curMonth)
@@ -1475,7 +1479,7 @@ describe('useWallet — listas de compras', () => {
       })
     )
     // Se marca el mes como concluido sin arrastrar a ninguna categoría.
-    act(() => result.current.concludeBudgetMonth(prevMonth, curMonth, []))
+    act(() => void result.current.concludeBudgetMonth(prevMonth, curMonth, []))
     // Y se quita el presupuesto que la conclusión creó en el mes actual.
     const created = result.current.state.budgets.find(
       (b) => b.categoryId === 'cat_food' && b.month === curMonth
@@ -1808,7 +1812,7 @@ describe('useWallet — Saldo de la cuenta, En planes y Disponible', () => {
 
     // El diálogo prellena con el Saldo de la cuenta y se guarda sin tocarlo.
     const prefilled = result.current.accountFunds.find((f) => f.accountId === accountId)!.balance
-    act(() => result.current.setAccountBalance(accountId, prefilled))
+    act(() => void result.current.setAccountBalance(accountId, prefilled))
 
     const after = result.current.accountFunds.find((f) => f.accountId === accountId)
     expect(after?.balance).toBe(prefilled)
@@ -1957,152 +1961,190 @@ describe('useWallet — Saldo de la cuenta, En planes y Disponible', () => {
     expect(fundsB?.available).toBe(500)
     expect(result.current.goalBalances.find((g) => g.goalId === goalId)?.balance).toBe(100)
   })
-
-  it('retirar dinero que llegó sin cuenta lo registra como ingreso en «Otros» de la cuenta', async () => {
-    const { result } = renderHook(() => useWallet())
-    await waitFor(() => expect(result.current.isMounted).toBe(true))
-
-    act(() => result.current.addAccount('Banco', 'USD', '500'))
-    act(() => result.current.addGoal('Viaje', 'USD'))
-    const accountId = result.current.state.accounts[0].id
-    const goalId = result.current.state.goals[0].id
-    sendMonthSurplusToPlan(result, goalId, 50)
-
-    let ok = false
-    act(() => {
-      ok = result.current.moveToGoal({ goalId, accountId, amount: '50', direction: 'out', date: today })
-    })
-
-    expect(ok).toBe(true)
-    const funds = result.current.accountFunds.find((f) => f.accountId === accountId)
-    expect(funds?.balance).toBe(550)
-    expect(funds?.inGoals).toBe(0)
-    expect(funds?.available).toBe(550)
-    expect(result.current.goalBalances.find((g) => g.goalId === goalId)?.balance).toBe(0)
-    const income = result.current.state.transactions.filter((t) => t.type === 'income')
-    expect(income).toHaveLength(1)
-    expect(income[0]).toMatchObject({ accountId, categoryId: OTHER_CATEGORY_IDS.income, amount: '50' })
-    expect(income[0].note).toContain('Viaje')
-  })
-
-  it('un retiro mayor que lo aportado saca primero lo de la cuenta y el resto entra como ingreso', async () => {
-    const { result } = renderHook(() => useWallet())
-    await waitFor(() => expect(result.current.isMounted).toBe(true))
-
-    act(() => result.current.addAccount('Banco', 'USD', '500'))
-    act(() => result.current.addGoal('Viaje', 'USD'))
-    const accountId = result.current.state.accounts[0].id
-    const goalId = result.current.state.goals[0].id
-    act(() => {
-      result.current.moveToGoal({ goalId, accountId, amount: '100', direction: 'in', date: today })
-    })
-    sendMonthSurplusToPlan(result, goalId, 50)
-
-    let ok = false
-    act(() => {
-      ok = result.current.moveToGoal({ goalId, accountId, amount: '130', direction: 'out', date: today })
-    })
-
-    expect(ok).toBe(true)
-    const funds = result.current.accountFunds.find((f) => f.accountId === accountId)
-    expect(funds?.balance).toBe(530)
-    expect(funds?.inGoals).toBe(0)
-    expect(funds?.available).toBe(530)
-    expect(result.current.goalBalances.find((g) => g.goalId === goalId)?.balance).toBe(20)
-    expect(result.current.state.transactions.filter((t) => t.type === 'income')[0].amount).toBe('30')
-  })
 })
 
-describe('useWallet — borrado de cuenta y aportes a metas', () => {
+describe('useWallet — el dinero de un plan siempre tiene cuenta', () => {
   beforeEach(() => {
     localStorage.clear()
     cloud.store = {}
     vi.clearAllMocks()
   })
 
-  it('desliga los aportes de la cuenta borrada sin tocar lo ahorrado en el plan', async () => {
-    const { result } = renderHook(() => useWallet())
-    await waitFor(() => expect(result.current.isMounted).toBe(true))
-
-    act(() => result.current.addAccount('Banco', 'USD', '500'))
-    act(() => result.current.addGoal('Viaje', 'USD', '1000'))
-    const accountId = result.current.state.accounts[0].id
-    const goalId = result.current.state.goals[0].id
-
-    act(() => {
-      result.current.moveToGoal({
-        goalId,
-        accountId,
-        amount: '200',
-        direction: 'in',
-        date: today,
-      })
-    })
-    expect(result.current.goalBalances.find((g) => g.goalId === goalId)?.balance).toBe(200)
-
-    act(() => result.current.removeAccount(accountId))
-
-    expect(result.current.state.accounts).toHaveLength(0)
-    expect(result.current.state.goalContributions).toHaveLength(1)
-    expect(result.current.state.goalContributions[0].accountId).toBeUndefined()
-    expect(result.current.goalBalances.find((g) => g.goalId === goalId)?.balance).toBe(200)
+  const DATE = '2026-10-01'
+  const at = '2026-10-01T00:00:00.000Z'
+  const account = (id: string, openingBalance: string, currency = 'USD') => ({
+    id, name: id, currency, openingBalance, icon: 'wallet', createdAt: at,
+  })
+  const goal = (id: string, extra = {}) => ({ id, name: id, currency: 'USD', createdAt: at, ...extra })
+  const gc = (id: string, goalId: string, amount: string, accountId?: string, extra = {}) => ({
+    id, goalId, accountId, amount, date: DATE, createdAt: at, ...extra,
   })
 
-  it('no toca los aportes de otras cuentas', async () => {
+  async function load(store: Record<string, any>) {
+    cloud.store = store
     const { result } = renderHook(() => useWallet())
     await waitFor(() => expect(result.current.isMounted).toBe(true))
+    const funds = (id: string) => result.current.accountFunds.find((f) => f.accountId === id)!
+    const saved = (id: string) => result.current.goalBalances.find((g) => g.goalId === id)?.balance
+    const run = (fn: () => boolean) => {
+      let ok = false
+      act(() => {
+        ok = fn()
+      })
+      return ok
+    }
+    return { result, funds, saved, run }
+  }
 
-    act(() => result.current.addAccount('A', 'USD', '500'))
-    act(() => result.current.addAccount('B', 'USD', '500'))
-    act(() => result.current.addGoal('Viaje', 'USD', '1000'))
-    const [a, b] = result.current.state.accounts.map((acc) => acc.id)
-    const goalId = result.current.state.goals[0].id
-
-    act(() => {
-      result.current.moveToGoal({ goalId, accountId: a, amount: '100', direction: 'in', date: today })
+  describe('eliminar una cuenta', () => {
+    const store = () => ({
+      accounts: [account('A', '500'), account('B', '150'), account('V', '900', 'VES')],
+      goals: [goal('p')],
+      goalContributions: [gc('c1', 'p', '100', 'A'), gc('c2', 'p', '50', 'B')],
     })
-    act(() => {
-      result.current.moveToGoal({ goalId, accountId: b, amount: '50', direction: 'in', date: today })
+
+    it('con dinero en planes exige decir qué hacer con él', async () => {
+      const { result, run } = await load(store())
+      expect(run(() => result.current.removeAccount('A'))).toBe(false)
+      expect(result.current.state.accounts).toHaveLength(3)
     })
 
-    act(() => result.current.removeAccount(a))
+    it('pasarlo a otra cuenta conserva el plan y lo sube a la nube', async () => {
+      const { result, funds, saved, run } = await load(store())
+      expect(run(() => result.current.removeAccount('A', { kind: 'reassign', accountId: 'B' }))).toBe(true)
 
-    const contributions = result.current.state.goalContributions
-    expect(contributions).toHaveLength(2)
-    expect(contributions.filter((gc) => gc.accountId === b)).toHaveLength(1)
-    expect(contributions.filter((gc) => gc.accountId === undefined)).toHaveLength(1)
-    expect(result.current.goalBalances.find((g) => g.goalId === goalId)?.balance).toBe(150)
+      expect(saved('p')).toBe(150)
+      expect(funds('B')).toMatchObject({ balance: 150, inGoals: 150, available: 0 })
+      await waitFor(() => expect(cloud.store.accounts).toHaveLength(2))
+      expect(cloud.store.goalContributions.map((c: any) => c.accountId)).toEqual(['B', 'B'])
+    })
+
+    it('rechaza pasarlo a una cuenta sin Disponible suficiente o de otra moneda', async () => {
+      const data = store()
+      data.accounts[1].openingBalance = '149'
+      const { result, run } = await load(data)
+      expect(run(() => result.current.removeAccount('A', { kind: 'reassign', accountId: 'B' }))).toBe(false)
+      expect(run(() => result.current.removeAccount('A', { kind: 'reassign', accountId: 'V' }))).toBe(false)
+    })
+
+    it('quitarlo de los planes baja solo lo de esa cuenta', async () => {
+      const { result, saved, run } = await load(store())
+      expect(run(() => result.current.removeAccount('A', { kind: 'remove' }))).toBe(true)
+      expect(saved('p')).toBe(50)
+      expect(result.current.state.goalContributions.every((c) => c.accountId)).toBe(true)
+    })
+
+    it('rechaza si deshacer sus traspasos deja otra cuenta en negativo', async () => {
+      const { result, run } = await load({
+        accounts: [account('A', '500'), account('B', '0')],
+        goals: [goal('p')],
+        goalContributions: [gc('c1', 'p', '80', 'B')],
+        transfers: [
+          { id: 't', fromAccountId: 'A', toAccountId: 'B', fromAmount: '100', toAmount: '100', date: DATE, createdAt: at },
+        ],
+      })
+      expect(run(() => result.current.removeAccount('A'))).toBe(false)
+      expect(result.current.state.accounts).toHaveLength(2)
+    })
+
+    it('lo que aportó a un plan completado se va con ella: reabrirlo no trae dinero suelto', async () => {
+      const { result, funds, saved, run } = await load({
+        accounts: [account('A', '500'), account('B', '500')],
+        goals: [goal('p', { target: '150' })],
+        goalContributions: [gc('c1', 'p', '100', 'A'), gc('c2', 'p', '50', 'B')],
+      })
+      expect(run(() => result.current.completeGoal('p', DATE))).toBe(true)
+      expect(run(() => result.current.removeAccount('A'))).toBe(true)
+
+      act(() => {
+        result.current.removeTransaction(result.current.state.transactions[0].id)
+      })
+      expect(result.current.state.goals[0].completedAt).toBeUndefined()
+      expect(saved('p')).toBe(50)
+      expect(funds('B')).toMatchObject({ balance: 500, inGoals: 50 })
+    })
+
+    it('con un movimiento entre planes, ambos quedan a nombre de la otra cuenta', async () => {
+      const { result, funds, saved, run } = await load({
+        accounts: [account('A', '500'), account('B', '500')],
+        goals: [goal('p'), goal('q')],
+        goalContributions: [gc('c1', 'p', '100', 'A')],
+      })
+      run(() =>
+        result.current.moveToGoal({ goalId: 'p', toGoalId: 'q', amount: '60', direction: 'transfer', date: DATE })
+      )
+      expect(run(() => result.current.removeAccount('A', { kind: 'reassign', accountId: 'B' }))).toBe(true)
+      expect([saved('p'), saved('q')]).toEqual([40, 60])
+      expect(funds('B')).toMatchObject({ inGoals: 100, available: 400 })
+    })
   })
 
-  it('sube el desligado a la nube como upsert, no como borrado', async () => {
-    const { result } = renderHook(() => useWallet())
-    await waitFor(() => expect(result.current.isMounted).toBe(true))
+  describe('dinero sin cuenta de datos viejos', () => {
+    const store = () => ({
+      accounts: [account('A', '500'), account('B', '30')],
+      goals: [goal('p')],
+      goalContributions: [gc('c1', 'p', '400', 'A'), gc('c2', 'p', '100')],
+    })
 
-    act(() => result.current.addAccount('Banco', 'USD', '500'))
-    act(() => result.current.addGoal('Viaje', 'USD', '1000'))
-    const accountId = result.current.state.accounts[0].id
-    const goalId = result.current.state.goals[0].id
+    it('no se puede retirar, mover ni completar', async () => {
+      const { result, run } = await load({ ...store(), goals: [goal('p'), goal('q')] })
+      const out = { goalId: 'p', accountId: 'A', amount: '401', direction: 'out' as const, date: DATE }
+      expect(run(() => result.current.moveToGoal(out))).toBe(false)
+      expect(
+        run(() =>
+          result.current.moveToGoal({ goalId: 'p', toGoalId: 'q', amount: '401', direction: 'transfer', date: DATE })
+        )
+      ).toBe(false)
+      expect(run(() => result.current.completeGoal('p', DATE))).toBe(false)
+      expect(result.current.state.transactions).toHaveLength(0)
+    })
+
+    it('se reparte entre varias cuentas sin cambiar lo ahorrado', async () => {
+      const { result, funds, saved, run } = await load(store())
+      expect(run(() => result.current.assignLooseMoney('p', 'B', '31'))).toBe(false)
+      expect(run(() => result.current.assignLooseMoney('p', 'B', '30'))).toBe(true)
+      expect(run(() => result.current.assignLooseMoney('p', 'A', '71'))).toBe(false)
+      expect(run(() => result.current.assignLooseMoney('p', 'A', '70'))).toBe(true)
+
+      expect(saved('p')).toBe(500)
+      expect(funds('A')).toMatchObject({ balance: 500, inGoals: 470, available: 30 })
+      expect(funds('B')).toMatchObject({ balance: 30, inGoals: 30, available: 0 })
+      expect(result.current.state.goalContributions.every((c) => c.accountId)).toBe(true)
+    })
+
+    it('quitarlo solo baja el plan, y respeta lo que un retiro viejo ya sacó', async () => {
+      const data = store()
+      data.goalContributions.push(gc('c3', 'p', '-30', undefined, { movementId: 'm' }))
+      const { result, funds, saved } = await load(data)
+      act(() => result.current.discardLooseMoney('p'))
+      expect(saved('p')).toBe(400)
+      expect(funds('A').inGoals).toBe(400)
+    })
+  })
+
+  it('la moneda no cambia si ya hay dinero registrado', async () => {
+    const { result } = await load({
+      accounts: [account('A', '500'), account('B', '10')],
+      goals: [goal('p'), goal('q')],
+      goalContributions: [gc('c1', 'p', '100', 'A')],
+    })
     act(() => {
-      result.current.moveToGoal({
-        goalId,
-        accountId,
-        amount: '200',
-        direction: 'in',
-        date: today,
-      })
+      for (const id of ['A', 'B']) result.current.updateAccount(id, { name: `${id}2`, currency: 'VES' })
+      for (const id of ['p', 'q']) result.current.updateGoal(id, { currency: 'VES' })
     })
-    await waitFor(() => {
-      expect((cloud.store.goalContributions as any[] | undefined) ?? []).toHaveLength(1)
-    })
+    expect(result.current.state.accounts.map((a) => [a.name, a.currency])).toEqual([['A2', 'USD'], ['B2', 'VES']])
+    expect(result.current.state.goals.map((g) => g.currency)).toEqual(['USD', 'VES'])
+  })
 
-    act(() => result.current.removeAccount(accountId))
-
-    await waitFor(() => {
-      expect((cloud.store.accounts as any[] | undefined) ?? []).toHaveLength(0)
+  it('el saldo no baja de lo que la cuenta tiene en planes', async () => {
+    const { result, funds, run } = await load({
+      accounts: [account('A', '500')],
+      goals: [goal('p')],
+      goalContributions: [gc('c1', 'p', '100', 'A')],
     })
-    const stored = (cloud.store.goalContributions as any[] | undefined) ?? []
-    expect(stored).toHaveLength(1)
-    expect(stored[0].accountId).toBeUndefined()
+    expect(run(() => result.current.setAccountBalance('A', 99))).toBe(false)
+    expect(run(() => result.current.setAccountBalance('A', 100))).toBe(true)
+    expect(funds('A')).toMatchObject({ balance: 100, available: 0 })
   })
 })
 

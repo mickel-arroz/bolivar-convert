@@ -1,11 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, type Mock } from 'vitest'
 import { ConcludeMonthDialog } from '@/components/billetera/ConcludeMonthDialog'
 import { DEFAULT_CATEGORIES } from '@/constants/walletCategories'
-import type { Budget, BudgetStatusRow, WalletApi } from '@/hooks/useWallet'
+import type { Account, Budget, BudgetStatusRow, Goal, WalletApi } from '@/hooks/useWallet'
 import type { Rates } from '@/constants/rates'
 
 const RATES: Rates = { bcvUsd: '40', bcvEur: '45', binanceUsdAvg: '42', lastUpdate: '' }
+
+const onOpenChange = vi.fn()
+
+// jsdom no implementa el desplazamiento.
+Element.prototype.scrollIntoView = vi.fn()
 
 const row = (categoryId: string, name: string, effectiveLimit: number, actual: number): BudgetStatusRow =>
   ({
@@ -20,35 +25,54 @@ const row = (categoryId: string, name: string, effectiveLimit: number, actual: n
     isOver: false,
   }) as BudgetStatusRow
 
-function renderDialog(rows: BudgetStatusRow[]) {
-  const concludeBudgetMonth = vi.fn()
+const cuenta = (id: string, name: string): Account => ({
+  id,
+  name,
+  currency: 'VES',
+  openingBalance: '0',
+  icon: 'wallet',
+  createdAt: '',
+})
+
+function renderDialog(
+  rows: BudgetStatusRow[],
+  { goals = [], available = {} }: { goals?: Goal[]; available?: Record<string, number> } = {}
+) {
+  const concludeBudgetMonth = vi.fn(() => true)
+  onOpenChange.mockClear()
   const wallet = {
     state: {
       categories: DEFAULT_CATEGORIES,
-      goals: [],
+      goals,
+      accounts: Object.keys(available).map((name) => cuenta(name, name)),
       budgets: rows.map((r) => r.budget),
       activeBudgetTemplateId: 'tpl_default',
     },
+    accountFunds: Object.entries(available).map(([accountId, a]) => ({ accountId, available: a })),
     budgetStatusForMonth: () => rows,
     concludeBudgetMonth,
   } as unknown as WalletApi
   render(
     <ConcludeMonthDialog
       open
-      onOpenChange={vi.fn()}
+      onOpenChange={onOpenChange}
       wallet={wallet}
       rates={RATES}
       fromMonth="2026-09"
       toMonth="2026-10"
     />
   )
-  return concludeBudgetMonth
+  return concludeBudgetMonth as unknown as Mock
 }
 
 const tramo = (name: string, n: number) => screen.getByLabelText(`Destino ${n} de ${name}`)
 const editar = (name: string) =>
   fireEvent.click(screen.getByRole('button', { name: `Cambiar reparto de ${name}` }))
 const concluir = () => screen.getByRole('button', { name: 'Concluir mes' })
+const noDejaConcluir = () => {
+  expect(screen.queryByRole('button', { name: 'Concluir mes' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /^Revisar 1 categoría/ })).toBeInTheDocument()
+}
 
 /** Elige un destino del selector n-ésimo; el Select de base-ui elige con eventos de puntero. */
 async function elegirDestino(n: number, name: RegExp) {
@@ -64,18 +88,20 @@ describe('ConcludeMonthDialog — reparto del cierre', () => {
   it('por defecto muestra el arrastre sin editor y agrupa las categorías en cero', () => {
     renderDialog([row('cat_food', 'Comida', 100, 10), row('cat_transport', 'Transporte', 50, 50)])
 
-    expect(screen.getByText(/Arrastrar a/)).toBeInTheDocument()
+    expect(screen.getByText(/Pasar a/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Destino 1 de Comida')).not.toBeInTheDocument()
-    expect(screen.getByText('Sin sobrante ni déficit:')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver cuáles' }))
+    expect(screen.getByText('Transporte')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cambiar reparto de Transporte' })).not.toBeInTheDocument()
     expect(concluir()).toBeEnabled()
   })
 
   it('el déficit arrastrado se descuenta del estimado del mes nuevo', () => {
     renderDialog([row('cat_transport', 'Transporte', 50, 80)])
+    editar('Transporte')
 
     expect(screen.getByText('Disponible').nextElementSibling).toHaveTextContent('Bs. 20,00')
-    expect(screen.getByText('Arranca con Bs. 30,00 ya utilizado por el déficit.')).toBeInTheDocument()
+    expect(screen.getByText('Faltante propio').nextElementSibling).toHaveTextContent('Bs. -30,00')
   })
 
   it('sin tocar nada arrastra todo el sobrante a la misma categoría', () => {
@@ -97,7 +123,7 @@ describe('ConcludeMonthDialog — reparto del cierre', () => {
     fireEvent.change(tramo('Comida', 1), { target: { value: '60' } })
 
     expect(screen.getByText(/Falta asignar 40%/)).toBeInTheDocument()
-    expect(concluir()).toBeDisabled()
+    noDejaConcluir()
   })
 
   it('un tramo nuevo arranca con lo que falta asignar y se reparte por porcentaje', () => {
@@ -161,14 +187,15 @@ describe('ConcludeMonthDialog — reparto del cierre', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agregar destino a Comida' }))
 
     expect(tramo('Comida', 2)).toHaveValue('')
-    expect(screen.getByText('Cada destino necesita una cantidad')).toBeInTheDocument()
-    expect(concluir()).toBeDisabled()
+    expect(screen.getByText('Escribe una cantidad en cada destino.')).toBeInTheDocument()
+    noDejaConcluir()
   })
 
   it('lo editado no se pierde si las filas se recalculan con el diálogo abierto', () => {
     const rows = [row('cat_food', 'Comida', 100, 10)]
     const wallet = {
-      state: { categories: DEFAULT_CATEGORIES, goals: [], budgets: [], activeBudgetTemplateId: 'tpl_default' },
+      state: { categories: DEFAULT_CATEGORIES, goals: [], accounts: [], budgets: [], activeBudgetTemplateId: 'tpl_default' },
+      accountFunds: [],
       budgetStatusForMonth: () => rows.map((r) => ({ ...r })),
       concludeBudgetMonth: vi.fn(),
     } as unknown as WalletApi
@@ -192,14 +219,14 @@ describe('ConcludeMonthDialog — reparto del cierre', () => {
 
     await elegirDestino(1, /Transporte/)
 
-    expect(screen.getByText('→').parentElement).toHaveTextContent('+Bs. 20,00→+Bs. 40,00')
-    expect(screen.getByText('Arranca con Bs. 10,00 ya utilizado por el déficit.')).toBeInTheDocument()
-    expect(screen.getByText('De Comida')).toBeInTheDocument()
+    expect(screen.getByText(/Transporte pasa de/)).toHaveTextContent('de Bs. 20,00 a Bs. 40,00 disponibles')
 
-    fireEvent.change(tramo('Comida', 1), { target: { value: '50' } })
-    fireEvent.change(tramo('Comida', 2), { target: { value: '40' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }))
+    editar('Transporte')
 
-    expect(screen.getByText('Va al extra: +Bs. 10,00.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Destino 1 de Comida')).not.toBeInTheDocument()
+    expect(screen.getByText('De Comida').nextElementSibling).toHaveTextContent('+Bs. 20,00')
+    expect(screen.getByText('Disponible').nextElementSibling).toHaveTextContent('Bs. 40,00')
   })
 
   it('concluye con lo editado aunque no se haya pulsado «Listo»', async () => {
@@ -229,6 +256,63 @@ describe('ConcludeMonthDialog — reparto del cierre', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agregar destino a Comida' }))
     fireEvent.click(screen.getByRole('button', { name: 'Quitar destino 2 de Comida' }))
 
-    expect(concluir()).toBeDisabled()
+    noDejaConcluir()
+  })
+
+  const viaje = { id: 'g1', name: 'Viaje', currency: 'VES', createdAt: '' } as Goal
+
+  it('hacia un plan, una única cuenta se elige sola y el pie dice cuánto le queda', async () => {
+    const conclude = renderDialog([row('cat_food', 'Comida', 100, 10)], { goals: [viaje], available: { Banco: 200 } })
+    editar('Comida')
+    await elegirDestino(0, /Viaje/)
+
+    expect(screen.getByTestId('close-debits')).toHaveTextContent('Banco aparta Bs. 90,00 y le quedan Bs. 110,00')
+    fireEvent.click(concluir())
+    expect(conclude).toHaveBeenCalledWith('2026-09', '2026-10', [
+      { fromCategoryId: 'cat_food', destination: { kind: 'goal', goalId: 'g1', accountId: 'Banco' }, amount: 90 },
+    ])
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('con varias cuentas pide elegir una', async () => {
+    renderDialog([row('cat_food', 'Comida', 100, 10)], { goals: [viaje], available: { Banco: 200, Efectivo: 5 } })
+    editar('Comida')
+    await elegirDestino(0, /Viaje/)
+    expect(screen.getByText('Elige de qué cuenta sale el dinero del plan.')).toBeInTheDocument()
+    noDejaConcluir()
+
+    await elegirDestino(1, /Banco/)
+    expect(concluir()).toBeEnabled()
+  })
+
+  it('no deja apartar más de lo Disponible y «Revisar» abre la fila', async () => {
+    renderDialog([row('cat_food', 'Comida', 100, 10)], { goals: [viaje], available: { Banco: 40 } })
+    editar('Comida')
+    await elegirDestino(0, /Viaje/)
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }))
+
+    expect(screen.getByText(/tiene Bs. 40,00 disponibles y este cierre le saca Bs. 90,00/)).toBeInTheDocument()
+    noDejaConcluir()
+    fireEvent.click(screen.getByRole('button', { name: 'Revisar 1 categoría' }))
+    expect(tramo('Comida', 1)).toBeInTheDocument()
+  })
+
+  it('sin cuentas en la moneda no ofrece planes', async () => {
+    renderDialog([row('cat_food', 'Comida', 100, 10)], { goals: [viaje] })
+    editar('Comida')
+    fireEvent.click(screen.getAllByRole('combobox')[0])
+    expect(await screen.findByRole('option', { name: 'Descartar' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Viaje/ })).not.toBeInTheDocument()
+  })
+
+  it('cancelar con cambios pide confirmación; sin cambios cierra directo', async () => {
+    renderDialog([row('cat_food', 'Comida', 100, 10)])
+    editar('Comida')
+    fireEvent.change(tramo('Comida', 1), { target: { value: '60' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    expect(onOpenChange).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByRole('button', { name: 'Salir sin concluir' }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 })

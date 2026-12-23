@@ -26,7 +26,7 @@ export interface AccountGoalMovement {
   direction: 'in' | 'out'
   /** Total movido, positivo: lo de la cuenta más lo que llegó sin cuenta (en un retiro). */
   amount: number
-  /** Parte de un retiro que llegó al plan sin cuenta: entró a la cuenta como ingreso. */
+  /** Parte sin cuenta de un retiro viejo: entró a la cuenta como ingreso. */
   unattributed: number
   note?: string
   date: string

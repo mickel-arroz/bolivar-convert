@@ -11,16 +11,6 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ResumenSkeleton } from './skeletons'
 import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogCancel,
-  AlertDialogAction,
-} from '@/components/ui/alert-dialog'
-import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
@@ -29,9 +19,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { PlusIcon, WalletIcon, DotsIcon, TargetIcon, InfoIcon } from '@/components/icons'
-import { notify } from '@/lib/notify'
 import { WalletDialogs } from './dialogs'
 import { AccountCard } from './AccountCard'
+import { AccountDeleteDialog } from './AccountDeleteDialog'
 import { MovementsSection } from './MovementsSection'
 import { ResetWallet } from './ResetWallet'
 import { formatMoney } from './format'
@@ -46,29 +36,8 @@ interface ResumenTabProps {
 }
 
 export function ResumenTab({ wallet, rates, dialogs }: ResumenTabProps) {
-  const { state, removeAccount, setNetWorthCurrency } = wallet
+  const { state, setNetWorthCurrency } = wallet
   const [pendingDelete, setPendingDelete] = useState<Account | null>(null)
-
-  const pendingDeleteHasGoalMoney = useMemo(
-    () =>
-      !!pendingDelete &&
-      state.goalContributions.some((gc) => gc.accountId === pendingDelete.id),
-    [pendingDelete, state.goalContributions]
-  )
-
-  // Lo que arrastra eliminar la cuenta, para avisarlo antes de confirmar.
-  const pendingDeleteImpact = useMemo(() => {
-    if (!pendingDelete) return { purchased: 0, transfers: 0 }
-    const id = pendingDelete.id
-    const dropped = new Set(state.transactions.filter((t) => t.accountId === id).map((t) => t.id))
-    return {
-      purchased: state.shoppingItems.filter(
-        (it) => it.purchase && (it.purchase.accountId === id || dropped.has(it.purchase.transactionId))
-      ).length,
-      // Cada traspaso tiene otra cuenta en el otro extremo, cuyo saldo también cambia.
-      transfers: state.transfers.filter((t) => t.fromAccountId === id || t.toAccountId === id).length,
-    }
-  }, [pendingDelete, state.transactions, state.shoppingItems, state.transfers])
 
   const netWorthCurrency = resolveDisplayCurrency(
     state.netWorthCurrencyOverride,
@@ -236,37 +205,11 @@ export function ResumenTab({ wallet, rates, dialogs }: ResumenTabProps) {
 
       <ResetWallet wallet={wallet} />
 
-      <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Eliminar cuenta</AlertDialogTitle>
-            <AlertDialogDescription>
-              Se eliminará «{pendingDelete?.name}» junto con todos sus movimientos y traspasos asociados.
-              {pendingDeleteImpact.transfers > 0 &&
-                ` ${pendingDeleteImpact.transfers === 1 ? 'Su traspaso afecta' : `Sus ${pendingDeleteImpact.transfers} traspasos afectan`} a otras cuentas: el dinero que enviaste o recibiste por ahí se deshace también en ellas y su saldo cambia.`}
-              {pendingDeleteImpact.purchased > 0 &&
-                ` ${pendingDeleteImpact.purchased === 1 ? 'Un producto pagado con esta cuenta volverá' : `${pendingDeleteImpact.purchased} productos pagados con esta cuenta volverán`} a pendiente, porque su gasto se elimina.`}
-              {pendingDeleteHasGoalMoney &&
-                ' Lo que apartaste en planes de ahorro se queda en sus planes y deja de contar como En planes de ninguna cuenta.'}{' '}
-              Esta acción no se puede deshacer.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (pendingDelete) {
-                  removeAccount(pendingDelete.id)
-                  notify.success('Cuenta eliminada')
-                }
-                setPendingDelete(null)
-              }}
-            >
-              Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <AccountDeleteDialog
+        account={pendingDelete}
+        onClose={() => setPendingDelete(null)}
+        wallet={wallet}
+      />
     </div>
   )
 }

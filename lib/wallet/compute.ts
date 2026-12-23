@@ -284,9 +284,8 @@ function computeAccountBalances({
  * Las tres cifras de cada cuenta: **Saldo de la cuenta**, **En planes** y **Disponible**.
  *
  * Reusa {@link computeAccountBalances} para el saldo y solo le resta lo apartado, de
- * modo que Saldo = Disponible + En planes por construcción. Los aportes sin cuenta
- * (los que vienen de mandar el sobrante de un mes a un plan) no se atribuyen a
- * ninguna: la suma de En planes puede quedar por debajo de lo ahorrado en todos los planes.
+ * modo que Saldo = Disponible + En planes por construcción. El Dinero sin cuenta que
+ * quede de datos viejos no se atribuye a ninguna.
  */
 export function computeAccountFunds({
   goalContributions,
@@ -319,64 +318,46 @@ export function computeInGoalsByCurrency(funds: AccountFunds[]): Record<Currency
   return totals
 }
 
-/** Las dos partes de un Plan de ahorro que se pueden retirar hacia una cuenta. */
-export interface PlanWithdrawable {
-  /** Lo que esa cuenta aportó al plan y sigue ahí: vuelve a su Disponible. */
-  fromAccount: number
-  /** Lo que llegó al plan sin cuenta (sobrante de un mes): entra a la cuenta como ingreso. */
-  unattributed: number
-}
-
 /**
- * Cuánto se puede retirar de un plan hacia `accountId`. Nunca lo que aportó otra
- * cuenta: eso dejaría su En planes negativo y su Disponible por encima de su Saldo.
+ * Cuánto se puede retirar de un plan hacia `accountId`: solo lo que esa cuenta aportó. Lo de
+ * otra cuenta dejaría su En planes negativo y su Disponible por encima de su Saldo.
  */
 export function computePlanWithdrawable(
   contributions: readonly GoalContribution[],
   goalId: string,
   accountId: string
-): PlanWithdrawable {
-  let fromAccount = 0
-  let unattributed = 0
-  for (const gc of contributions) {
-    if (gc.goalId !== goalId) continue
-    if (gc.accountId === accountId) fromAccount += parseSigned(gc.amount)
-    else if (!gc.accountId) unattributed += parseSigned(gc.amount)
-  }
-  return { fromAccount: Math.max(0, fromAccount), unattributed: Math.max(0, unattributed) }
+): number {
+  return contributions.reduce(
+    (sum, gc) => (gc.goalId === goalId && gc.accountId === accountId ? sum + parseSigned(gc.amount) : sum),
+    0
+  )
 }
 
-/** Reparte un retiro: primero lo que aportó la cuenta, después lo sin cuenta. `null` si no alcanza. */
-export function splitPlanWithdrawal(withdrawable: PlanWithdrawable, value: number): PlanWithdrawable | null {
-  if (value - (withdrawable.fromAccount + withdrawable.unattributed) > OVERDRAW_EPS) return null
-  const unattributed = value - withdrawable.fromAccount
-  if (unattributed <= OVERDRAW_EPS) return { fromAccount: value, unattributed: 0 }
-  return { fromAccount: withdrawable.fromAccount, unattributed }
-}
-
-/** Lo que sale de un plan hacia otro, por la cuenta que lo aportó (sin cuenta = `undefined`). */
+/** Lo que sale de un plan hacia otro, por la cuenta que lo aportó. */
 export interface PlanTransferPart {
-  accountId?: string
+  accountId: string
   amount: number
 }
 
-/**
- * Lo que un plan puede mover a otro, en el orden en que sale: primero la cuenta que más
- * aportó y al final lo que llegó sin cuenta.
- */
+/** Lo que cada cuenta tiene en un plan, de mayor a menor: el orden en que sale. */
 export function computePlanSources(
   contributions: readonly GoalContribution[],
   goalId: string
 ): PlanTransferPart[] {
-  const byAccount = new Map<string | undefined, number>()
+  const byAccount = new Map<string, number>()
   for (const gc of contributions) {
-    if (gc.goalId !== goalId) continue
+    if (gc.goalId !== goalId || !gc.accountId) continue
     byAccount.set(gc.accountId, (byAccount.get(gc.accountId) ?? 0) + parseSigned(gc.amount))
   }
   return [...byAccount]
     .map(([accountId, amount]) => ({ accountId, amount }))
-    .filter((p) => p.amount > OVERDRAW_EPS)
-    .sort((a, b) => Number(!a.accountId) - Number(!b.accountId) || b.amount - a.amount)
+    .sort((a, b) => b.amount - a.amount)
+}
+
+/** Cuánto puede mover un plan a otro: lo que tiene de sus cuentas, sin el Dinero sin cuenta. */
+export function computePlanMovable(contributions: readonly GoalContribution[], goalId: string): number {
+  const total = computePlanSources(contributions, goalId).reduce((sum, p) => sum + p.amount, 0)
+  return total > OVERDRAW_EPS ? total : 0
 }
 
 /** Reparte un movimiento entre planes según {@link computePlanSources}. `null` si no alcanza. */
@@ -385,20 +366,16 @@ export function splitPlanTransfer(
   goalId: string,
   value: number
 ): PlanTransferPart[] | null {
-  const saved = contributions.reduce(
-    (sum, gc) => (gc.goalId === goalId ? sum + parseSigned(gc.amount) : sum),
-    0
-  )
-  if (value <= 0 || value - saved > OVERDRAW_EPS) return null
+  if (value <= 0 || value - computePlanMovable(contributions, goalId) > OVERDRAW_EPS) return null
   const parts: PlanTransferPart[] = []
   let remaining = value
   for (const source of computePlanSources(contributions, goalId)) {
-    if (remaining <= OVERDRAW_EPS) break
+    if (remaining <= OVERDRAW_EPS || source.amount <= OVERDRAW_EPS) break
     const amount = Math.min(source.amount, remaining)
     parts.push({ accountId: source.accountId, amount })
     remaining -= amount
   }
-  return remaining > OVERDRAW_EPS ? null : parts
+  return parts
 }
 
 /* ─── Estadísticas ─── */

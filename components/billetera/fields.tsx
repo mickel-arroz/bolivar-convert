@@ -225,9 +225,11 @@ export function ExpenseCategorySelect({
 export function CurrencyToggle({
   value,
   onChange,
+  disabled,
 }: {
   value: CurrencyId
   onChange: (currency: CurrencyId) => void
+  disabled?: boolean
 }) {
   return (
     <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted/50 p-1">
@@ -236,8 +238,9 @@ export function CurrencyToggle({
           key={c.id}
           type="button"
           onClick={() => onChange(c.id)}
+          disabled={disabled}
           className={cn(
-            'rounded-md py-1.5 text-sm font-bold transition-all',
+            'rounded-md py-1.5 text-sm font-bold transition-all disabled:cursor-not-allowed',
             value === c.id
               ? 'bg-background text-foreground shadow-sm'
               : 'text-muted-foreground hover:text-foreground'

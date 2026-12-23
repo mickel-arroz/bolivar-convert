@@ -14,7 +14,7 @@ import {
   AlertDialogDescription,
   AlertDialogCancel,
 } from '@/components/ui/alert-dialog'
-import { parseSigned } from '@/lib/wallet/compute'
+import { computePlanSources } from '@/lib/wallet/compute'
 import { notify } from '@/lib/notify'
 import { Field } from './fields'
 import { formatMoney, todayInputValue } from './format'
@@ -33,19 +33,11 @@ export function GoalCompleteDialog({ goal, onOpenChange, wallet }: GoalCompleteD
   const { state, completeGoal } = wallet
   const [date, setDate] = useState(todayInputValue)
 
-  const { byAccount, unattributed } = useMemo(() => {
-    const sums = new Map<string, number>()
-    let orphan = 0
-    for (const gc of goal ? state.goalContributions : []) {
-      if (gc.goalId !== goal?.id) continue
-      if (gc.accountId) sums.set(gc.accountId, (sums.get(gc.accountId) ?? 0) + parseSigned(gc.amount))
-      else orphan += parseSigned(gc.amount)
-    }
-    return {
-      byAccount: [...sums].filter(([, amount]) => amount >= 0.005),
-      unattributed: orphan >= 0.005 ? orphan : 0,
-    }
-  }, [state.goalContributions, goal])
+  const byAccount = useMemo(
+    () =>
+      goal ? computePlanSources(state.goalContributions, goal.id).filter((p) => p.amount >= 0.005) : [],
+    [state.goalContributions, goal]
+  )
 
   if (!goal) return null
 
@@ -79,21 +71,15 @@ export function GoalCompleteDialog({ goal, onOpenChange, wallet }: GoalCompleteD
           {byAccount.length > 0 && (
             <div className="flex flex-col gap-1.5 rounded-lg bg-muted/40 p-3">
               <span className="text-xs font-semibold text-muted-foreground">Gasto por cuenta</span>
-              {byAccount.map(([id, amount]) => (
-                <div key={id} className="flex items-center justify-between gap-2">
-                  <span className="truncate">{accountName(id)}</span>
+              {byAccount.map(({ accountId, amount }) => (
+                <div key={accountId} className="flex items-center justify-between gap-2">
+                  <span className="truncate">{accountName(accountId)}</span>
                   <span className="shrink-0 font-semibold tabular-nums text-destructive">
                     −{formatMoney(amount, goal.currency)}
                   </span>
                 </div>
               ))}
             </div>
-          )}
-          {unattributed > 0 && (
-            <p className="text-xs text-muted-foreground">
-              {formatMoney(unattributed, goal.currency)} llegaron al plan sin cuenta: no salen de
-              ninguna cuenta y simplemente desaparecen.
-            </p>
           )}
           <Field label="Fecha del gasto">
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />

@@ -14,7 +14,7 @@ const contribution = (amount: string, accountId?: string): GoalContribution => (
   createdAt: '2026-09-01T00:00:00.000Z',
 })
 
-function renderDialog(contributions: GoalContribution[], moveOk = true) {
+function renderDialog(contributions: GoalContribution[]) {
   const wallet = {
     state: {
       goalContributions: contributions,
@@ -24,7 +24,7 @@ function renderDialog(contributions: GoalContribution[], moveOk = true) {
       ],
     },
     removeGoal: vi.fn(),
-    moveToGoal: vi.fn(() => moveOk),
+    moveToGoal: vi.fn(),
   } as unknown as WalletApi
   const onOpenChange = vi.fn()
   render(<GoalDeleteDialog goal={goal} onOpenChange={onOpenChange} wallet={wallet} />)
@@ -38,7 +38,7 @@ describe('GoalDeleteDialog', () => {
     expect(screen.getByText('Vuelve a «Disponible»')).toBeInTheDocument()
     expect(screen.getByText('Zelle').nextElementSibling).toHaveTextContent('$ 80.00')
     expect(screen.getByText('Efectivo').nextElementSibling).toHaveTextContent('$ 50.00')
-    expect(screen.queryByText(/se perderán/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/no tienen cuenta/)).not.toBeInTheDocument()
   })
 
   it('sin dinero sin cuenta, eliminar borra el plan directo', () => {
@@ -50,32 +50,13 @@ describe('GoalDeleteDialog', () => {
     expect(wallet.moveToGoal).not.toHaveBeenCalled()
   })
 
-  it('avisa del dinero sin cuenta y «Retirar todo y eliminar» lo pasa a la cuenta antes de borrar', () => {
+  it('el dinero sin cuenta solo se quita del plan', () => {
     const { wallet } = renderDialog([contribution('100', 'a1'), contribution('30')])
 
-    expect(screen.getByText(/se perderán/)).toHaveTextContent('$ 30.00')
-    fireEvent.click(screen.getByRole('button', { name: 'Retirar todo y eliminar' }))
-
-    expect(wallet.moveToGoal).toHaveBeenCalledWith(
-      expect.objectContaining({ goalId: 'g1', accountId: 'a1', amount: '130', direction: 'out' })
-    )
-    expect(wallet.removeGoal).toHaveBeenCalledWith('g1')
-  })
-
-  it('«Eliminar y perder» borra sin retirar', () => {
-    const { wallet } = renderDialog([contribution('30')])
-
-    fireEvent.click(screen.getByRole('button', { name: /Eliminar y perder/ }))
+    expect(screen.getByText(/no tienen cuenta/)).toHaveTextContent('$ 30.00')
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
 
     expect(wallet.moveToGoal).not.toHaveBeenCalled()
     expect(wallet.removeGoal).toHaveBeenCalledWith('g1')
-  })
-
-  it('si el retiro falla no borra el plan', () => {
-    const { wallet } = renderDialog([contribution('30')], false)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Retirar todo y eliminar' }))
-
-    expect(wallet.removeGoal).not.toHaveBeenCalled()
   })
 })

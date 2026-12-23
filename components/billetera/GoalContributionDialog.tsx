@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Goal, GoalMoveParams, WalletApi } from '@/hooks/useWallet'
 import { getCurrency } from '@/constants/currencies'
-import { ACCOUNT_ICON_MAP, getAccountIcon } from '@/constants/walletCategories'
-import { CheckIcon, TemplateIcon, TransferIcon, WalletIcon } from '@/components/icons'
+import { getAccountIcon } from '@/constants/walletCategories'
+import { CheckIcon, TransferIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -20,14 +20,18 @@ import { cn } from '@/lib/utils'
 import { notify } from '@/lib/notify'
 import {
   computeAccountFunds,
+  computePlanMovable,
   computePlanWithdrawable,
+  OVERDRAW_EPS,
   parseAmount,
   parseSigned,
   splitPlanTransfer,
-  splitPlanWithdrawal,
 } from '@/lib/wallet/compute'
-import { BUDGET_SURPLUS_NOTE, buildGoalMovements, movementIdOf } from '@/lib/wallet/goalMovements'
+import { buildGoalMovements, movementIdOf } from '@/lib/wallet/goalMovements'
 import { isGoalReached } from '@/lib/wallet/goalOrder'
+import { round2 } from '@/lib/wallet/monthClose'
+import { computeLooseMoney } from '@/lib/wallet/planMoney'
+import { AccountSelect } from './AccountSelect'
 import { Field, AmountField } from './fields'
 import { formatMoney, todayInputValue } from './format'
 import { mutationError } from './mutationMessages'
@@ -49,41 +53,45 @@ const SUBMIT_LABEL: Record<Direction, string> = { in: 'Aportar', out: 'Retirar',
 function PlanSelect({
   label,
   goals,
+  savedIn,
   value,
   onChange,
 }: {
   label: string
   goals: Goal[]
+  /** Lo ahorrado en un plan, entre paréntesis junto a su nombre. */
+  savedIn: (goalId: string) => number
   value: string
   onChange: (id: string) => void
 }) {
+  const option = (g: Goal) => {
+    const Icon = getAccountIcon(g.icon)
+    return (
+      <span className="flex min-w-0 items-center gap-2">
+        <Icon className="size-4 shrink-0" style={g.color ? { color: g.color } : undefined} />
+        <span className="truncate">{g.name}</span>
+        <span className="shrink-0 tabular-nums text-muted-foreground">
+          ({formatMoney(savedIn(g.id), g.currency)})
+        </span>
+      </span>
+    )
+  }
   return (
     <Select value={value} onValueChange={(v) => onChange(v as string)}>
       <SelectTrigger aria-label={label}>
         <SelectValue>
           {(val) => {
             const g = goals.find((x) => x.id === val)
-            if (!g) return <span className="text-muted-foreground">Selecciona un plan</span>
-            const Icon = getAccountIcon(g.icon)
-            return (
-              <span className="flex min-w-0 items-center gap-2">
-                <Icon className="size-4 shrink-0" style={g.color ? { color: g.color } : undefined} />
-                <span className="truncate">{g.name}</span>
-              </span>
-            )
+            return g ? option(g) : <span className="text-muted-foreground">Selecciona un plan</span>
           }}
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
-        {goals.map((g) => {
-          const Icon = getAccountIcon(g.icon)
-          return (
-            <SelectItem key={g.id} value={g.id}>
-              <Icon className="size-4" style={g.color ? { color: g.color } : undefined} />
-              {g.name}
-            </SelectItem>
-          )
-        })}
+        {goals.map((g) => (
+          <SelectItem key={g.id} value={g.id}>
+            {option(g)}
+          </SelectItem>
+        ))}
       </SelectContent>
     </Select>
   )
@@ -102,6 +110,8 @@ export function GoalContributionDialog({
   const [toGoalId, setToGoalId] = useState('')
   const [accountId, setAccountId] = useState('')
   const [amount, setAmount] = useState('')
+  // «Mover todo» sigue al plan de origen: el monto sale de lo que ese plan puede mover.
+  const [moveAll, setMoveAll] = useState(false)
   const [date, setDate] = useState(todayInputValue())
   const [note, setNote] = useState('')
 
@@ -130,6 +140,7 @@ export function GoalContributionDialog({
     /* eslint-disable react-hooks/set-state-in-effect */
     if (editing) {
       setDirection(editing.direction)
+      setMoveAll(false)
       setGoalId(editing.goalId)
       setToGoalId(editing.direction === 'transfer' ? editing.toGoalId : '')
       setAccountId(editing.direction === 'transfer' ? '' : editing.accountId)
@@ -142,6 +153,7 @@ export function GoalContributionDialog({
       setToGoalId('')
       setAccountId(state.accounts.find((a) => a.currency === goalProp?.currency)?.id ?? '')
       setAmount('')
+      setMoveAll(false)
       setDate(todayInputValue())
       setNote('')
     }
@@ -185,19 +197,19 @@ export function GoalContributionDialog({
       .reduce((sum, c) => sum + parseSigned(c.amount), 0)
   const goalBalance = savedIn(goal.id)
   const target = parseAmount(goal.target)
-  const amountNum = parseAmount(amount)
+  const movable = computePlanMovable(base.contributions, goal.id)
+  const movingAll = direction === 'transfer' && moveAll
+  const amountNum = movingAll ? movable : parseAmount(amount)
+  const shownAmount = movingAll ? (movable > 0 ? String(round2(movable)) : '') : amount
+  const loose = computeLooseMoney(base.contributions, goal.id)
   const accountAvailable = availableByAccount.get(accountId) ?? 0
   const overAccount = direction === 'in' && amountNum > accountAvailable
-  const withdrawable = computePlanWithdrawable(base.contributions, goal.id, accountId)
-  const split = direction === 'out' && amountNum > 0 ? splitPlanWithdrawal(withdrawable, amountNum) : null
-  const overGoal = direction === 'out' && amountNum > 0 && !split
+  const withdrawable = Math.max(0, computePlanWithdrawable(base.contributions, goal.id, accountId))
+  const overGoal = direction === 'out' && amountNum - withdrawable > OVERDRAW_EPS
   const accountOk = eligibleAccounts.some((a) => a.id === accountId)
   const toGoal = eligibleGoals.find((g) => g.id === toGoalId && g.id !== goal.id)
   const transferParts =
     direction === 'transfer' ? splitPlanTransfer(base.contributions, goal.id, amountNum) : null
-  const onlySurplus = base.contributions
-    .filter((c) => c.goalId === goal.id && !c.accountId && parseSigned(c.amount) > 0)
-    .every((c) => c.note === BUDGET_SURPLUS_NOTE)
   const overPlan = direction === 'transfer' && amountNum > 0 && !transferParts
   const canSubmit =
     amountNum > 0 &&
@@ -213,6 +225,13 @@ export function GoalContributionDialog({
     setToGoalId(next === 'transfer' ? (eligibleGoals.find((g) => g.id !== originId)?.id ?? '') : '')
   }
 
+  // Al salir del campo se reescribe el monto redondeado: eso no cuenta como un monto propio.
+  const changeAmount = (value: string) => {
+    if (movingAll && value === shownAmount) return
+    setMoveAll(false)
+    setAmount(value)
+  }
+
   const swapPlans = () => {
     if (!toGoalId) return
     setGoalId(toGoalId)
@@ -223,7 +242,7 @@ export function GoalContributionDialog({
     if (!canSubmit) return
     const params: GoalMoveParams =
       direction === 'transfer'
-        ? { goalId: goal.id, toGoalId, amount, direction, note, date }
+        ? { goalId: goal.id, toGoalId, amount: String(amountNum), direction, note, date }
         : { goalId: goal.id, accountId, amount, direction, note, date }
     if (editing) {
       const res = updateGoalMovement(editing.id, params)
@@ -306,6 +325,7 @@ export function GoalContributionDialog({
                   <PlanSelect
                     label="Desde el plan"
                     goals={eligibleGoals}
+                    savedIn={savedIn}
                     value={goalId}
                     onChange={(id) => (id === toGoalId ? swapPlans() : setGoalId(id))}
                   />
@@ -323,6 +343,7 @@ export function GoalContributionDialog({
                   <PlanSelect
                     label="Hacia el plan"
                     goals={eligibleGoals}
+                    savedIn={savedIn}
                     value={toGoalId}
                     onChange={(id) => (id === goalId ? swapPlans() : setToGoalId(id))}
                   />
@@ -338,40 +359,20 @@ export function GoalContributionDialog({
                     <PlanSelect
                       label="Plan de ahorro"
                       goals={eligibleGoals}
+                      savedIn={savedIn}
                       value={goalId}
                       onChange={setGoalId}
                     />
                   </Field>
                 )}
                 <Field label={direction === 'in' ? 'Desde la cuenta' : 'Hacia la cuenta'}>
-                  <Select value={accountId} onValueChange={(v) => setAccountId(v as string)}>
-                    <SelectTrigger>
-                      <SelectValue>
-                        {(val) => {
-                          const a = eligibleAccounts.find((x) => x.id === val)
-                          if (!a) return <span className="text-muted-foreground">Selecciona una cuenta</span>
-                          const Icon = ACCOUNT_ICON_MAP[a.icon] ?? WalletIcon
-                          return (
-                            <span className="flex items-center gap-2">
-                              <Icon className="size-4" />
-                              {a.name} · {formatMoney(availableByAccount.get(a.id) ?? 0, a.currency)}
-                            </span>
-                          )
-                        }}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {eligibleAccounts.map((a) => {
-                        const Icon = ACCOUNT_ICON_MAP[a.icon] ?? WalletIcon
-                        return (
-                          <SelectItem key={a.id} value={a.id}>
-                            <Icon className="size-4" />
-                            {a.name} · {formatMoney(availableByAccount.get(a.id) ?? 0, a.currency)}
-                          </SelectItem>
-                        )
-                      })}
-                    </SelectContent>
-                  </Select>
+                  <AccountSelect
+                    label={direction === 'in' ? 'Desde la cuenta' : 'Hacia la cuenta'}
+                    accounts={eligibleAccounts}
+                    availableByAccount={availableByAccount}
+                    value={accountId}
+                    onChange={setAccountId}
+                  />
                 </Field>
               </>
             )}
@@ -380,14 +381,34 @@ export function GoalContributionDialog({
               <AmountField
                 label="Monto"
                 hint={getCurrency(goal.currency).symbol}
-                value={amount}
-                onValueChange={setAmount}
+                value={shownAmount}
+                onValueChange={changeAmount}
                 autoFocus
               />
               <Field label="Fecha">
                 <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
               </Field>
             </div>
+
+            {direction === 'transfer' && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="-mt-1 self-start"
+                onClick={() => setMoveAll(true)}
+                disabled={movable <= 0}
+                aria-pressed={movingAll}
+              >
+                Mover todo ({formatMoney(movable, goal.currency)})
+              </Button>
+            )}
+
+            {direction !== 'in' && loose > 0 && (
+              <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                {formatMoney(loose, goal.currency)} de «{goal.name}» no tienen cuenta. Asígnales una
+                desde la tarjeta del plan para poder {direction === 'out' ? 'retirarlos' : 'moverlos'}.
+              </p>
+            )}
 
             {editing && (
               <Field label="Nota">
@@ -404,25 +425,13 @@ export function GoalContributionDialog({
                     </p>
                     {transferParts.map((part) => {
                       const account = state.accounts.find((a) => a.id === part.accountId)
-                      const Icon = account ? (ACCOUNT_ICON_MAP[account.icon] ?? WalletIcon) : TemplateIcon
+                      const Icon = getAccountIcon(account?.icon)
                       return (
-                        <div key={part.accountId ?? 'none'} className="flex items-start justify-between gap-3">
-                          <div className="flex min-w-0 items-start gap-2">
-                            <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                            <div className="min-w-0">
-                              <p className="truncate">
-                                {account?.name ??
-                                  (onlySurplus ? 'Sobrante de presupuesto' : 'Sin cuenta asignada')}
-                              </p>
-                              {!account && (
-                                <p className="text-xs text-muted-foreground">
-                                  {onlySurplus
-                                    ? 'Llegó al concluir un mes, sin salir de una cuenta.'
-                                    : 'Sobrante de un presupuesto o aporte de una cuenta eliminada.'}
-                                </p>
-                              )}
-                            </div>
-                          </div>
+                        <div key={part.accountId} className="flex items-center justify-between gap-3">
+                          <span className="flex min-w-0 items-center gap-2">
+                            <Icon className="size-4 shrink-0 text-muted-foreground" />
+                            <span className="truncate">{account?.name ?? 'Cuenta'}</span>
+                          </span>
                           <span className="shrink-0 tabular-nums">
                             {formatMoney(part.amount, goal.currency)}
                           </span>
@@ -495,15 +504,9 @@ export function GoalContributionDialog({
                   <div className="mt-1 flex items-center justify-between">
                     <span className="text-muted-foreground">Puedes retirar hacia esta cuenta</span>
                     <span data-testid="plan-withdrawable" className="font-black tabular-nums">
-                      {formatMoney(withdrawable.fromAccount + withdrawable.unattributed, goal.currency)}
+                      {formatMoney(withdrawable, goal.currency)}
                     </span>
                   </div>
-                )}
-                {split && split.unattributed > 0 && (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {formatMoney(split.unattributed, goal.currency)} entra a la cuenta como ingreso en
-                    «Otros»: llegó al plan sin salir de ninguna cuenta.
-                  </p>
                 )}
                 {overAccount && (
                   <p className="mt-1 text-xs text-destructive">

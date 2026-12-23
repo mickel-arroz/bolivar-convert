@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import { GoalContributionDialog } from '@/components/billetera/GoalContributionDialog'
-import { BUDGET_SURPLUS_NOTE } from '@/lib/wallet/goalMovements'
 import { formatMoney as rawFormatMoney } from '@/components/billetera/format'
 import type { Account, Goal, GoalContribution, WalletApi } from '@/hooks/useWallet'
 
@@ -54,10 +53,12 @@ const typeAmount = (value: string) => {
 const submit = () => screen.getAllByRole('button', { name: 'Retirar' }).at(-1)!
 
 describe('GoalContributionDialog — retirar', () => {
-  it('muestra el tope de la cuenta elegida: lo que aportó más lo que llegó sin cuenta', () => {
-    renderDialog([account('A', 'Banco')], [gc(100, 'A'), gc(40, 'B'), gc(25)])
+  it('muestra el tope de la cuenta elegida: solo lo que aportó', () => {
+    renderDialog([account('A', 'Banco')], [gc(100, 'A'), gc(40, 'B')])
 
-    expect(screen.getByTestId('plan-withdrawable')).toHaveTextContent(formatMoney(125, 'USD'))
+    expect(screen.getByTestId('plan-withdrawable')).toHaveTextContent(formatMoney(100, 'USD'))
+    typeAmount('100')
+    expect(submit()).toBeEnabled()
   })
 
   it('no deja retirar hacia una cuenta lo que aportó otra', () => {
@@ -70,21 +71,13 @@ describe('GoalContributionDialog — retirar', () => {
     expect(submit()).toBeDisabled()
   })
 
-  it('avisa qué parte del retiro entra a la cuenta como ingreso', () => {
+  it('el dinero sin cuenta no se retira: pide asignarle una', () => {
     renderDialog([account('A', 'Banco')], [gc(100, 'A'), gc(25)])
 
     typeAmount('110')
 
-    expect(screen.getByText(/entra a la cuenta como ingreso/)).toHaveTextContent(formatMoney(10, 'USD'))
-    expect(submit()).toBeEnabled()
-  })
-
-  it('un retiro dentro de lo aportado no menciona ningún ingreso', () => {
-    renderDialog([account('A', 'Banco')], [gc(100, 'A'), gc(25)])
-
-    typeAmount('80')
-
-    expect(screen.queryByText(/entra a la cuenta como ingreso/)).not.toBeInTheDocument()
+    expect(screen.getByText(/no tienen cuenta/)).toHaveTextContent(formatMoney(25, 'USD'))
+    expect(submit()).toBeDisabled()
   })
 })
 
@@ -115,11 +108,11 @@ describe('GoalContributionDialog — mover', () => {
 
   const escape = (n: number) => formatMoney(n, 'USD').replace(/[.$]/g, '\\$&')
 
-  function renderMove(goals: Goal[], contributions = [gc(100, 'A'), gc(25)]) {
+  function renderMove(goals: Goal[], contributions = [gc(100, 'A'), gc(25, 'B')]) {
     const moveToGoal = vi.fn(() => true)
     const wallet = {
       state: {
-        accounts: [account('A', 'Banco')],
+        accounts: [account('A', 'Banco'), account('B', 'Efectivo')],
         goalContributions: contributions,
         goals,
         transactions: [],
@@ -132,6 +125,11 @@ describe('GoalContributionDialog — mover', () => {
     return moveToGoal
   }
   const submitMove = () => screen.getAllByRole('button', { name: 'Mover' }).at(-1)!
+  // Como en el navegador: pulsar un botón le quita el foco al campo.
+  const moveAll = () => {
+    ;(document.activeElement as HTMLElement).blur()
+    fireEvent.click(screen.getByRole('button', { name: /Mover todo/ }))
+  }
 
   it('mueve al otro plan, muestra el desglose y avisa de la moneda', () => {
     const moveToGoal = renderMove([plan, euros, other])
@@ -140,7 +138,7 @@ describe('GoalContributionDialog — mover', () => {
     expect(screen.getByText(/entre planes de la misma moneda/)).toBeInTheDocument()
     expect(screen.getByTestId('plan-transfer-parts')).toHaveTextContent(
       new RegExp(
-        `Banco.*${escape(100)}.*Sin cuenta asignada.*${escape(10)}.*Total a mover.*${escape(110)}`
+        `Banco.*${escape(100)}.*Efectivo.*${escape(10)}.*Total a mover.*${escape(110)}`
       )
     )
     fireEvent.click(submitMove())
@@ -149,11 +147,34 @@ describe('GoalContributionDialog — mover', () => {
     )
   })
 
-  it('dice que es sobrante de presupuesto cuando todo lo sin cuenta lo es', () => {
-    renderMove([plan, other], [gc(100, 'A'), { ...gc(25), note: BUDGET_SURPLUS_NOTE }])
-    typeAmount('110')
+  it('«Mover todo» llena el monto y sigue al plan de origen al invertir', () => {
+    const moveToGoal = renderMove([plan, other], [gc(100, 'A'), { ...gc(7, 'A'), goalId: 'q' }])
+    moveAll()
+    expect(screen.getByDisplayValue('100')).toBeInTheDocument()
 
-    expect(screen.getByText('Sobrante de presupuesto')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Invertir los planes' }))
+    expect(screen.getByDisplayValue('7')).toBeInTheDocument()
+
+    fireEvent.click(submitMove())
+    expect(moveToGoal).toHaveBeenCalledWith(expect.objectContaining({ goalId: 'q', toGoalId: 'p', amount: '7' }))
+  })
+
+  it('un monto escrito a mano no cambia al invertir', () => {
+    renderMove([plan, other], [gc(100, 'A'), { ...gc(70, 'A'), goalId: 'q' }])
+    moveAll()
+    typeAmount('5')
+    fireEvent.click(screen.getByRole('button', { name: 'Invertir los planes' }))
+    expect(screen.getByDisplayValue('5')).toBeInTheDocument()
+  })
+
+  it('cada plan muestra lo ahorrado entre paréntesis', () => {
+    renderMove([plan, other], [gc(100, 'A')])
+    expect(screen.getByRole('combobox', { name: 'Desde el plan' })).toHaveTextContent(
+      `Viaje(${formatMoney(100, 'USD')})`
+    )
+    expect(screen.getByRole('combobox', { name: 'Hacia el plan' })).toHaveTextContent(
+      `Moto(${formatMoney(0, 'USD')})`
+    )
   })
 
   it('invertir los planes cambia el origen y su tope', () => {

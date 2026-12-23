@@ -9,7 +9,7 @@ export type CloseMode = 'percent' | 'amount'
 
 export type CloseDestination =
   | { kind: 'category'; categoryId: string }
-  | { kind: 'goal'; goalId: string }
+  | { kind: 'goal'; goalId: string; accountId: string }
   | { kind: 'discard' }
 
 /** Un Tramo ya resuelto a monto, con el signo del sobrante (+) o déficit (−). */

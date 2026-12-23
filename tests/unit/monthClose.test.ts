@@ -104,7 +104,7 @@ describe('projectCarryovers — arrastre con que arranca cada categoría', () =>
 
   it('planes de ahorro y descartes no tocan ninguna categoría', () => {
     const p = projectCarryovers(new Map(), [
-      { fromCategoryId: 'food', destination: { kind: 'goal', goalId: 'g1' }, amount: 10 },
+      { fromCategoryId: 'food', destination: { kind: 'goal', goalId: 'g1', accountId: 'a1' }, amount: 10 },
       { fromCategoryId: 'food', destination: { kind: 'discard' }, amount: 5 },
     ])
 

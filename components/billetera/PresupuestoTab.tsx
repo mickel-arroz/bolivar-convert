@@ -47,6 +47,8 @@ import { BudgetsSummaryCard } from './BudgetsSummaryCard'
 import { AdviceCard } from './AdviceCard'
 import { formatMoney, formatPercent } from './format'
 import { ConcludeMonthDialog } from './ConcludeMonthDialog'
+import { LooseMoneyDialog } from './LooseMoneyDialog'
+import { computeLooseMoney } from '@/lib/wallet/planMoney'
 import { BudgetTemplatesDialog } from './BudgetTemplatesDialog'
 import { GoalFormDialog } from './GoalFormDialog'
 import { GoalDeleteDialog } from './GoalDeleteDialog'
@@ -79,6 +81,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
   const [contributionGoal, setContributionGoal] = useState<Goal | null>(null)
   const [pendingDeleteGoal, setPendingDeleteGoal] = useState<Goal | null>(null)
   const [completingGoal, setCompletingGoal] = useState<Goal | null>(null)
+  const [looseGoal, setLooseGoal] = useState<Goal | null>(null)
 
   // Listas de compras
   const [listForm, setListForm] = useState<{ open: boolean; editing: ShoppingList | null }>({
@@ -424,6 +427,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
               const target = parseAmount(goal.target)
               const pct = target > 0 ? Math.min(100, (saved / target) * 100) : 0
               const reached = isGoalReached(saved, target)
+              const loose = computeLooseMoney(state.goalContributions, goal.id)
               const accent = goal.color ?? DEFAULT_ACCOUNT_COLOR
               const GoalIcon = getAccountIcon(goal.icon)
               return (
@@ -508,6 +512,17 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
                       </p>
                     )}
 
+                    {loose > 0 && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">
+                        <span className="font-semibold">
+                          {formatMoney(loose, goal.currency)} no tienen cuenta
+                        </span>
+                        <Button variant="outline" size="sm" onClick={() => setLooseGoal(goal)}>
+                          Asignar cuenta
+                        </Button>
+                      </div>
+                    )}
+
                     <div className="mt-1 flex items-center justify-between gap-2">
                       <Button variant="outline" size="sm" onClick={() => setContributionGoal(goal)}>
                         <TransferIcon className="size-4" /> Mover dinero
@@ -517,7 +532,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
                           variant="outline"
                           size="sm"
                           className="border-green-600/60 text-green-600 hover:bg-green-500/10 hover:text-green-600 dark:border-green-400/60 dark:text-green-400 dark:hover:text-green-400"
-                          onClick={() => setCompletingGoal(goal)}
+                          onClick={() => (loose > 0 ? setLooseGoal(goal) : setCompletingGoal(goal))}
                         >
                           <CheckIcon className="size-4" /> Completar
                         </Button>
@@ -683,6 +698,8 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
         wallet={wallet}
         goal={contributionGoal}
       />
+
+      <LooseMoneyDialog goal={looseGoal} onClose={() => setLooseGoal(null)} wallet={wallet} />
 
       <GoalCompleteDialog
         goal={completingGoal}

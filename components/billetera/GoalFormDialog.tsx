@@ -17,6 +17,7 @@ import {
 import { PLAN_ICON_KEYS, getAccountIcon } from '@/constants/walletCategories'
 import { cn } from '@/lib/utils'
 import { notify } from '@/lib/notify'
+import { isGoalCurrencyLocked } from '@/lib/wallet/planMoney'
 import { Field, AmountField, CurrencyToggle, ColorPicker } from './fields'
 
 const DESC_MAX = 300
@@ -29,7 +30,8 @@ interface GoalFormDialogProps {
 }
 
 export function GoalFormDialog({ open, onOpenChange, wallet, editing }: GoalFormDialogProps) {
-  const { addGoal, updateGoal } = wallet
+  const { state, addGoal, updateGoal } = wallet
+  const currencyLocked = !!editing && isGoalCurrencyLocked(state, editing.id)
   const [name, setName] = useState('')
   const [currency, setCurrency] = useState<CurrencyId>('VES')
   const [target, setTarget] = useState('')
@@ -87,8 +89,15 @@ export function GoalFormDialog({ open, onOpenChange, wallet, editing }: GoalForm
             />
           </Field>
 
-          <Field label="Moneda">
-            <CurrencyToggle value={currency} onChange={setCurrency} />
+          <Field
+            label="Moneda"
+            hint={
+              currencyLocked
+                ? 'No se puede cambiar: el plan ya tiene aportes. Para otra moneda, crea otro plan.'
+                : undefined
+            }
+          >
+            <CurrencyToggle value={currency} onChange={setCurrency} disabled={currencyLocked} />
           </Field>
 
           <AmountField

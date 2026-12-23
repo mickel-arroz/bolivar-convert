@@ -9,7 +9,7 @@ import { getAccountIcon } from '@/constants/walletCategories'
 import { DEFAULT_ACCOUNT_COLOR } from '@/constants/walletColors'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { PencilIcon, TrashIcon, TargetIcon, WalletIcon } from '@/components/icons'
+import { AlertIcon, PencilIcon, TrashIcon, TargetIcon, WalletIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { formatMoney } from './format'
 
@@ -94,6 +94,13 @@ export function AccountCard({
                 </span>
               ))}
             </div>
+          )}
+          {available < -0.005 && inGoals > 0 && (
+            <p className="flex items-start gap-1.5 text-xs font-semibold text-destructive">
+              <AlertIcon className="mt-px size-3.5 shrink-0" />
+              Tus planes apartan {formatMoney(-available, account.currency)} más de lo que hay en la
+              cuenta. Corrige su saldo o retira dinero de un plan.
+            </p>
           )}
           {inGoals !== 0 && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs font-semibold text-muted-foreground">

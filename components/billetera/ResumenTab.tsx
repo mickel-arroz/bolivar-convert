@@ -9,7 +9,7 @@ import { bsPerUnit, normalize, type AccountsSummary } from '@/lib/wallet/compute
 import type { AccountFunds } from '@/hooks/useWallet'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { ResumenSkeleton } from './skeletons'
+import { ACCOUNTS_GRID, RESUMEN_COLUMNS, ResumenSkeleton } from './skeletons'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -22,6 +22,7 @@ import { PlusIcon, WalletIcon, DotsIcon, TargetIcon, InfoIcon } from '@/componen
 import { WalletDialogs } from './dialogs'
 import { AccountCard } from './AccountCard'
 import { AccountDeleteDialog } from './AccountDeleteDialog'
+import { FittedAmount } from './FittedAmount'
 import { MovementsSection } from './MovementsSection'
 import { ResetWallet } from './ResetWallet'
 import { formatMoney } from './format'
@@ -83,125 +84,129 @@ export function ResumenTab({ wallet, rates, dialogs }: ResumenTabProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Card>
-        <CardContent className="flex flex-col gap-3">
-          <div className="flex items-start justify-between gap-2">
-            <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Patrimonio neto
-              <Popover>
-                <PopoverTrigger
-                  aria-label="Cómo se calcula el patrimonio"
-                  className="inline-flex cursor-pointer rounded-full text-muted-foreground/70 hover:text-foreground"
-                >
-                  <InfoIcon className="size-3.5" />
-                </PopoverTrigger>
-                <PopoverContent align="start" className="text-xs font-medium normal-case tracking-normal">
-                  Suma de todas tus cuentas convertida a{' '}
-                  {getCurrency(netWorthCurrency).label.toLowerCase()} con la tasa actual.
-                </PopoverContent>
-              </Popover>
-            </span>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button variant="ghost" size="icon-sm" aria-label="Cambiar moneda del patrimonio">
-                    <DotsIcon className="size-4" />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent align="end" className="min-w-40">
-                <DropdownMenuRadioGroup
-                  value={netWorthCurrency}
-                  onValueChange={(v) => handleNetWorthCurrency(v as CurrencyId)}
-                >
-                  {CURRENCIES.map((c) => (
-                    <DropdownMenuRadioItem key={c.id} value={c.id}>
-                      {c.label} ({c.symbol})
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-          {netWorthCalc.ratesAvailable ? (
-            <div className="flex flex-col gap-0.5">
-              <p className="text-3xl font-black tracking-tight tabular-nums">
-                {formatMoney(netWorthCalc.value, netWorthCurrency)}
-              </p>
-              {netWorthCalc.inGoals !== 0 && (
-                <>
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                    <TargetIcon className="size-3.5 shrink-0" />
-                    <span className="tabular-nums">
-                      De lo cual {formatMoney(netWorthCalc.inGoals, netWorthCurrency)} en planes
-                    </span>
-                  </p>
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                    <WalletIcon className="size-3.5 shrink-0" />
-                    <span className="tabular-nums">
-                      Disponible:{' '}
-                      <span className="text-foreground">
-                        {formatMoney(netWorthCalc.value - netWorthCalc.inGoals, netWorthCurrency)}
-                      </span>
-                    </span>
-                  </p>
-                </>
+      <div className={RESUMEN_COLUMNS}>
+        <section aria-label="Patrimonio y cuentas" className="flex min-w-0 flex-col gap-6">
+          <Card>
+            <CardContent className="flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-2">
+                <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Patrimonio neto
+                  <Popover>
+                    <PopoverTrigger
+                      aria-label="Cómo se calcula el patrimonio"
+                      className="inline-flex cursor-pointer rounded-full text-muted-foreground/70 hover:text-foreground"
+                    >
+                      <InfoIcon className="size-3.5" />
+                    </PopoverTrigger>
+                    <PopoverContent align="start" className="text-xs font-medium normal-case tracking-normal">
+                      Suma de todas tus cuentas convertida a{' '}
+                      {getCurrency(netWorthCurrency).label.toLowerCase()} con la tasa actual.
+                    </PopoverContent>
+                  </Popover>
+                </span>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button variant="ghost" size="icon-sm" aria-label="Cambiar moneda del patrimonio">
+                        <DotsIcon className="size-4" />
+                      </Button>
+                    }
+                  />
+                  <DropdownMenuContent align="end" className="min-w-40">
+                    <DropdownMenuRadioGroup
+                      value={netWorthCurrency}
+                      onValueChange={(v) => handleNetWorthCurrency(v as CurrencyId)}
+                    >
+                      {CURRENCIES.map((c) => (
+                        <DropdownMenuRadioItem key={c.id} value={c.id}>
+                          {c.label} ({c.symbol})
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+              {netWorthCalc.ratesAvailable ? (
+                <div className="flex flex-col gap-0.5">
+                  <FittedAmount size={1.875} className="tracking-tight">
+                    {formatMoney(netWorthCalc.value, netWorthCurrency)}
+                  </FittedAmount>
+                  {netWorthCalc.inGoals !== 0 && (
+                    <>
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                        <TargetIcon className="size-3.5 shrink-0" />
+                        <span className="tabular-nums">
+                          De lo cual {formatMoney(netWorthCalc.inGoals, netWorthCurrency)} en planes
+                        </span>
+                      </p>
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                        <WalletIcon className="size-3.5 shrink-0" />
+                        <span className="tabular-nums">
+                          Disponible:{' '}
+                          <span className="text-foreground">
+                            {formatMoney(netWorthCalc.value - netWorthCalc.inGoals, netWorthCurrency)}
+                          </span>
+                        </span>
+                      </p>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <p className="text-2xl font-black text-muted-foreground">
+                  {getCurrency(netWorthCurrency).symbol}{' '}
+                  — <span className="text-sm font-medium">tasa no disponible</span>
+                </p>
               )}
-            </div>
+              <div className="flex flex-wrap items-end gap-2">
+                {CURRENCIES.map((c) => (
+                  <span
+                    key={c.id}
+                    className="rounded-full bg-muted/60 px-2.5 py-1 text-xs font-bold tabular-nums text-muted-foreground"
+                  >
+                    {formatMoney(totals[c.id] ?? 0, c.id)}
+                  </span>
+                ))}
+                <Button size="sm" className="ml-auto" onClick={dialogs.openNewAccount}>
+                  <PlusIcon /> Nueva cuenta
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {accounts.length === 0 ? (
+            <Card>
+              <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+                <WalletIcon className="size-10 text-muted-foreground/40" />
+                <p className="text-sm text-muted-foreground">
+                  Aún no tienes cuentas. Crea tu primera cuenta para empezar.
+                </p>
+                <Button onClick={dialogs.openNewAccount}>
+                  <PlusIcon /> Crear cuenta
+                </Button>
+              </CardContent>
+            </Card>
           ) : (
-            <p className="text-2xl font-black text-muted-foreground">
-              {getCurrency(netWorthCurrency).symbol}{' '}
-              — <span className="text-sm font-medium">tasa no disponible</span>
-            </p>
+            <div className={ACCOUNTS_GRID}>
+              {accounts.map((account) => {
+                const funds = fundsById.get(account.id)
+                return (
+                  <AccountCard
+                    key={account.id}
+                    account={account}
+                    available={funds?.available ?? 0}
+                    inGoals={funds?.inGoals ?? 0}
+                    rates={rates}
+                    onEdit={() => dialogs.openEditAccount(account)}
+                    onDelete={() => setPendingDelete(account)}
+                  />
+                )
+              })}
+            </div>
           )}
-          <div className="flex flex-wrap items-end gap-2">
-            {CURRENCIES.map((c) => (
-              <span
-                key={c.id}
-                className="rounded-full bg-muted/60 px-2.5 py-1 text-xs font-bold tabular-nums text-muted-foreground"
-              >
-                {formatMoney(totals[c.id] ?? 0, c.id)}
-              </span>
-            ))}
-            <Button size="sm" className="ml-auto" onClick={dialogs.openNewAccount}>
-              <PlusIcon /> Nueva cuenta
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        </section>
 
-      {accounts.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
-            <WalletIcon className="size-10 text-muted-foreground/40" />
-            <p className="text-sm text-muted-foreground">
-              Aún no tienes cuentas. Crea tu primera cuenta para empezar.
-            </p>
-            <Button onClick={dialogs.openNewAccount}>
-              <PlusIcon /> Crear cuenta
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {accounts.map((account) => {
-            const funds = fundsById.get(account.id)
-            return (
-              <AccountCard
-                key={account.id}
-                account={account}
-                available={funds?.available ?? 0}
-                inGoals={funds?.inGoals ?? 0}
-                rates={rates}
-                onEdit={() => dialogs.openEditAccount(account)}
-                onDelete={() => setPendingDelete(account)}
-              />
-            )
-          })}
-        </div>
-      )}
-
-      <MovementsSection wallet={wallet} dialogs={dialogs} rates={rates} />
+        <MovementsSection wallet={wallet} dialogs={dialogs} rates={rates} />
+      </div>
 
       <ResetWallet wallet={wallet} />
 

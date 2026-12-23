@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import {
+  BudgetStatusRow,
   Goal,
   ShoppingList,
   ShoppingListItem,
@@ -75,6 +76,10 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
   const month = useMemo(() => monthKey(new Date()), [])
   const [concludeOpen, setConcludeOpen] = useState(false)
   const [templatesOpen, setTemplatesOpen] = useState(false)
+  const [budgetDelete, setBudgetDelete] = useState<{ open: boolean; row: BudgetStatusRow | null }>({
+    open: false,
+    row: null,
+  })
   const [goalForm, setGoalForm] = useState<{ open: boolean; editing: Goal | null }>({
     open: false,
     editing: null,
@@ -205,13 +210,6 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={() => dialogs.openNewTransaction('expense')}
-            disabled={state.accounts.length === 0}
-          >
-            <PlusIcon /> Gasto
-          </Button>
           <Button variant="outline" onClick={() => setTemplatesOpen(true)}>
             <TemplateIcon /> Plantillas
           </Button>
@@ -297,10 +295,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        onClick={() => {
-                          removeBudget(row.budget.id)
-                          notify.success('Presupuesto eliminado')
-                        }}
+                        onClick={() => setBudgetDelete({ open: true, row })}
                         aria-label="Eliminar presupuesto"
                       >
                         <TrashIcon className="size-4" />
@@ -761,6 +756,35 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
         item={purchaseItem}
         rates={rates}
       />
+
+      <AlertDialog
+        open={budgetDelete.open}
+        onOpenChange={(open) => setBudgetDelete((s) => ({ ...s, open }))}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Eliminar presupuesto</AlertDialogTitle>
+            <AlertDialogDescription>
+              Se eliminará el presupuesto de «{budgetDelete.row?.categoryName}» de{' '}
+              {formatMonthLabel(month)}. Los movimientos ya registrados no se ven afectados. Esta
+              acción no se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (budgetDelete.row) {
+                  removeBudget(budgetDelete.row.budget.id)
+                  notify.success('Presupuesto eliminado')
+                }
+              }}
+            >
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog
         open={!!pendingDeleteList}

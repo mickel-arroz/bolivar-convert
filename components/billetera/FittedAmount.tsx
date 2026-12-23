@@ -1,0 +1,30 @@
+import { ComponentProps } from 'react'
+import { cn } from '@/lib/utils'
+
+/** Ancho medio por carácter de un monto en negrita, en `em`, con holgura. */
+const DIGIT_WIDTH = 0.6
+
+interface FittedAmountProps extends ComponentProps<'p'> {
+  children: string
+  /** Tamaño en `rem` cuando el monto cabe. */
+  size: number
+}
+
+/** Un monto en una sola línea: si no cabe en su contenedor, reduce la letra en vez de cortarse. */
+export function FittedAmount({ children, size, className, style, ...props }: FittedAmountProps) {
+  return (
+    <div className="@container">
+      <p
+        className={cn('font-black tabular-nums', className)}
+        style={{
+          fontSize: `min(${size}rem, ${(100 / (children.length * DIGIT_WIDTH)).toFixed(2)}cqi)`,
+          lineHeight: 1.3,
+          ...style,
+        }}
+        {...props}
+      >
+        {children}
+      </p>
+    </div>
+  )
+}

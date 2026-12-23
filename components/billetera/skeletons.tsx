@@ -1,5 +1,8 @@
 import { Card, CardContent } from '@/components/ui/card'
 
+export const RESUMEN_COLUMNS = 'grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start'
+export const ACCOUNTS_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3'
+
 const pulse = 'animate-pulse rounded bg-muted'
 
 function MovementRowSkeleton() {
@@ -37,34 +40,37 @@ export function MovementListSkeleton({ rows = 6 }: { rows?: number }) {
 
 export function ResumenSkeleton() {
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardContent className="flex flex-col gap-3">
-          <div className={`${pulse} h-3 w-28`} />
-          <div className={`${pulse} h-8 w-40`} />
-          <div className="flex gap-2">
-            <div className={`${pulse} h-6 w-16 rounded-full`} />
-            <div className={`${pulse} h-6 w-16 rounded-full`} />
-            <div className={`${pulse} h-6 w-16 rounded-full`} />
-          </div>
-        </CardContent>
-      </Card>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {Array.from({ length: 2 }).map((_, i) => (
-          <Card key={i}>
-            <CardContent className="flex flex-col gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="size-9 shrink-0 animate-pulse rounded-full bg-muted" />
-                <div className="flex flex-col gap-2">
-                  <div className={`${pulse} h-4 w-24`} />
-                  <div className={`${pulse} h-3 w-16`} />
+    <div className={RESUMEN_COLUMNS}>
+      <div className="flex min-w-0 flex-col gap-6">
+        <Card>
+          <CardContent className="flex flex-col gap-3">
+            <div className={`${pulse} h-3 w-28`} />
+            <div className={`${pulse} h-8 w-40`} />
+            <div className="flex gap-2">
+              <div className={`${pulse} h-6 w-16 rounded-full`} />
+              <div className={`${pulse} h-6 w-16 rounded-full`} />
+              <div className={`${pulse} h-6 w-16 rounded-full`} />
+            </div>
+          </CardContent>
+        </Card>
+        <div className={ACCOUNTS_GRID}>
+          {Array.from({ length: 2 }).map((_, i) => (
+            <Card key={i}>
+              <CardContent className="flex flex-col gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="size-9 shrink-0 animate-pulse rounded-full bg-muted" />
+                  <div className="flex flex-col gap-2">
+                    <div className={`${pulse} h-4 w-24`} />
+                    <div className={`${pulse} h-3 w-16`} />
+                  </div>
                 </div>
-              </div>
-              <div className={`${pulse} h-7 w-28`} />
-            </CardContent>
-          </Card>
-        ))}
+                <div className={`${pulse} h-7 w-28`} />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
+      <MovementListSkeleton />
     </div>
   )
 }

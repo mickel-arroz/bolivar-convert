@@ -22,6 +22,10 @@ _Avoid_: moneda local, moneda de la vista, excepción
 De dónde sale la tasa usada en una conversión: BCV, Binance o personalizada (escrita a mano por el usuario).
 _Avoid_: proveedor, origen
 
+**Última tasa conocida**:
+La tasa más reciente que recibió el dispositivo, mostrada con su fecha cuando no se puede obtener la actual. No caduca. Sirve para consultar y convertir en Tasas, Convertir y Dividir Factura; la billetera nunca la usa, para no registrar dinero con una tasa vieja.
+_Avoid_: tasa guardada, tasa en caché, tasa offline
+
 ### Cuentas y planes de ahorro
 
 **Plan de ahorro**:

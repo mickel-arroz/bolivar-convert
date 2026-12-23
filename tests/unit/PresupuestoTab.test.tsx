@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { PresupuestoTab } from '@/components/billetera/PresupuestoTab'
 import { formatMoney as rawFormatMoney } from '@/components/billetera/format'
 import type { Budget, BudgetStatusRow, Goal, GoalBalance, StatsBundle, WalletApi } from '@/hooks/useWallet'
 import type { Rates } from '@/constants/rates'
+import { notify } from '@/lib/notify'
 
 /** Como lo lee `toHaveTextContent`, que convierte el espacio de no separación en uno normal. */
 const formatMoney = (...args: Parameters<typeof rawFormatMoney>) =>
@@ -50,8 +51,7 @@ const row = (id: string, name: string, limit: number, actual: number): BudgetSta
 function renderTab(
   rows: BudgetStatusRow[],
   budgets: Partial<Budget>[] = [],
-  plans: { goals?: Goal[]; goalBalances?: GoalBalance[] } = {},
-  accounts: { id: string }[] = [{ id: 'acc' }]
+  plans: { goals?: Goal[]; goalBalances?: GoalBalance[] } = {}
 ) {
   const wallet = {
     state: {
@@ -66,7 +66,7 @@ function renderTab(
       goalContributions: [],
       concludedMonths: [],
       budgets,
-      accounts,
+      accounts: [{ id: 'acc' }],
     },
     removeBudget: vi.fn(),
     goalBalances: plans.goalBalances ?? [],
@@ -74,28 +74,18 @@ function renderTab(
     removeShoppingList: vi.fn(),
   } as unknown as WalletApi
   const stats = { budgetStatus: rows, ratesAvailable: true } as unknown as StatsBundle
-  const dialogs = { openBudget: vi.fn(), openNewTransaction: vi.fn() }
+  const dialogs = { openBudget: vi.fn() }
   render(<PresupuestoTab wallet={wallet} stats={stats} dialogs={dialogs as never} rates={RATES} />)
-  return { dialogs }
+  return { wallet }
 }
 
-describe('PresupuestoTab — botón Gasto', () => {
-  it('está junto a «Plantillas» y «Asignar presupuesto» y abre el diálogo en modo gasto', () => {
-    const { dialogs } = renderTab([])
+describe('PresupuestoTab — botones de la cabecera', () => {
+  it('son «Plantillas» y «Asignar presupuesto», sin repetir «Gasto»', () => {
+    renderTab([])
 
-    const gasto = screen.getByRole('button', { name: /^Gasto$/ })
-    const toolbar = screen.getByRole('button', { name: /Plantillas/ }).parentElement as HTMLElement
-    expect(toolbar).toContainElement(gasto)
-    expect(toolbar).toContainElement(screen.getByRole('button', { name: /Asignar presupuesto/ }))
-
-    fireEvent.click(gasto)
-    expect(dialogs.openNewTransaction).toHaveBeenCalledWith('expense')
-  })
-
-  it('sin cuentas está deshabilitado', () => {
-    renderTab([], [], {}, [])
-
-    expect(screen.getByRole('button', { name: /^Gasto$/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Plantillas' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Asignar presupuesto' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Gasto' })).not.toBeInTheDocument()
   })
 })
 
@@ -164,6 +154,49 @@ describe('PresupuestoTab — presupuesto con límite 0', () => {
     expect(ocio).not.toHaveTextContent(/Superaste/)
     expect(ocio).not.toHaveTextContent(/Cerca del límite/)
     expect(ocio.querySelector('.bg-destructive')).toBeNull()
+  })
+})
+
+describe('PresupuestoTab — eliminar un presupuesto', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const openConfirmation = async () => {
+    const success = vi.spyOn(notify, 'success').mockImplementation(() => '')
+    const { wallet } = renderTab([row('a', 'Comida', 100, 20), row('b', 'Transporte', 50, 10)])
+    const transporte = screen
+      .getByText('Transporte')
+      .closest('[data-slot="card"]') as HTMLElement
+    fireEvent.click(within(transporte).getByRole('button', { name: 'Eliminar presupuesto' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Eliminar presupuesto' })
+    return { wallet, success, dialog }
+  }
+
+  it('pide confirmación diciendo cuál y todavía no lo elimina', async () => {
+    const { wallet, success, dialog } = await openConfirmation()
+
+    expect(dialog).toHaveTextContent('«Transporte»')
+    expect(wallet.removeBudget).not.toHaveBeenCalled()
+    expect(success).not.toHaveBeenCalled()
+  })
+
+  it('al cancelar se cierra sin cambiar nada', async () => {
+    const { wallet, success, dialog } = await openConfirmation()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(wallet.removeBudget).not.toHaveBeenCalled()
+    expect(success).not.toHaveBeenCalled()
+  })
+
+  it('al confirmar elimina ese presupuesto, avisa y se cierra', async () => {
+    const { wallet, success, dialog } = await openConfirmation()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Eliminar' }))
+
+    expect(wallet.removeBudget).toHaveBeenCalledExactlyOnceWith('b')
+    expect(success).toHaveBeenCalledExactlyOnceWith('Presupuesto eliminado')
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 })
 

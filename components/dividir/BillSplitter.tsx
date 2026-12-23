@@ -72,8 +72,6 @@ export function BillSplitter() {
   const [copied, setCopied] = useState(false)
   const equalAmountInput = useMathInput(state.equalSplitAmount, setEqualSplitAmount)
 
-  if (!isMounted) return null
-
   const { splitMode, equalSplitAmount, equalSplitPeopleCount, people, currency, ivaIncluded, tipIncluded, igtfIncluded, tipMode, tipPercentage, customTipPercent, tipAmount } = state
   const { rawTotal, tipValue, ivaValue, igtfValue, grandTotal, breakdowns, perPersonTotal } = calculations
   const currencyMeta = getCurrency(currency)
@@ -252,7 +250,7 @@ export function BillSplitter() {
                 onClick={() => setCurrency(c.id)}
                 className={cn(
                   'flex-1 py-3 px-3 rounded-xl text-sm font-black transition-all flex flex-col items-center justify-center',
-                  currency === c.id
+                  isMounted && currency === c.id
                     ? 'bg-background shadow-sm border border-border/50 text-foreground'
                     : 'text-muted-foreground hover:bg-muted/50 border border-transparent'
                 )}
@@ -274,7 +272,7 @@ export function BillSplitter() {
             onClick={() => setSplitMode(mode)}
             className={cn(
               'flex-1 py-3 px-3 rounded-xl text-sm font-bold transition-all',
-              splitMode === mode
+              isMounted && splitMode === mode
                 ? 'bg-background shadow-sm border border-border/50 text-foreground'
                 : 'text-muted-foreground hover:bg-muted/50 border border-transparent'
             )}
@@ -287,7 +285,7 @@ export function BillSplitter() {
       {splitMode === 'itemized' && (
         <>
           {/* ── Add person ── */}
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className={cn('flex flex-col sm:flex-row gap-3', !isMounted && 'invisible')}>
             <Input
               id={`${uid}-new-person`}
               placeholder="Nombre de la persona…"
@@ -309,7 +307,7 @@ export function BillSplitter() {
           </div>
 
           {people.length === 0 && (
-            <p className="text-xs text-muted-foreground/50 text-center">
+            <p className={cn('text-xs text-muted-foreground/50 text-center', !isMounted && 'invisible')}>
               Comienza agregando las personas que participarán en la cuenta
             </p>
           )}

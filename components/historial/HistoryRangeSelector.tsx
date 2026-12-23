@@ -3,7 +3,8 @@ import { cn } from '@/lib/utils'
 import { TimeRange } from './types'
 
 interface HistoryRangeSelectorProps {
-  range: TimeRange
+  /** `null` mientras no se conoce el rango guardado. */
+  range: TimeRange | null
   onRangeChange: (range: TimeRange) => void
 }
 

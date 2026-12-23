@@ -29,8 +29,13 @@ interface ConvertPrefs {
 }
 
 export function ConvertForm() {
-  const { rates } = useRates()
+  const { rates: loadedRates } = useRates()
+  const rates = useMemo(
+    () => ({ bcvUsd: '---', bcvEur: '---', binanceUsdAvg: '---', ...loadedRates }),
+    [loadedRates]
+  )
   
+  const [isLoaded, setIsLoaded] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
   const [formData, setFormData] = useState<ConvertPrefs>({
     amount: '1',
@@ -50,8 +55,14 @@ export function ConvertForm() {
         console.error('Error loading prefs', e)
       }
     }
-    setIsMounted(true)
+    setIsLoaded(true)
   }, [])
+
+  // Un paso después de cargar, a la vez que los campos reciben lo guardado.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (isLoaded) setIsMounted(true)
+  }, [isLoaded])
 
   // Guardar preferencias
   useEffect(() => {
@@ -67,7 +78,7 @@ export function ConvertForm() {
 
     const getConverted = (rateStr: string | undefined, forceInverse = false) => {
       const rate = parseFloat(rateStr || '0')
-      if (rate === 0) return '0.00'
+      if (!rate) return '0.00'
       
       if (currency === 'VES' || forceInverse) {
         return (numAmount / rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -96,7 +107,8 @@ export function ConvertForm() {
     { maxDecimals: 4 }
   )
 
-  if (!isMounted) return null
+  // Lo guardado solo se conoce en el dispositivo: hasta entonces no se muestran valores que cambiarían.
+  const hiddenText = !isMounted && 'text-transparent'
 
   const handleCurrencyChange = (val: Currency) => setFormData(prev => ({ ...prev, currency: val }))
 
@@ -125,8 +137,9 @@ export function ConvertForm() {
               <div className="relative group">
                 <input
                   {...amountInput.inputProps}
+                  readOnly={!isMounted}
                   id="amount-input"
-                  className="w-full bg-background border-2 border-border/50 rounded-xl h-16 px-5 pr-24 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border"
+                  className={cn("w-full bg-background border-2 border-border/50 rounded-xl h-16 px-5 pr-24 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border", hiddenText)}
                   placeholder="0.00 (admite + - * /)"
                 />
                 <div className="absolute right-2 top-2 bottom-2 flex p-1 bg-secondary/50 rounded-lg border border-border/50">
@@ -134,7 +147,7 @@ export function ConvertForm() {
                     onClick={() => handleCurrencyChange('VES')}
                     className={cn(
                       "px-3 rounded-md text-xs font-black transition-all",
-                      formData.currency === 'VES' ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                      isMounted && formData.currency === 'VES' ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     VES
@@ -143,7 +156,7 @@ export function ConvertForm() {
                     onClick={() => handleCurrencyChange('USD')}
                     className={cn(
                       "px-3 rounded-md text-xs font-black transition-all",
-                      formData.currency === 'USD' ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                      isMounted && formData.currency === 'USD' ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     USD
@@ -168,8 +181,9 @@ export function ConvertForm() {
                 </div>
                 <input
                   {...rateInput.inputProps}
+                  readOnly={!isMounted}
                   id="custom-rate-input"
-                  className="w-full bg-background border-2 border-border/50 rounded-xl h-16 pl-12 px-5 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border"
+                  className={cn("w-full bg-background border-2 border-border/50 rounded-xl h-16 pl-12 px-5 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border", hiddenText)}
                   placeholder="0.00"
                 />
               </div>
@@ -179,7 +193,7 @@ export function ConvertForm() {
       </Card>
 
       {/* Results Grid - Max 3 per row, centered flex layout */}
-      <div className="flex flex-wrap justify-center gap-4 lg:gap-6">
+      <div className={cn("flex flex-wrap justify-center gap-4 lg:gap-6", !isMounted && "[&_[data-amount]]:invisible")}>
         {/* BCV USD */}
         <div className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] max-w-75">
           <ResultCard
@@ -279,7 +293,7 @@ function ResultCard({ label, value, currency, icon, subLabel, colorClass, textCo
             <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground/60 leading-none mb-0.5">
               {subLabelPrefix}
             </span>
-            <span className={cn(
+            <span data-amount className={cn(
               "text-[12px] font-black tracking-tight drop-shadow-xs",
               textColor
             )}>
@@ -290,7 +304,7 @@ function ResultCard({ label, value, currency, icon, subLabel, colorClass, textCo
         
         <div className="flex flex-col mt-1">
           <span className="text-[10px] font-bold text-muted-foreground/80">{label}</span>
-          <div className="flex items-baseline gap-1.5 overflow-hidden">
+          <div data-amount className="flex items-baseline gap-1.5 overflow-hidden">
             <span className={cn(
               "text-2xl font-black tracking-tighter truncate",
               highlight ? "text-primary" : "text-foreground"

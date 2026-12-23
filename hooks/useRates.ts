@@ -56,7 +56,8 @@ export function useRates() {
 
   // Cargar al montar y reintentar al recuperar la conexión.
   useEffect(() => {
-    if (!isOnline) {
+    // Al hidratar, `isOnline` aún es el del servidor: se mira también el navegador.
+    if (!isOnline || !navigator.onLine) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(false)
       return

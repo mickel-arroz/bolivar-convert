@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test'
+import { test as base, expect, type Page } from '@playwright/test'
 
 export const FAKE_RATES = {
   bcvUsd: 389.95,
@@ -13,9 +13,16 @@ const FAKE_HISTORY = [
   { date: '2026-12-23', bcvUsd: 389.95, bcvEur: 457.12, binanceUsdAvg: 512.4 }
 ]
 
+/** El HTML llega dibujado del servidor: hasta que React lo hidrata, los botones se ven pero no responden. */
+const waitForHydration = (page: Page) =>
+  page.waitForFunction(() => {
+    const button = document.querySelector('header button')
+    return !button || Object.keys(button).some((key) => key.startsWith('__reactProps'))
+  })
+
 /**
  * `test` con la API interna simulada: tasas e historial falsos, y toda petición a `/api/`
- * que no sea GET bloqueada. La base local es la de producción.
+ * que no sea GET bloqueada. La base local es la de producción. `page.goto` espera la hidratación.
  */
 export const test = base.extend<{ fakeApi: void }>({
   fakeApi: [
@@ -30,7 +37,16 @@ export const test = base.extend<{ fakeApi: void }>({
       await use()
     },
     { auto: true }
-  ]
+  ],
+  page: async ({ page }, provide) => {
+    const goto = page.goto.bind(page)
+    page.goto = async (...args) => {
+      const response = await goto(...args)
+      await waitForHydration(page)
+      return response
+    }
+    await provide(page)
+  }
 })
 
 export { expect }

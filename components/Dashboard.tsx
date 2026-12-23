@@ -55,7 +55,7 @@ export function Dashboard() {
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 w-full max-w-6xl mx-auto">
         {loading && rates.lastUpdate === '---'
-          ? Array.from({ length: 3 }).map((_, i) => <RateCardSkeleton key={i} />)
+          ? RATE_CARDS_CONFIG.map((card) => <RateCardSkeleton key={card.id} label={card.label} />)
           : RATE_CARDS_CONFIG.map((card) => (
             <RateCard
               key={card.id}

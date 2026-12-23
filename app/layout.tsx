@@ -9,10 +9,11 @@ import { SileoToaster } from '@/components/SileoToaster'
 import { MobileNav } from '@/components/navbar/MobileNav'
 import { ThemeProvider } from '@/components/theme-provider'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { RedirectGuard } from '@/components/RedirectGuard'
+import { LastSectionTracker } from '@/components/LastSectionTracker'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
+import { restoreLastSectionScript } from '@/lib/lastSection'
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -72,6 +73,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col items-center" suppressHydrationWarning>
+        <script dangerouslySetInnerHTML={{ __html: restoreLastSectionScript }} />
         {/* Guarda la zona horaria del dispositivo en la cookie `tz` antes de hidratar: el
             servidor la lee para saber cuál es el día del usuario (ADR 0005). Solo
             reescribe si cambió, por ejemplo al viajar. */}
@@ -93,17 +95,16 @@ export default function RootLayout({
         >
           <TooltipProvider>
             <SileoToaster />
-            <RedirectGuard>
-              <Header />
-              <main className="flex-1 w-full pt-[4.5rem]">
-                <OfflineBanner />
-                <div className="max-w-7xl mx-auto py-6 px-4 md:px-6 md:py-10">
-                  {children}
-                </div>
-              </main>
-              <Footer />
-              <MobileNav />
-            </RedirectGuard>
+            <LastSectionTracker />
+            <Header />
+            <main className="flex-1 w-full pt-[4.5rem]">
+              <OfflineBanner />
+              <div className="max-w-7xl mx-auto py-6 px-4 md:px-6 md:py-10">
+                {children}
+              </div>
+            </main>
+            <Footer />
+            <MobileNav />
           </TooltipProvider>
         </ThemeProvider>
       </body>

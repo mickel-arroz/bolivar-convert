@@ -19,7 +19,7 @@ import { SortableNavList } from '@/components/navbar/SortableNavList'
 export function MobileNav() {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
-  const { orderedItems, reorder, resetOrder } = useNavOrder()
+  const { orderedItems, isMounted, reorder, resetOrder } = useNavOrder()
 
   // El menú se cierra cuando la ruta ya cambió: cerrarlo en el mismo clic del enlace haría
   // que su entrada del historial (el "atrás" que lo cierra) deshiciera la navegación.
@@ -40,6 +40,8 @@ export function MobileNav() {
               href={item.href} 
               className={cn(
                 "flex flex-col items-center justify-center gap-1 transition-all active:scale-90 w-20 h-14 rounded-xl",
+                // El orden guardado solo se conoce en el dispositivo: sin esto se vería cambiar.
+                !isMounted && "invisible",
                 isActive 
                   ? "text-primary bg-primary/10 border border-primary/20 shadow-[0_2px_8px_rgba(var(--primary),0.1)]" 
                   : "text-muted-foreground/90 hover:text-foreground"

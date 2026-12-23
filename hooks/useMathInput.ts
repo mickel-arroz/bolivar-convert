@@ -7,6 +7,7 @@ import {
   sanitizeExpression,
   formatEvaluated,
 } from '@/lib/mathExpression'
+import { formatNumber } from '@/lib/formatNumber'
 
 interface UseMathInputOptions {
   /** Decimales máximos del resultado al normalizar (default 2). */
@@ -91,5 +92,5 @@ export function useMathInput(
 
 /** Formatea el resultado evaluado para la vista previa "= N". */
 export function formatPreview(value: number, maxDecimals = 2): string {
-  return value.toLocaleString('es-VE', { maximumFractionDigits: maxDecimals })
+  return formatNumber(value, { minDecimals: 0, maxDecimals })
 }

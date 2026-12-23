@@ -1,6 +1,7 @@
 import { ComponentProps, ReactNode } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { formatRate } from '@/lib/formatNumber'
 
 interface RateCardProps extends ComponentProps<typeof Card> {
   label: string
@@ -46,7 +47,7 @@ export function RateCard({
       <CardContent>
         <div className="flex items-baseline gap-3">
           <span className="text-4xl font-extrabold tracking-tighter">
-            Bs.&nbsp;{rate}
+            {formatRate(rate)}
           </span>
           {percentageBadge}
         </div>

@@ -55,8 +55,7 @@ export interface DestinationOption {
 const signedColor = (n: number) =>
   n >= 0.005 ? 'text-green-600 dark:text-green-400' : n <= -0.005 ? 'text-destructive' : 'text-foreground'
 
-const formatSigned = (n: number, currency: CurrencyId) =>
-  `${n >= 0.005 ? '+' : ''}${formatMoney(n, currency)}`
+const formatSigned = (n: number, currency: CurrencyId) => formatMoney(n, currency, { signed: true })
 
 function DestinationLabel({ info, note }: { info: DestinationInfo; note?: ReactNode }) {
   return (

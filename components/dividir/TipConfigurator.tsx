@@ -3,16 +3,10 @@
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { formatMoney } from '@/lib/formatNumber'
+import type { CurrencyId } from '@/constants/currencies'
 import { useMathInput } from '@/hooks/useMathInput'
 import { TIP_PERCENTAGES, TipPercentage } from '@/constants/config'
-
-/* ─── Formatting helpers ─── */
-function fmt(n: number, decimals = 2): string {
-  return n.toLocaleString('es-VE', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  })
-}
 
 export function TipConfigurator({
   uid,
@@ -23,7 +17,6 @@ export function TipConfigurator({
   customTipPercent,
   setCustomTipPercent,
   rawTotal,
-  symbol,
   tipAmount,
   setTipAmount,
   currency,
@@ -36,10 +29,9 @@ export function TipConfigurator({
   customTipPercent: string
   setCustomTipPercent: (p: string) => void
   rawTotal: number
-  symbol: string
   tipAmount: string
   setTipAmount: (a: string) => void
-  currency: string
+  currency: CurrencyId
 }) {
   const customTipInput = useMathInput(customTipPercent, setCustomTipPercent, { maxDecimals: 2 })
   const tipAmountInput = useMathInput(tipAmount, setTipAmount, { maxDecimals: 2 })
@@ -106,7 +98,7 @@ export function TipConfigurator({
               <p className="text-xs text-muted-foreground font-medium">
                 Equivale a{' '}
                 <span className="font-mono text-foreground font-bold">
-                  {symbol}{fmt(rawTotal * (tipPercentage / 100))}
+                  {formatMoney(rawTotal * (tipPercentage / 100), currency)}
                 </span>
               </p>
             )}

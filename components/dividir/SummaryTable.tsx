@@ -16,18 +16,10 @@ import { CheckIcon, CopyIcon } from '@/components/icons'
 import { RateConversion } from '@/hooks/useBillSplitter'
 import { Rates } from '@/constants/rates'
 import { CurrencyId } from '@/constants/currencies'
-
-/* ─── Formatting helpers ─── */
-function fmt(n: number, decimals = 2): string {
-  return n.toLocaleString('es-VE', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  })
-}
+import { formatMoney } from '@/lib/formatNumber'
 
 export function SummaryTable({
   breakdowns,
-  symbol,
   rawTotal,
   tipValue,
   ivaValue,
@@ -44,7 +36,6 @@ export function SummaryTable({
   buildConversions,
 }: {
   breakdowns: { id: string; name: string; subtotal: number; tipShare: number; ivaShare: number; igtfShare: number; total: number }[]
-  symbol: string
   rawTotal: number
   tipValue: number
   ivaValue: number
@@ -117,31 +108,31 @@ export function SummaryTable({
                     </div>
                   </TableCell>
                   <TableCell className="text-right font-mono text-sm">
-                    {symbol}{fmt(p.subtotal)}
+                    {formatMoney(p.subtotal, currency)}
                   </TableCell>
                   {!tipIncluded && tipValue > 0 && (
                     <TableCell className="text-right font-mono text-sm text-muted-foreground">
-                      {symbol}{fmt(p.tipShare)}
+                      {formatMoney(p.tipShare, currency)}
                     </TableCell>
                   )}
                   {!ivaIncluded && (
                     <TableCell className="text-right font-mono text-sm text-muted-foreground">
-                      {symbol}{fmt(p.ivaShare)}
+                      {formatMoney(p.ivaShare, currency)}
                     </TableCell>
                   )}
                   {showIgtf && (
                     <TableCell className="text-right font-mono text-sm text-muted-foreground">
-                      {symbol}{fmt(p.igtfShare)}
+                      {formatMoney(p.igtfShare, currency)}
                     </TableCell>
                   )}
                   <TableCell className="text-right font-mono font-black text-sm text-primary pr-4">
                     <div className="flex flex-col items-end gap-0.5">
-                      <span>{symbol}{fmt(p.total)}</span>
+                      <span>{formatMoney(p.total, currency)}</span>
                       {pConversions.length > 0 && (
                         <div className="flex flex-col items-end">
                           {pConversions.map((c) => (
                             <span key={c.rateId} className="text-[10px] font-medium text-muted-foreground leading-tight">
-                              {c.symbol}{fmt(c.value)} {c.shortLabel}
+                              {formatMoney(c.value, c.currency)} {c.shortLabel}
                             </span>
                           ))}
                         </div>
@@ -159,25 +150,25 @@ export function SummaryTable({
                 Total
               </TableCell>
               <TableCell className="text-right font-mono font-bold text-sm">
-                {symbol}{fmt(rawTotal)}
+                {formatMoney(rawTotal, currency)}
               </TableCell>
               {!tipIncluded && tipValue > 0 && (
                 <TableCell className="text-right font-mono font-bold text-sm">
-                  {symbol}{fmt(tipValue)}
+                  {formatMoney(tipValue, currency)}
                 </TableCell>
               )}
               {!ivaIncluded && (
                 <TableCell className="text-right font-mono font-bold text-sm">
-                  {symbol}{fmt(ivaValue)}
+                  {formatMoney(ivaValue, currency)}
                 </TableCell>
               )}
               {showIgtf && (
                 <TableCell className="text-right font-mono font-bold text-sm">
-                  {symbol}{fmt(igtfValue)}
+                  {formatMoney(igtfValue, currency)}
                 </TableCell>
               )}
               <TableCell className="text-right font-mono font-black text-sm text-primary pr-4">
-                {symbol}{fmt(grandTotal)}
+                {formatMoney(grandTotal, currency)}
               </TableCell>
             </TableRow>
           </TableFooter>

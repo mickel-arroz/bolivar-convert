@@ -102,7 +102,7 @@ describe('ConcludeMonthDialog — reparto del cierre', () => {
     editar('Transporte')
 
     expect(screen.getByText('Disponible').nextElementSibling).toHaveTextContent('Bs. 20,00')
-    expect(screen.getByText('Deuda propia').nextElementSibling).toHaveTextContent('Bs. -30,00')
+    expect(screen.getByText('Deuda propia').nextElementSibling).toHaveTextContent('−Bs. 30,00')
   })
 
   it('sin tocar nada arrastra todo el sobrante a la misma categoría', () => {

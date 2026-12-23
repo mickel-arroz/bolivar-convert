@@ -27,8 +27,7 @@ export function CarryoverCorrectionsNotice({ plan }: { plan: TransactionChangePl
               <strong className="text-foreground">{c.categoryName}</strong> ({formatMonthLabel(c.month)}
               ):{' '}
               <strong className="tabular-nums text-foreground">
-                {c.amount > 0 ? '+' : '−'}
-                {formatMoney(Math.abs(c.amount), c.currency)}
+                {formatMoney(c.amount, c.currency, { signed: true })}
               </strong>{' '}
               de extra
             </li>

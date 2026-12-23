@@ -27,9 +27,9 @@ const RATE_SOURCE_LABEL: Partial<Record<RateId, string>> = {
   binanceUsdAvg: 'Binance',
 }
 
-/** Un monto con su signo delante: «+$ 40.00» o «−$ 10.00». */
+/** Un monto con su signo delante: «+$ 40,00» o «−$ 10,00». */
 const signedMoney = (value: number, currency: CurrencyId) =>
-  `${value < 0 ? '−' : '+'}${formatMoney(Math.abs(value), currency)}`
+  formatMoney(value, currency, { signed: true })
 
 function PlanRow({ plan }: { plan: SavingsPlanStat }) {
   const color = plan.color ?? DEFAULT_ACCOUNT_COLOR

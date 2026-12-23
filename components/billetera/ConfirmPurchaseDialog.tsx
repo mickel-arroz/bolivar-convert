@@ -28,7 +28,7 @@ import { cn } from '@/lib/utils'
 import { Field, AmountField, ExpenseCategorySelect } from './fields'
 import { useMathInput, formatPreview } from '@/hooks/useMathInput'
 import { notify } from '@/lib/notify'
-import { formatMoney, todayInputValue } from './format'
+import { formatMoney, formatNumber, todayInputValue } from './format'
 
 interface ConfirmPurchaseDialogProps {
   open: boolean
@@ -259,7 +259,7 @@ export function ConfirmPurchaseDialog({
                             : 'border-border/60 text-muted-foreground hover:text-foreground'
                         )}
                       >
-                        {opt.label} {opt.value > 0 ? opt.value.toFixed(2) : '—'}
+                        {opt.label} {opt.value > 0 ? formatNumber(opt.value) : '—'}
                       </button>
                     ))}
                     <button

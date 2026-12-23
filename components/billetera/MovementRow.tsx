@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { resolveCommission, parseSigned, parseAmount } from '@/lib/wallet/compute'
 import { FeedItem } from './feed'
-import { formatMoney, formatDate } from './format'
+import { formatMoney, formatNumber, formatDate } from './format'
 
 interface MovementRowProps {
   item: FeedItem
@@ -112,13 +112,11 @@ export function MovementRow({
               net < 0 ? 'text-destructive' : 'text-green-600 dark:text-green-400'
             )}
           >
-            {net > 0 ? '+' : ''}
-            {formatMoney(net, bt.currency)}
+            {formatMoney(net, bt.currency, { signed: true })}
           </p>
           {extra !== 0 && spent > 0 && (
             <p className="text-[11px] text-muted-foreground tabular-nums">
-              Extra {extra > 0 ? '+' : ''}
-              {formatMoney(extra, bt.currency)}
+              Extra {formatMoney(extra, bt.currency, { signed: true })}
             </p>
           )}
           {spent > 0 && (
@@ -217,7 +215,7 @@ export function MovementRow({
           </div>
           <div className="text-right">
             <p className="text-sm font-black tabular-nums">
-              {goal ? formatMoney(m.amount, goal.currency) : m.amount}
+              {goal ? formatMoney(m.amount, goal.currency) : formatNumber(m.amount)}
             </p>
             <p className="text-[11px] text-muted-foreground">Apartado</p>
           </div>
@@ -252,7 +250,7 @@ export function MovementRow({
         </div>
         <div className="text-right">
           <p className="text-sm font-black tabular-nums">
-            {account ? formatMoney(m.amount, account.currency) : m.amount}
+            {account ? formatMoney(m.amount, account.currency) : formatNumber(m.amount)}
           </p>
           <p className="text-[11px] text-muted-foreground">{isIn ? 'Apartado' : 'Disponible'}</p>
         </div>
@@ -298,7 +296,7 @@ export function MovementRow({
           )}
         >
           {isIncome ? '+' : '−'}
-          {account ? formatMoney(parseFloat(tx.amount), account.currency) : tx.amount}
+          {account ? formatMoney(parseFloat(tx.amount), account.currency) : formatNumber(parseFloat(tx.amount))}
         </p>
         {account && txCommission > 0 && (
           <p className="text-[11px] text-destructive tabular-nums">

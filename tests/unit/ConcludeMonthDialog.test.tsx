@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, it, expect, vi, type Mock } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, describe, it, expect, vi, type Mock } from 'vitest'
+import { MONTH_CLOSE_DRAFT_KEY } from '@/lib/wallet/monthCloseDraft'
 import { ConcludeMonthDialog } from '@/components/billetera/ConcludeMonthDialog'
 import { DEFAULT_CATEGORIES } from '@/constants/walletCategories'
 import type { Account, Budget, BudgetStatusRow, Goal, WalletApi } from '@/hooks/useWallet'
@@ -8,6 +9,7 @@ import type { Rates } from '@/constants/rates'
 const RATES: Rates = { bcvUsd: '40', bcvEur: '45', binanceUsdAvg: '42', lastUpdate: '' }
 
 const onOpenChange = vi.fn()
+beforeEach(() => localStorage.clear())
 
 // jsdom no implementa el desplazamiento.
 Element.prototype.scrollIntoView = vi.fn()
@@ -90,7 +92,6 @@ describe('ConcludeMonthDialog — reparto del cierre', () => {
 
     expect(screen.getByText(/Pasar a/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Destino 1 de Comida')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Ver cuáles' }))
     expect(screen.getByText('Transporte')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cambiar reparto de Transporte' })).not.toBeInTheDocument()
     expect(concluir()).toBeEnabled()
@@ -101,7 +102,7 @@ describe('ConcludeMonthDialog — reparto del cierre', () => {
     editar('Transporte')
 
     expect(screen.getByText('Disponible').nextElementSibling).toHaveTextContent('Bs. 20,00')
-    expect(screen.getByText('Faltante propio').nextElementSibling).toHaveTextContent('Bs. -30,00')
+    expect(screen.getByText('Deuda propia').nextElementSibling).toHaveTextContent('Bs. -30,00')
   })
 
   it('sin tocar nada arrastra todo el sobrante a la misma categoría', () => {
@@ -122,7 +123,7 @@ describe('ConcludeMonthDialog — reparto del cierre', () => {
 
     fireEvent.change(tramo('Comida', 1), { target: { value: '60' } })
 
-    expect(screen.getByText(/Falta asignar 40%/)).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(/^Faltan Bs. 36,00$/)
     noDejaConcluir()
   })
 
@@ -149,7 +150,7 @@ describe('ConcludeMonthDialog — reparto del cierre', () => {
     expect(tramo('Comida', 1)).toHaveValue('90')
 
     fireEvent.change(tramo('Comida', 1), { target: { value: '50' } })
-    expect(screen.getByText(/Falta asignar/)).toHaveTextContent('40,00')
+    expect(screen.getByRole('status')).toHaveTextContent(/^Faltan Bs. 40,00$/)
 
     fireEvent.click(screen.getByRole('button', { name: 'Agregar destino a Comida' }))
     fireEvent.click(concluir())
@@ -305,14 +306,54 @@ describe('ConcludeMonthDialog — reparto del cierre', () => {
     expect(screen.queryByRole('option', { name: /Viaje/ })).not.toBeInTheDocument()
   })
 
-  it('cancelar con cambios pide confirmación; sin cambios cierra directo', async () => {
-    renderDialog([row('cat_food', 'Comida', 100, 10)])
-    editar('Comida')
-    fireEvent.change(tramo('Comida', 1), { target: { value: '60' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+  describe('reparto a medias', () => {
+    const comida = () => [row('cat_food', 'Comida', 100, 10)]
+    const editado = () => {
+      editar('Comida')
+      fireEvent.change(tramo('Comida', 1), { target: { value: '60' } })
+    }
 
-    expect(onOpenChange).not.toHaveBeenCalled()
-    fireEvent.click(await screen.findByRole('button', { name: 'Salir sin concluir' }))
-    expect(onOpenChange).toHaveBeenCalledWith(false)
+    it('cerrar no pregunta y al volver a abrir sigue como estaba', () => {
+      renderDialog(comida())
+      editado()
+      fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar' }).at(-1)!)
+      expect(onOpenChange).toHaveBeenCalledWith(false)
+      cleanup()
+
+      renderDialog(comida())
+      editar('Comida')
+      expect(tramo('Comida', 1)).toHaveValue('60')
+    })
+
+    it('«Restablecer» solo aparece con cambios y vuelve al reparto por defecto', () => {
+      renderDialog(comida())
+      expect(screen.queryByRole('button', { name: 'Restablecer' })).not.toBeInTheDocument()
+      editado()
+      fireEvent.click(screen.getByRole('button', { name: 'Restablecer' }))
+
+      expect(screen.queryByRole('button', { name: 'Restablecer' })).not.toBeInTheDocument()
+      expect(concluir()).toBeEnabled()
+      expect(localStorage.getItem(MONTH_CLOSE_DRAFT_KEY)).toBeNull()
+    })
+
+    it('concluir borra lo guardado', async () => {
+      renderDialog(comida())
+      editar('Comida')
+      await elegirDestino(0, /Descartar/)
+      expect(localStorage.getItem(MONTH_CLOSE_DRAFT_KEY)).not.toBeNull()
+      fireEvent.click(concluir())
+      expect(localStorage.getItem(MONTH_CLOSE_DRAFT_KEY)).toBeNull()
+    })
+
+    it('ignora lo guardado de otro mes o hacia un plan que ya no existe', () => {
+      const plans = { cat_food: { mode: 'percent', tramos: [{ dest: 'goal:borrado', value: '100', accountId: 'x' }] } }
+      for (const month of ['2026-08', '2026-09']) {
+        localStorage.setItem(MONTH_CLOSE_DRAFT_KEY, JSON.stringify({ month, templateId: 'tpl_default', plans }))
+        renderDialog(comida())
+        expect(screen.getByText(/Pasar a/)).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: 'Restablecer' })).not.toBeInTheDocument()
+        cleanup()
+      }
+    })
   })
 })

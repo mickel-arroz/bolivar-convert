@@ -39,6 +39,12 @@ export const defaultPlan = (categoryId: string): RowPlan => ({
   tramos: [{ dest: `cat:${categoryId}`, value: '100' }],
 })
 
+export const isDefaultPlan = (plan: RowPlan, categoryId: string) =>
+  plan.tramos.length === 1 &&
+  plan.tramos[0].dest === `cat:${categoryId}` &&
+  plan.mode === 'percent' &&
+  parseAmount(plan.tramos[0].value) === 100
+
 export function toDestination({ dest, accountId }: Tramo): CloseDestination {
   if (isCategoryDest(dest)) return { kind: 'category', categoryId: destId(dest) }
   if (isGoalDest(dest)) return { kind: 'goal', goalId: destId(dest), accountId: accountId ?? '' }

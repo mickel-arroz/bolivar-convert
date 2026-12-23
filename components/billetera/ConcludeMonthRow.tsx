@@ -112,7 +112,7 @@ export function ConcludeMonthRow(props: ConcludeMonthRowProps) {
             <span className="truncate">{row.name}</span>
           </p>
           <p className={cn('text-sm font-semibold tabular-nums', signedColor(row.remaining))}>
-            {short ? 'Faltan' : 'Sobran'} {formatMoney(Math.abs(row.remaining), row.currency)}
+            {short ? 'Debes' : 'Te sobraron'} {formatMoney(Math.abs(row.remaining), row.currency)}
           </p>
         </div>
 
@@ -137,11 +137,17 @@ export function ConcludeMonthRow(props: ConcludeMonthRowProps) {
           aria-expanded={open}
           aria-label={open ? undefined : `Cambiar reparto de ${row.name}`}
         >
+          {!open &&
+            (problem ? (
+              <AlertIcon className="size-4 text-destructive" />
+            ) : (
+              <CheckIcon className="size-4 text-green-600 dark:text-green-400" />
+            ))}
           {open ? 'Listo' : 'Cambiar'}
         </Button>
       </div>
 
-      {problem && !open && (
+      {problem && split && !open && (
         <p className="mt-2 flex items-start gap-1.5 text-sm font-semibold text-destructive">
           <AlertIcon className="mt-0.5 size-4 shrink-0" />
           {problem}
@@ -214,11 +220,11 @@ function RowEditor({
   return (
     <div className="mt-4 grid gap-6 rounded-xl bg-muted/40 p-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
       <div className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-semibold">
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 text-sm font-semibold">
             {row.remaining < 0 ? '¿De dónde se descuenta?' : '¿A dónde va lo que sobró?'}
           </p>
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-background p-1">
+          <div className="grid shrink-0 grid-cols-2 gap-1 rounded-lg bg-background p-1">
             {(
               [
                 { id: 'percent', label: '%', name: 'Porcentaje' },
@@ -246,7 +252,7 @@ function RowEditor({
 
         {canBeCovered && (
           <p className="text-sm text-muted-foreground">
-            Puedes cubrir este faltante enviándole lo que sobró en otra categoría.
+            Puedes cubrir esta deuda enviándole lo que sobró en otra categoría.
           </p>
         )}
 
@@ -346,22 +352,23 @@ function RowEditor({
           })}
         </ul>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <Button variant="outline" onClick={addTramo} aria-label={`Agregar destino a ${row.name}`}>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            className="shrink-0"
+            onClick={addTramo}
+            aria-label={`Agregar destino a ${row.name}`}
+          >
             <PlusIcon className="size-4" /> Agregar destino
           </Button>
           <p
             role="status"
             className={cn(
-              'flex min-w-0 items-start gap-1.5 text-sm font-semibold',
+              'flex min-w-0 items-center gap-1.5 text-sm font-semibold',
               problem ? 'text-destructive' : 'text-green-600 dark:text-green-400'
             )}
           >
-            {problem ? (
-              <AlertIcon className="mt-0.5 size-4 shrink-0" />
-            ) : (
-              <CheckIcon className="mt-0.5 size-4 shrink-0" />
-            )}
+            {problem ? <AlertIcon className="size-4 shrink-0" /> : <CheckIcon className="size-4 shrink-0" />}
             {problem ?? 'Todo repartido'}
           </p>
         </div>
@@ -387,7 +394,7 @@ function NextMonthSummary({ next, currency }: { next: NextMonth; currency: Curre
       <p className="font-semibold">Así empieza en {next.label}</p>
       <dl className="flex flex-col gap-1.5">
         {line('estimate', 'Estimado', next.estimate, false)}
-        {Math.abs(next.own) >= 0.005 && line('own', next.own < 0 ? 'Faltante propio' : 'Sobrante propio', next.own)}
+        {Math.abs(next.own) >= 0.005 && line('own', next.own < 0 ? 'Deuda propia' : 'Sobrante propio', next.own)}
         {next.incoming.map((i) => line(i.categoryId, `De ${i.name}`, i.amount))}
         <div className="flex items-baseline justify-between gap-3 border-t border-border pt-1.5 font-bold">
           <dt>Disponible</dt>

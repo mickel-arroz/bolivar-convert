@@ -16,16 +16,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog'
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogCancel,
-  AlertDialogAction,
-} from '@/components/ui/alert-dialog'
 import { notify } from '@/lib/notify'
 import { parseAmount, parseSigned } from '@/lib/wallet/compute'
 import {
@@ -42,6 +32,7 @@ import {
   defaultPlan,
   destId,
   isCategoryDest,
+  isDefaultPlan,
   isGoalDest,
   overdrawnAccounts,
   toDestination,
@@ -50,8 +41,13 @@ import {
   type RowPlan,
   type Tramo,
 } from '@/lib/wallet/monthClosePlan'
+import {
+  clearMonthCloseDraft,
+  loadMonthCloseDraft,
+  saveMonthCloseDraft,
+} from '@/lib/wallet/monthCloseDraft'
 import { ConcludeMonthRow, type DestinationInfo, type NextMonth } from './ConcludeMonthRow'
-import { formatMoney, formatPercent } from './format'
+import { formatMoney } from './format'
 
 interface ConcludeMonthDialogProps {
   open: boolean
@@ -71,10 +67,9 @@ export function ConcludeMonthDialog({
   toMonth,
 }: ConcludeMonthDialogProps) {
   const { state, accountFunds, budgetStatusForMonth, concludeBudgetMonth } = wallet
+  const templateId = state.activeBudgetTemplateId
   const [plans, setPlans] = useState<Record<string, RowPlan>>({})
   const [openRow, setOpenRow] = useState<string | null>(null)
-  const [showSettled, setShowSettled] = useState(false)
-  const [confirmClose, setConfirmClose] = useState(false)
   // Última cuenta elegida por moneda: se propone en el siguiente tramo hacia un plan.
   const [lastAccount, setLastAccount] = useState<Partial<Record<CurrencyId, string>>>({})
 
@@ -123,30 +118,53 @@ export function ConcludeMonthDialog({
     [accountFunds]
   )
 
-  // Al abrir, cada fila vuelve a su reparto por defecto (`planOf`). Solo al abrir: si las
-  // filas se recalculan con el diálogo abierto, lo editado se conserva.
+  // Al abrir se retoma el reparto que quedó a medias; lo no editado usa el de defecto (`planOf`).
   useEffect(() => {
     if (!open) return
     /* eslint-disable react-hooks/set-state-in-effect */
-    setPlans({})
+    setPlans(fromMonth ? loadMonthCloseDraft(fromMonth, templateId) : {})
     setOpenRow(null)
-    setShowSettled(false)
-    setConfirmClose(false)
     setLastAccount({})
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [open])
+  }, [open, fromMonth, templateId])
 
   if (!fromMonth) return null
 
   const toLabel = formatMonthLabel(toMonth)
   const pending = rows.filter((r) => !isSettled(r.remaining))
   const settled = rows.filter((r) => isSettled(r.remaining))
-  const planOf = (r: CloseRow): RowPlan => plans[r.categoryId] ?? defaultPlan(r.categoryId)
   const accountsIn = (currency: CurrencyId) => state.accounts.filter((a) => a.currency === currency)
+
+  // Un reparto guardado puede apuntar a algo que ya cambió o se eliminó.
+  const isDestValid = (r: CloseRow, dest: string) => {
+    if (dest === NONE) return true
+    if (isCategoryDest(dest)) {
+      const id = destId(dest)
+      if (id === r.categoryId) return true
+      return categories.some((c) => c.id === id) && (budgetCurrency.get(id) ?? r.currency) === r.currency
+    }
+    return (
+      r.remaining > 0 &&
+      state.goals.some((g) => g.id === destId(dest) && !g.completedAt && g.currency === r.currency)
+    )
+  }
+  const planOf = (r: CloseRow): RowPlan => {
+    const plan = plans[r.categoryId]
+    if (!plan || !plan.tramos.every((t) => isDestValid(r, t.dest))) return defaultPlan(r.categoryId)
+    const accounts = accountsIn(r.currency)
+    return {
+      ...plan,
+      tramos: plan.tramos.map((t) =>
+        t.accountId && !accounts.some((a) => a.id === t.accountId) ? { ...t, accountId: undefined } : t
+      ),
+    }
+  }
   const accountName = (id: string) => state.accounts.find((a) => a.id === id)?.name ?? 'Cuenta'
 
   const updatePlan = (r: CloseRow, plan: RowPlan) => {
-    setPlans((p) => ({ ...p, [r.categoryId]: plan }))
+    const next = { ...plans, [r.categoryId]: plan }
+    setPlans(next)
+    saveMonthCloseDraft(fromMonth, templateId, next)
     const previous = planOf(r).tramos
     const chosen = plan.tramos.find((t, j) => t.accountId && t.accountId !== previous[j]?.accountId)
     if (chosen?.accountId) setLastAccount((l) => ({ ...l, [r.currency]: chosen.accountId }))
@@ -176,8 +194,8 @@ export function ConcludeMonthDialog({
       if (values.some((v) => v <= 0)) return 'Escribe una cantidad en cada destino.'
       const gap = remainderGap(r.remaining, plan.mode, values)
       if (Math.abs(gap) < 0.005) return 'El último destino se queda sin monto: ajusta las cantidades.'
-      const amount = plan.mode === 'percent' ? formatPercent(Math.abs(gap) / 100, 2) : formatMoney(Math.abs(gap), r.currency)
-      return gap > 0 ? `Falta asignar ${amount}.` : `Asignaste ${amount} de más.`
+      const amount = Math.abs(plan.mode === 'percent' ? (r.remaining * gap) / 100 : gap)
+      return gap > 0 ? `Faltan ${formatMoney(amount, r.currency)}` : `Te pasaste por ${formatMoney(amount, r.currency)}`
     }
     const toGoals = plan.tramos.filter((t) => isGoalDest(t.dest))
     if (toGoals.some((t) => !t.accountId)) return 'Elige de qué cuenta sale el dinero del plan.'
@@ -283,7 +301,12 @@ export function ConcludeMonthDialog({
   const surplusText = listTotals('surplus')
   const deficitText = listTotals('deficit')
 
-  const requestClose = () => (Object.keys(plans).length > 0 ? setConfirmClose(true) : onOpenChange(false))
+  const modified = pending.some((r) => !isDefaultPlan(planOf(r), r.categoryId))
+  const handleReset = () => {
+    setPlans({})
+    setOpenRow(null)
+    clearMonthCloseDraft()
+  }
 
   const reviewFirstProblem = () => {
     const first = pending[problems.findIndex(Boolean)]
@@ -300,19 +323,20 @@ export function ConcludeMonthDialog({
       notify.error('No se pudo concluir el mes', 'Revisa el Disponible de las cuentas y vuelve a intentarlo.')
       return
     }
+    clearMonthCloseDraft()
     notify.success(`${formatMonthLabel(fromMonth)} concluido`)
     onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(true) : requestClose())}>
-      <DialogContent className="h-dvh max-h-dvh w-screen max-w-none rounded-none shadow-none ring-0">
-        <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-7xl">
+        <div className="flex flex-1 flex-col">
           <DialogHeader className="mb-4">
             <DialogTitle className="text-2xl">Concluir {formatMonthLabel(fromMonth)}</DialogTitle>
             <DialogDescription className="text-base">
-              {surplusText && `Sobraron ${surplusText}. `}
-              {deficitText && `Faltaron ${deficitText}. `}
+              {surplusText && `Te sobraron ${surplusText}. `}
+              {deficitText && `Debes ${deficitText}. `}
               {pending.length > 0
                 ? `Si no cambias nada, todo pasa a ${toLabel}.`
                 : `Los estimados pasan a ${toLabel}.`}
@@ -355,16 +379,19 @@ export function ConcludeMonthDialog({
           )}
 
           {settled.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm text-muted-foreground">
-              <p>
-                {settled.length === 1
-                  ? '1 categoría quedó justa, sin sobrante ni faltante.'
-                  : `${settled.length} categorías quedaron justas, sin sobrante ni faltante.`}
-              </p>
-              <Button variant="ghost" size="sm" onClick={() => setShowSettled((v) => !v)} aria-expanded={showSettled}>
-                {showSettled ? 'Ocultar' : 'Ver cuáles'}
-              </Button>
-              {showSettled && <p className="basis-full">{settled.map((r) => r.name).join(', ')}</p>}
+            <div className="py-4 text-sm">
+              <p className="text-muted-foreground">Quedaron justas, sin sobrante ni deuda</p>
+              <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                {settled.map((r) => {
+                  const Icon = getCategoryIcon(r.icon)
+                  return (
+                    <li key={r.categoryId} className="flex min-w-0 items-center gap-2 font-semibold">
+                      <Icon className="size-4 shrink-0" style={r.color ? { color: r.color } : undefined} />
+                      <span className="truncate">{r.name}</span>
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
           )}
 
@@ -376,7 +403,12 @@ export function ConcludeMonthDialog({
         </div>
 
         <DialogFooter className="border-t border-border">
-          <div className="mx-auto flex w-full max-w-4xl flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
+            {modified && (
+              <Button variant="ghost" className="self-start sm:self-center" onClick={handleReset}>
+                <RefreshIcon className="size-4" /> Restablecer
+              </Button>
+            )}
             {debits.size > 0 && (
               <ul data-testid="close-debits" className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
                 {[...debits].map(([id, amount]) => {
@@ -397,8 +429,8 @@ export function ConcludeMonthDialog({
               </ul>
             )}
             <div className="grid shrink-0 grid-cols-2 gap-2 sm:ml-auto sm:flex">
-              <Button variant="outline" onClick={requestClose}>
-                Cancelar
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
+                Cerrar
               </Button>
               {problemCount > 0 ? (
                 <Button onClick={reviewFirstProblem}>
@@ -410,21 +442,6 @@ export function ConcludeMonthDialog({
             </div>
           </div>
         </DialogFooter>
-
-        <AlertDialog open={confirmClose} onOpenChange={setConfirmClose}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>¿Salir sin concluir?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Se pierde lo que repartiste. El mes queda sin concluir y puedes volver cuando quieras.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Seguir repartiendo</AlertDialogCancel>
-              <AlertDialogAction onClick={() => onOpenChange(false)}>Salir sin concluir</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       </DialogContent>
     </Dialog>
   )

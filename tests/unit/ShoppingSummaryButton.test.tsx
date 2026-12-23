@@ -161,7 +161,7 @@ describe('ShoppingSummaryButton — resumen', () => {
 
     expect(screen.getByTestId('summary-total')).toHaveTextContent('500,00')
     fireEvent.click(screen.getByRole('button', { name: '$' }))
-    expect(screen.getByTestId('summary-total')).toHaveTextContent('$ 10.00')
+    expect(screen.getByTestId('summary-total')).toHaveTextContent('$ 10,00')
   })
 
   it('abre el detalle de una lista al tocar su nombre y cierra el resumen', () => {

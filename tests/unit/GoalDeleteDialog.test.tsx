@@ -36,8 +36,8 @@ describe('GoalDeleteDialog', () => {
     renderDialog([contribution('100', 'a1'), contribution('-20', 'a1'), contribution('50', 'a2')])
 
     expect(screen.getByText('Vuelve a «Disponible»')).toBeInTheDocument()
-    expect(screen.getByText('Zelle').nextElementSibling).toHaveTextContent('$ 80.00')
-    expect(screen.getByText('Efectivo').nextElementSibling).toHaveTextContent('$ 50.00')
+    expect(screen.getByText('Zelle').nextElementSibling).toHaveTextContent('$ 80,00')
+    expect(screen.getByText('Efectivo').nextElementSibling).toHaveTextContent('$ 50,00')
     expect(screen.queryByText(/no tienen cuenta/)).not.toBeInTheDocument()
   })
 
@@ -53,7 +53,7 @@ describe('GoalDeleteDialog', () => {
   it('el dinero sin cuenta solo se quita del plan', () => {
     const { wallet } = renderDialog([contribution('100', 'a1'), contribution('30')])
 
-    expect(screen.getByText(/no tienen cuenta/)).toHaveTextContent('$ 30.00')
+    expect(screen.getByText(/no tienen cuenta/)).toHaveTextContent('$ 30,00')
     fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
 
     expect(wallet.moveToGoal).not.toHaveBeenCalled()

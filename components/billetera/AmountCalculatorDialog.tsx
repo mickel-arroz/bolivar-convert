@@ -12,7 +12,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import { Field, AmountField } from './fields'
-import { formatMoney } from './format'
+import { formatMoney, formatRate } from './format'
 
 interface AmountCalculatorDialogProps {
   open: boolean
@@ -157,7 +157,7 @@ export function AmountCalculatorDialog({
                     <div className="flex min-w-0 flex-col">
                       <span className="text-sm font-bold">{opt.label}</span>
                       <span className="text-[11px] text-muted-foreground tabular-nums">
-                        {opt.rate > 0 ? `${opt.rate.toFixed(2)} Bs.` : 'Sin tasa'}
+                        {opt.rate > 0 ? formatRate(opt.rate) : 'Sin tasa'}
                       </span>
                     </div>
                     <span className="shrink-0 text-base font-black tabular-nums">

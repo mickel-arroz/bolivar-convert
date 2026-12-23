@@ -1,4 +1,4 @@
-import { ReactNode, useId } from 'react'
+import { ComponentProps, ReactNode, useId, useState } from 'react'
 import { Field as FieldPrimitive } from '@base-ui/react/field'
 import { CURRENCIES, CurrencyId } from '@/constants/currencies'
 import { Category, TransactionType, CommissionType } from '@/hooks/useWallet'
@@ -14,7 +14,7 @@ import {
   SelectContent,
   SelectItem,
 } from '@/components/ui/select'
-import { useMathInput, formatPreview } from '@/hooks/useMathInput'
+import { useMathInput, formatPreview, toFieldText } from '@/hooks/useMathInput'
 
 const LABEL_CLASS = 'text-xs font-bold uppercase tracking-wider text-muted-foreground'
 
@@ -122,6 +122,33 @@ export function AmountField({
         className={className}
       />
     </Field>
+  )
+}
+
+/**
+ * Campo decimal sin operaciones: entrega lo escrito tal cual. El valor se ve con coma,
+ * salvo mientras se escribe, que no se reescribe.
+ */
+export function DecimalInput({
+  value,
+  onValueChange,
+  ...props
+}: Omit<ComponentProps<typeof Input>, 'value' | 'onChange' | 'onBlur' | 'type' | 'inputMode'> & {
+  value: string
+  onValueChange: (value: string) => void
+}) {
+  const [typed, setTyped] = useState<string | null>(null)
+  return (
+    <Input
+      {...props}
+      inputMode="decimal"
+      value={typed === value ? value : toFieldText(value)}
+      onChange={(e) => {
+        setTyped(e.target.value)
+        onValueChange(e.target.value)
+      }}
+      onBlur={() => setTyped(null)}
+    />
   )
 }
 

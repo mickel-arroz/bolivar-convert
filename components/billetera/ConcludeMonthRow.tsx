@@ -6,7 +6,6 @@ import { CurrencyId, getCurrency } from '@/constants/currencies'
 import { getCategoryIcon } from '@/constants/walletCategories'
 import { AlertIcon, CheckIcon, PlusIcon, TrashIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectTrigger,
@@ -29,6 +28,7 @@ import {
   type Tramo,
 } from '@/lib/wallet/monthClosePlan'
 import { AccountSelect } from './AccountSelect'
+import { DecimalInput } from './fields'
 import { formatMoney } from './format'
 
 export interface DestinationInfo {
@@ -55,8 +55,7 @@ export interface DestinationOption {
 const signedColor = (n: number) =>
   n >= 0.005 ? 'text-green-600 dark:text-green-400' : n <= -0.005 ? 'text-destructive' : 'text-foreground'
 
-const formatSigned = (n: number, currency: CurrencyId) =>
-  `${n >= 0.005 ? '+' : ''}${formatMoney(n, currency)}`
+const formatSigned = (n: number, currency: CurrencyId) => formatMoney(n, currency, { signed: true })
 
 function DestinationLabel({ info, note }: { info: DestinationInfo; note?: ReactNode }) {
   return (
@@ -290,11 +289,10 @@ function RowEditor({
                     </Select>
                   </div>
                   <div className="relative">
-                    <Input
+                    <DecimalInput
                       aria-label={`Destino ${j + 1} de ${row.name}`}
-                      inputMode="decimal"
                       value={t.value}
-                      onChange={(e) => setTramo(j, { value: e.target.value })}
+                      onValueChange={(value) => setTramo(j, { value })}
                       className="h-10 bg-card pr-10 text-right tabular-nums"
                     />
                     <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">

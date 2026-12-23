@@ -47,7 +47,7 @@ describe('BillSplitter Component', () => {
     fireEvent.click(equalSplitTab)
 
     // Enter total amount
-    const amountInput = screen.getByPlaceholderText('0.00')
+    const amountInput = screen.getByPlaceholderText('0,00')
     fireEvent.change(amountInput, { target: { value: '100' } })
 
     // Enter people count
@@ -57,7 +57,7 @@ describe('BillSplitter Component', () => {
     // Check if per person total is displayed (25)
     expect(screen.getByText('A cada uno le toca')).toBeInTheDocument()
     // It should render the formatted amount, symbol is Bs. and locale is es-VE
-    expect(screen.getByText('Bs.25,00')).toBeInTheDocument()
+    expect(screen.getByText('Bs. 25,00')).toBeInTheDocument()
     
     // Grand Total card should be visible
     expect(screen.getByText('Gran Total')).toBeInTheDocument()
@@ -92,13 +92,13 @@ describe('BillSplitter Component', () => {
     // Now look for IVA and IGTF lines in the Grand Total breakdown
     // Subtotal: 100, IVA: 16, IGTF: 3 -> Grand Total: 119
     expect(screen.getByText(`IVA (${TAX_RATES.IVA * 100}%)`)).toBeInTheDocument()
-    expect(screen.getByText('+ $16,00')).toBeInTheDocument()
+    expect(screen.getByText('+$ 16,00')).toBeInTheDocument()
 
     expect(screen.getByText(`IGTF (${TAX_RATES.IGTF * 100}%)`)).toBeInTheDocument()
-    expect(screen.getByText('+ $3,00')).toBeInTheDocument()
+    expect(screen.getByText('+$ 3,00')).toBeInTheDocument()
 
     // The grand total should be 119
-    const grandTotalElement = screen.getAllByText('$119,00')
+    const grandTotalElement = screen.getAllByText('$ 119,00')
     expect(grandTotalElement.length).toBeGreaterThan(0)
   })
 })

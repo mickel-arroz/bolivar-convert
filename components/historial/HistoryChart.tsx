@@ -13,6 +13,7 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart"
 import { InfoIcon } from '@/components/icons'
+import { formatNumber } from '@/lib/formatNumber'
 import { HistoryEntry } from './types'
 
 interface HistoryChartProps {
@@ -73,7 +74,7 @@ export function HistoryChart({
           tickLine={false}
           axisLine={false}
           tickMargin={12}
-          tickFormatter={(value) => `${value.toFixed(1)}`}
+          tickFormatter={(value) => formatNumber(value, { minDecimals: 1 })}
           domain={['auto', 'auto']}
         />
         <ChartTooltip

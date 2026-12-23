@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { LandmarkIcon, TrendingUpIcon, TrendingDownIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
+import { formatMoney, formatPercent } from '@/lib/formatNumber'
 import { HistoryEntry, RateMetadata, TimeRange } from './types'
 
 interface HistoryComparativaProps {
@@ -23,14 +24,6 @@ function formatDate(date: string) {
     year: 'numeric',
     timeZone: 'UTC',
   })
-}
-
-function formatBs(value: number) {
-  const sign = value >= 0 ? '+' : '-'
-  return `${sign}Bs. ${Math.abs(value).toLocaleString('es-VE', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`
 }
 
 function isFiniteNumber(value: unknown): value is number {
@@ -63,10 +56,10 @@ export function HistoryComparativa({
       }
 
       const diffAbs = last - base
-      const diffPct = (diffAbs / base) * 100
+      const diffRatio = diffAbs / base
       const isUp = diffAbs >= 0
 
-      return { key, hasData: true as const, diffAbs, diffPct, isUp }
+      return { key, hasData: true as const, diffAbs, diffRatio, isUp }
     })
   }, [data, activeLines, availableRateKeys, selectedDate])
 
@@ -134,10 +127,9 @@ export function HistoryComparativa({
                     ) : (
                       <TrendingDownIcon className="w-4 h-4" />
                     )}
-                    {row.isUp ? '+' : ''}
-                    {row.diffPct.toFixed(2)}%
+                    {formatPercent(row.diffRatio, { minDecimals: 2, signed: true })}
                   </span>
-                  <span className="text-[11px] font-medium">{formatBs(row.diffAbs)}</span>
+                  <span className="text-[11px] font-medium">{formatMoney(row.diffAbs, 'VES', { signed: true })}</span>
                 </div>
               ) : (
                 <span className="text-xs text-muted-foreground shrink-0">Sin datos</span>

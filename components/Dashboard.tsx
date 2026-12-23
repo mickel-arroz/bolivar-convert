@@ -6,6 +6,7 @@ import { RateDifferenceCard } from '@/components/cards/RateDifferenceCard'
 import { RateCardSkeleton } from '@/components/cards/RateCardSkeleton'
 import { RateDifferenceSkeleton } from '@/components/cards/RateDifferenceSkeleton'
 import { cn } from '@/lib/utils'
+import { formatPercent } from '@/lib/formatNumber'
 import { RATE_CARDS_CONFIG, Rates } from '@/constants/rates'
 import { useRates } from '@/hooks/useRates'
 import { PageHeader } from '@/components/PageHeader'
@@ -24,13 +25,13 @@ export function Dashboard() {
     const diff = current - prev
     if (Math.abs(diff) < 0.001) return null
 
-    const percent = (Math.abs(diff) / prev) * 100
+    const ratio = Math.abs(diff) / prev
     const isUp = diff > 0
 
     return (
       <div className={cn("flex items-center gap-1 text-[11px] font-bold mt-1", isUp ? "text-green-500" : "text-red-500")}>
         <TrendingUpIcon className={cn("w-3 h-3", !isUp && "rotate-180")} />
-        <span>{percent.toFixed(2)}%</span>
+        <span>{formatPercent(ratio, { minDecimals: 2 })}</span>
       </div>
     )
   }

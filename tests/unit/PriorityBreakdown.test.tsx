@@ -117,7 +117,7 @@ describe('PriorityBreakdown', () => {
     )
 
     const cards = screen.getAllByTestId('priority-card')
-    expect(cards[0]).toHaveTextContent('$ 12.00')
-    expect(cards[0]).toHaveTextContent('de $ 20.00')
+    expect(cards[0]).toHaveTextContent('$ 12,00')
+    expect(cards[0]).toHaveTextContent('de $ 20,00')
   })
 })

@@ -86,7 +86,7 @@ export function SavingsRateCard({
                 tickMargin={8}
                 width={48}
                 domain={[Math.max(SAVINGS_RATE_FLOOR, Math.floor(minShown / 10) * 10), 100]}
-                tickFormatter={(v) => `${v}%`}
+                tickFormatter={(v) => formatPercent((v as number) / 100)}
               />
               <ReferenceLine y={0} stroke="var(--muted-foreground)" strokeDasharray="4 4" />
               <ChartTooltip
@@ -96,7 +96,7 @@ export function SavingsRateCard({
                       <div className="flex w-full justify-between gap-4">
                         <span className="text-muted-foreground">Ahorro</span>
                         <span className="font-mono font-medium tabular-nums">
-                          {(item.payload as { rate: number }).rate}%
+                          {formatPercent((item.payload as { rate: number }).rate / 100)}
                         </span>
                       </div>
                     )}

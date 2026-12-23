@@ -347,8 +347,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
                     )}
                     {row.carryover !== 0 && (
                       <span className={cn(row.carryover < 0 && 'text-destructive')}>
-                        Extra: {row.carryover > 0 ? '+' : ''}
-                        {formatMoney(row.carryover, cur)}
+                        Extra: {formatMoney(row.carryover, cur, { signed: true })}
                       </span>
                     )}
                   </div>

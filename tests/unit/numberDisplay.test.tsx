@@ -72,6 +72,14 @@ describe('Convertir', () => {
     expect(writeText).toHaveBeenCalledWith('6858,61')
   })
 
+  it('copia los euros sin separador de miles y con coma decimal', () => {
+    render(<ConvertForm />)
+    type(screen.getByLabelText(/Monto a Convertir/i), '8233737.30')
+    fireEvent.click(screen.getByText('€ 6.858,59'))
+
+    expect(writeText).toHaveBeenCalledWith('6858,59')
+  })
+
   it('pone el signo menos delante del símbolo', () => {
     render(<ConvertForm />)
     type(screen.getByLabelText(/Monto a Convertir/i), '1-1016.76')

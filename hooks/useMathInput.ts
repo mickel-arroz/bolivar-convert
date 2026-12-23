@@ -16,6 +16,11 @@ interface UseMathInputOptions {
   maxLen?: number
 }
 
+/** Un valor guardado con punto decimal, como se ve en un campo: «1015,76», sin separador de miles. */
+export function toFieldText(value: string): string {
+  return value.replace('.', ',')
+}
+
 /**
  * Convierte cualquier input numérico en una mini-calculadora: el usuario puede
  * escribir expresiones simples ("10+5", "12*1,16", "(3-1)/4") y el campo evalúa
@@ -31,7 +36,7 @@ export function useMathInput(
   { maxDecimals = 2, maxLen = 32 }: UseMathInputOptions = {}
 ) {
   // Texto en edición: puede ser una expresión mientras el usuario escribe.
-  const [text, setText] = useState(value)
+  const [text, setText] = useState(() => toFieldText(value))
   const [focused, setFocused] = useState(false)
 
   // Sincroniza desde el padre cuando el campo no está enfocado (carga externa,
@@ -39,7 +44,7 @@ export function useMathInput(
   // siga enfocado (p. ej. "agregar ítem" limpia el campo y mantiene el foco).
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!focused || value === '') setText(value)
+    if (!focused || value === '') setText(toFieldText(value))
   }, [value, focused])
 
   const evaluated = evaluateExpression(text)
@@ -62,7 +67,7 @@ export function useMathInput(
     const result = evaluateExpression(text)
     if (result !== null) {
       const formatted = formatEvaluated(result, maxDecimals)
-      setText(formatted)
+      setText(toFieldText(formatted))
       onValueChange(formatted)
     } else if (text.trim() === '') {
       onValueChange('')

@@ -9,7 +9,6 @@ import { parseAmount, normalize } from '@/lib/wallet/compute'
 import { planTemplateSwitch } from '@/lib/wallet/templateSwitch'
 import { PlusIcon, TrashIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Dialog,
   DialogContent,
@@ -36,6 +35,7 @@ import {
   SelectItem
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { DecimalInput } from './fields'
 import { formatMoney } from './format'
 
 interface TemplateMigrationDialogProps {
@@ -357,14 +357,9 @@ export function TemplateMigrationDialog({
                           </button>
                         ))}
                       </div>
-                      <Input
+                      <DecimalInput
                         value={a.value}
-                        onChange={(e) =>
-                          updateAlloc(source.key, a.id, {
-                            value: e.target.value
-                          })
-                        }
-                        inputMode="decimal"
+                        onValueChange={(value) => updateAlloc(source.key, a.id, { value })}
                         placeholder={a.mode === 'percent' ? '0' : '0,00'}
                         className="w-20 shrink-0"
                       />

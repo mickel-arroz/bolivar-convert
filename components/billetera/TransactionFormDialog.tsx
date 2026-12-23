@@ -68,7 +68,7 @@ function commissionSummaryText(
 ): string {
   if (value <= 0 || !currency) return ''
   if (type === 'fixed') return `Comisión: ${formatMoney(value, currency)}`
-  const percent = `Comisión: ${formatPercent(value / 100, 2)}`
+  const percent = `Comisión: ${formatPercent(value / 100, { maxDecimals: 2 })}`
   return total > 0 ? `${percent} (${formatMoney(total, currency)})` : percent
 }
 

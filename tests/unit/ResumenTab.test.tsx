@@ -108,18 +108,11 @@ function renderTab(stateAccounts: Account[] = accounts) {
 }
 
 describe('ResumenTab — acciones en movimientos', () => {
-  it('cada transacción tiene editar y eliminar; cada traspaso, eliminar', () => {
-    renderTab()
-
-    expect(screen.getAllByRole('button', { name: 'Editar movimiento' })).toHaveLength(1)
-    expect(screen.getAllByRole('button', { name: 'Eliminar movimiento' })).toHaveLength(1)
-    expect(screen.getAllByRole('button', { name: 'Eliminar traspaso' })).toHaveLength(1)
-  })
-
   it('editar abre el mismo modal de edición con la transacción', () => {
     const { dialogs } = renderTab()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Editar movimiento' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Comida/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
 
     expect(dialogs.openEditTransaction).toHaveBeenCalledWith(tx)
   })
@@ -127,7 +120,8 @@ describe('ResumenTab — acciones en movimientos', () => {
   it('eliminar una transacción pide la confirmación de borrado', () => {
     renderTab()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar movimiento' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Comida/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
 
     expect(screen.getByTestId('delete-dialog')).toHaveTextContent('tx:t1')
   })
@@ -135,7 +129,8 @@ describe('ResumenTab — acciones en movimientos', () => {
   it('eliminar un traspaso pide la confirmación de borrado', () => {
     renderTab()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar traspaso' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Traspaso.*Efectivo/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
 
     expect(screen.getByTestId('delete-dialog')).toHaveTextContent('transfer:tr1')
   })

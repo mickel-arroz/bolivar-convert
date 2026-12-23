@@ -1,10 +1,11 @@
 'use client'
 
-import { ReactNode, useState } from 'react'
+import { useState } from 'react'
 import { getCurrency } from '@/constants/currencies'
 import { ShoppingListItem, WalletApi, monthKey, formatMonthLabel } from '@/hooks/useWallet'
 import { getCategoryIcon } from '@/constants/walletCategories'
 import { ExpenseCategorySelect } from './fields'
+import { DetailRow } from './DetailRow'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -33,15 +34,6 @@ interface ShoppingItemDetailDialogProps {
   wallet: WalletApi
   item: ShoppingListItem | null
   onEdit: (item: ShoppingListItem) => void
-}
-
-function Row({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3 py-1.5 text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="text-right font-medium tabular-nums">{value}</span>
-    </div>
-  )
 }
 
 export function ShoppingItemDetailDialog({
@@ -90,9 +82,9 @@ export function ShoppingItemDetailDialog({
                 <p className="whitespace-pre-line break-words text-foreground">{item.description}</p>
               </div>
             )}
-            <Row label="Precio" value={formatMoney(price, item.currency)} />
-            <Row label="Moneda" value={getCurrency(item.currency).label} />
-            <Row
+            <DetailRow label="Precio" value={formatMoney(price, item.currency)} />
+            <DetailRow label="Moneda" value={getCurrency(item.currency).label} />
+            <DetailRow
               label="Estado"
               value={
                 item.purchased ? (
@@ -103,7 +95,7 @@ export function ShoppingItemDetailDialog({
               }
             />
             {!item.purchased && (
-              <Row
+              <DetailRow
                 label="Categoría"
                 value={
                   category ? (
@@ -127,15 +119,15 @@ export function ShoppingItemDetailDialog({
             )}
             {item.purchased && item.purchase && (
               <>
-                <Row label="Cuenta" value={account?.name ?? 'Cuenta eliminada'} />
-                <Row label="Costo pagado" value={formatMoney(cost, item.currency)} />
+                <DetailRow label="Cuenta" value={account?.name ?? 'Cuenta eliminada'} />
+                <DetailRow label="Costo pagado" value={formatMoney(cost, item.currency)} />
                 {item.purchase.rate && (
-                  <Row
+                  <DetailRow
                     label="Tasa usada"
                     value={parseFloat(item.purchase.rate.value).toString()}
                   />
                 )}
-                <Row label="Fecha" value={formatDate(item.purchase.date)} />
+                <DetailRow label="Fecha" value={formatDate(item.purchase.date)} />
                 <div className="flex flex-col gap-1.5 py-2">
                   <span className="text-sm text-muted-foreground">Categoría</span>
                   <ExpenseCategorySelect

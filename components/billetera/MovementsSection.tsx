@@ -9,6 +9,9 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { TransferIcon, ListIcon, LayoutIcon, ChevronRightIcon } from '@/components/icons'
 import { WalletDialogs } from './dialogs'
+import { FeedItem } from './feed'
+import { formatDate } from './format'
+import { MovementDetailDialog } from './MovementDetailDialog'
 import { MovementRow } from './MovementRow'
 import { MovementListSkeleton } from './skeletons'
 import { DeleteMovementDialog, DeleteTarget } from './DeleteMovementDialog'
@@ -19,10 +22,26 @@ interface MovementsSectionProps {
   rates: Rates
 }
 
+/** `date` ya es el día de Caracas (AAAA-MM-DD) y la lista llega ordenada por él. */
+function groupByDay(items: FeedItem[]): { date: string; items: FeedItem[] }[] {
+  const days: { date: string; items: FeedItem[] }[] = []
+  for (const item of items) {
+    const last = days.at(-1)
+    if (last?.date === item.date) last.items.push(item)
+    else days.push({ date: item.date, items: [item] })
+  }
+  return days
+}
+
 export function MovementsSection({ wallet, dialogs, rates }: MovementsSectionProps) {
   const { state } = wallet
   const [page, setPage] = useState(1)
   const [pendingDelete, setPendingDelete] = useState<DeleteTarget>(null)
+  const [detail, setDetail] = useState<{ open: boolean; item: FeedItem | null; returnFocus: boolean }>({
+    open: false,
+    item: null,
+    returnFocus: true,
+  })
   const sectionRef = useRef<HTMLElement>(null)
 
   const accountById = useMemo(() => new Map(state.accounts.map((a) => [a.id, a])), [state.accounts])
@@ -45,6 +64,23 @@ export function MovementsSection({ wallet, dialogs, rates }: MovementsSectionPro
   const goToPage = (next: number) => {
     setPage(next)
     sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const closeDetail = (returnFocus: boolean) =>
+    setDetail((d) => ({ ...d, open: false, returnFocus }))
+
+  const editMovement = (item: FeedItem) => {
+    closeDetail(false)
+    if (item.kind === 'goalMovement') dialogs.openEditGoalMovement(item.id)
+    if (item.kind === 'tx') {
+      const tx = state.transactions.find((t) => t.id === item.id)
+      if (tx) dialogs.openEditTransaction(tx)
+    }
+  }
+
+  const deleteMovement = (item: FeedItem) => {
+    closeDetail(false)
+    if (item.kind !== 'budgetTransfer') setPendingDelete({ kind: item.kind, id: item.id })
   }
 
   return (
@@ -85,27 +121,37 @@ export function MovementsSection({ wallet, dialogs, rates }: MovementsSectionPro
           </CardContent>
         </Card>
       ) : (
-        <div className="flex flex-col gap-2">
-          {items.map((item) => (
-            <MovementRow
-              key={item.id}
-              item={item}
-              accountById={accountById}
-              categoryById={categoryById}
-              onEditTx={(id) => {
-                const tx = state.transactions.find((t) => t.id === id)
-                if (tx) dialogs.openEditTransaction(tx)
-              }}
-              onDeleteTx={(id) => setPendingDelete({ kind: 'tx', id })}
-              onDeleteTransfer={(id) => setPendingDelete({ kind: 'transfer', id })}
-              goalById={goalById}
-              onEditGoalMovement={dialogs.openEditGoalMovement}
-              onDeleteGoalMovement={(id) => setPendingDelete({ kind: 'goalMovement', id })}
-            />
+        <div className="flex flex-col gap-4">
+          {groupByDay(items).map((day) => (
+            <section
+              key={day.date}
+              aria-labelledby={`movimientos-${day.date}`}
+              className="flex flex-col gap-2"
+            >
+              <h3
+                id={`movimientos-${day.date}`}
+                className="text-xs font-semibold text-muted-foreground"
+              >
+                {formatDate(day.date)}
+              </h3>
+              <ul className="flex flex-col gap-2">
+                {day.items.map((item) => (
+                  <li key={item.id}>
+                    <MovementRow
+                      item={item}
+                      accountById={accountById}
+                      categoryById={categoryById}
+                      goalById={goalById}
+                      onOpen={() => setDetail({ open: true, item, returnFocus: true })}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
 
           {totalPages > 1 && (
-            <div className="mt-2 flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-3">
               <Button
                 variant="outline"
                 size="sm"
@@ -129,6 +175,16 @@ export function MovementsSection({ wallet, dialogs, rates }: MovementsSectionPro
           )}
         </div>
       )}
+
+      <MovementDetailDialog
+        open={detail.open}
+        onOpenChange={(open) => !open && closeDetail(true)}
+        returnFocus={detail.returnFocus}
+        item={items.find((i) => i.id === detail.item?.id) ?? detail.item}
+        state={state}
+        onEdit={editMovement}
+        onDelete={deleteMovement}
+      />
 
       <DeleteMovementDialog
         target={pendingDelete}

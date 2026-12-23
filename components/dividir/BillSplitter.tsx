@@ -26,6 +26,7 @@ import { formatMoney, formatPercent } from '@/lib/formatNumber'
 import { TrashIcon } from '@/components/icons'
 import { parseAmount } from '@/hooks/useBillSplitter'
 
+import { LastKnownRateNotice } from '@/components/LastKnownRateNotice'
 import { ToggleRow } from '@/components/dividir/ToggleRow'
 import { PersonCard } from '@/components/dividir/PersonCard'
 import { GrandTotalCard } from '@/components/dividir/GrandTotalCard'
@@ -35,7 +36,7 @@ import { TipConfigurator } from '@/components/dividir/TipConfigurator'
 /* ─── Main Component ─── */
 export function BillSplitter() {
   const uid = useId()
-  const { rates } = useRates()
+  const { rates, lastKnownDay, isOffline, loading } = useRates({ lastKnown: true })
 
   const {
     state,
@@ -103,6 +104,7 @@ export function BillSplitter() {
     lines.push('============================')
     lines.push(`Moneda : ${currencyMeta.label} (${symbol})`)
     lines.push(`Fecha  : ${dateStr}`)
+    if (lastKnownDay) lines.push(`Tasa   : ${lastKnownDay}`)
     lines.push('')
 
     // Per-person receipt blocks
@@ -197,6 +199,8 @@ export function BillSplitter() {
 
   return (
     <div className="flex flex-col gap-5 max-w-2xl mx-auto w-full animate-in fade-in slide-in-from-bottom-4 duration-500">
+
+      <LastKnownRateNotice day={lastKnownDay} isOffline={isOffline} loading={loading} />
 
       {/* ── Top bar: clear button ── */}
       {hasData && (

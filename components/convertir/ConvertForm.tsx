@@ -14,6 +14,7 @@ import {
   CopyIcon
 } from '@/components/icons'
 import { SectionHeader } from '@/components/SectionHeader'
+import { LastKnownRateNotice } from '@/components/LastKnownRateNotice'
 import { evaluateExpression } from '@/lib/mathExpression'
 import { toCopyableAmount } from '@/lib/copyAmount'
 import { formatMoney, formatNumber, formatRate } from '@/lib/formatNumber'
@@ -41,7 +42,7 @@ function parsePrefs(saved: string): ConvertPrefs {
 }
 
 export function ConvertForm() {
-  const { rates } = useRates()
+  const { rates, lastKnownDay, isOffline, loading } = useRates({ lastKnown: true })
   
   const [isMounted, setIsMounted] = useState(false)
   const [formData, setFormData] = useState<ConvertPrefs>(DEFAULT_PREFS)
@@ -115,6 +116,8 @@ export function ConvertForm() {
         title="Calculadora Dinámica"
         description="Ingresa un monto y obtén su valor convertido instantáneamente en todas las tasas del sistema."
       />
+
+      <LastKnownRateNotice day={lastKnownDay} isOffline={isOffline} loading={loading} />
 
       {/* Input Section */}
       <Card className="border-border/60 bg-card/50 backdrop-blur-sm overflow-hidden shadow-xl shadow-primary/5 py-0">

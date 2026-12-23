@@ -35,6 +35,7 @@ beforeEach(() => {
     isStale: false,
     isOffline: false,
     error: false,
+    lastKnownDay: null,
     fetchRates: vi.fn(),
     formatLastUpdate: (d: string) => d,
   })

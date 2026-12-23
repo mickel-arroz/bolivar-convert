@@ -405,7 +405,7 @@ describe('useWallet Hook', () => {
 
     act(() => void result.current.concludeBudgetMonth(prevMonth, curMonth, carryTo(carryovers)))
 
-    expect(result.current.state.concludedMonths).toContain(prevMonth)
+    expect(result.current.state.concludedMonths).toContain(`${DEFAULT_BUDGET_TEMPLATE_ID}:${prevMonth}`)
     const newBudget = result.current.state.budgets.find(
       (b) => b.categoryId === 'cat_food' && b.month === curMonth
     )
@@ -443,7 +443,7 @@ describe('useWallet Hook', () => {
         ])
       )
 
-      expect(result.current.state.concludedMonths).toContain(prevMonth)
+      expect(result.current.state.concludedMonths).toContain(`${DEFAULT_BUDGET_TEMPLATE_ID}:${prevMonth}`)
       expect(budgetOf(result, 'cat_food', curMonth)?.carryover).toBe('20')
       expect(budgetOf(result, 'cat_transport', curMonth)?.carryover).toBe('30')
       expect(budgetOf(result, 'cat_transport', curMonth)?.limit).toBe('50')
@@ -563,7 +563,7 @@ describe('useWallet Hook', () => {
       expect(close(bank, [30, 30])).toBe(false)
       expect(close(zelle, [30])).toBe(false)
       expect(close('', [30])).toBe(false)
-      expect(result.current.state.concludedMonths).not.toContain(prevMonth)
+      expect(result.current.state.concludedMonths).toEqual([])
       expect(result.current.state.goalContributions).toHaveLength(0)
 
       expect(close(bank, [30, 20])).toBe(true)
@@ -584,7 +584,7 @@ describe('useWallet Hook', () => {
       })
 
       expect(result.current.state.goalContributions).toHaveLength(0)
-      expect(result.current.state.concludedMonths).toContain(prevMonth)
+      expect(result.current.state.concludedMonths).toContain(`${DEFAULT_BUDGET_TEMPLATE_ID}:${prevMonth}`)
     })
   })
 

@@ -49,6 +49,7 @@ import { formatMoney, formatPercent } from './format'
 import { ConcludeMonthDialog } from './ConcludeMonthDialog'
 import { LooseMoneyDialog } from './LooseMoneyDialog'
 import { computeLooseMoney } from '@/lib/wallet/planMoney'
+import { isMonthConcluded, isMonthConcludedByAny } from '@/lib/wallet/templateSwitch'
 import { BudgetTemplatesDialog } from './BudgetTemplatesDialog'
 import { GoalFormDialog } from './GoalFormDialog'
 import { GoalDeleteDialog } from './GoalDeleteDialog'
@@ -174,7 +175,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
         .filter((b) => b.templateId === state.activeBudgetTemplateId)
         .map((b) => b.month)
     )
-    const past = [...months].filter((m) => m < month && !state.concludedMonths.includes(m)).sort()
+    const past = [...months].filter((m) => m < month && !isMonthConcluded(state.concludedMonths, state.activeBudgetTemplateId, m)).sort()
     return past.length > 0 ? past[past.length - 1] : null
   }, [state.budgets, state.activeBudgetTemplateId, state.concludedMonths, month])
 
@@ -240,6 +241,8 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
               <p className="text-xs text-muted-foreground">
                 Al concluir, el estimado pasa a {formatMonthLabel(month)} y el sobrante (o déficit) se
                 arrastra como extra.
+                {isMonthConcludedByAny(state.concludedMonths, pastMonth) &&
+                  ' Ya lo concluiste con otra plantilla: revisa que no repartas el mismo sobrante dos veces.'}
               </p>
             </div>
           </div>

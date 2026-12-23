@@ -414,6 +414,9 @@ export function budgetStatusForMonth(
 ): BudgetStatusRow[] {
   const accountById = new Map(input.accounts.map((a) => [a.id, a]))
   const categoryById = new Map(input.categories.map((c) => [c.id, c]))
+  const budgeted = new Set(
+    input.budgets.filter((b) => b.month === month).map((b) => `${b.templateId}|${b.categoryId}`)
+  )
   return input.budgets
     .filter((b) => b.month === month)
     .map((budget) => {
@@ -429,6 +432,8 @@ export function budgetStatusForMonth(
       for (const bt of input.budgetTransfers) {
         if (bt.toTemplateId !== budget.templateId || bt.toCategoryId !== budget.categoryId) continue
         if (bt.month !== month) continue
+        // Si la categoría de origen tiene presupuesto en esta plantilla, su gasto real ya cuenta ahí.
+        if (budgeted.has(`${budget.templateId}|${bt.fromCategoryId}`)) continue
         actual += normalize(parseAmount(bt.spent), bt.currency, budget.currency, rates, statsRateSource)
       }
       // El Déficit arrastrado cuenta como ya utilizado del mes.

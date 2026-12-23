@@ -21,6 +21,7 @@ import {
   type AccountPlanMoney,
 } from '@/lib/wallet/planMoney'
 import { settleCarryover, type MonthCloseAllocation } from '@/lib/wallet/monthClose'
+import { concludedKey, isCarryFixed, isMonthConcluded, templateBudgets } from '@/lib/wallet/templateSwitch'
 import {
   DEFAULT_DISPLAY_CURRENCY,
   clearLegacyNetWorthCurrency,
@@ -176,6 +177,8 @@ export interface BudgetTransferInput {
   extra: number
   spent: number
   currency: CurrencyId
+  /** Extra que sale del origen, en la moneda del origen. Si falta, es `extra`. */
+  sourceExtra?: number
 }
 
 /** Plan de ahorro: una alcancía, con Meta o sin ella. No está atado a un mes. */
@@ -560,7 +563,7 @@ export function planUndoPurchase(s: WalletState, itemId: string, rates: Rates): 
   const account = tx ? s.accounts.find((a) => a.id === tx.accountId) : undefined
   const month = monthKeyOf(item.purchase.date)
   const currentMonth = monthKeyOf(new Date())
-  if (!tx || !account || month === currentMonth || !s.concludedMonths.includes(month)) {
+  if (!tx || !account || month === currentMonth || !isCarryFixed(s, month)) {
     return { kind: 'plain' }
   }
 
@@ -650,7 +653,7 @@ export function planTransactionChange(
   const corrections: CarryoverCorrection[] = []
   let ratesMissing = false
   for (const { categoryId, month } of keys.values()) {
-    if (month === currentMonth || !s.concludedMonths.includes(month)) continue
+    if (month === currentMonth || !isCarryFixed(s, month)) continue
     const budget = s.budgets.find(
       (b) =>
         b.templateId === s.activeBudgetTemplateId &&
@@ -1698,9 +1701,9 @@ export function useWallet() {
         // Cada categoría arranca con el neto de todo lo que le llegó (y lo que ya tenía).
         for (const [idx, amount] of incoming) budgets[idx] = addToCarry(budgets[idx], amount)
 
-        const concludedMonths = s.concludedMonths.includes(fromMonth)
+        const concludedMonths = isMonthConcluded(s.concludedMonths, tid, fromMonth)
           ? s.concludedMonths
-          : [...s.concludedMonths, fromMonth]
+          : [...s.concludedMonths, concludedKey(tid, fromMonth)]
         return {
           ...s,
           budgets,
@@ -1772,6 +1775,7 @@ export function useWallet() {
         ...s,
         budgetTemplates: s.budgetTemplates.filter((t) => t.id !== id),
         budgets: s.budgets.filter((b) => b.templateId !== id),
+        concludedMonths: s.concludedMonths.filter((k) => !k.startsWith(`${id}:`)),
         activeBudgetTemplateId:
           s.activeBudgetTemplateId === id ? DEFAULT_BUDGET_TEMPLATE_ID : s.activeBudgetTemplateId,
       }
@@ -1779,34 +1783,54 @@ export function useWallet() {
   }, [])
 
   /**
-   * Activa una plantilla para el mes aplicando los traspasos dados: el `extra` se
-   * suma al carryover del destino y el `spent` se computa como gastado ahí (vía
-   * `BudgetTransfer`). No borra presupuestos de la plantilla anterior ni transacciones.
+   * Activa una plantilla para el mes. El `extra` de cada traspaso se mueve: sale del
+   * presupuesto de origen y entra al de destino. El `spent` cuenta como gastado en el
+   * destino (vía `BudgetTransfer`) y sustituye al de una activación anterior en el mismo
+   * mes. Si la plantilla no tiene presupuestos este mes, arranca con sus últimos estimados.
    */
   const applyBudgetTemplate = useCallback(
     (templateId: string, month: string, transfers: BudgetTransferInput[]) => {
       setState((s) => {
-        if (!s.budgetTemplates.some((t) => t.id === templateId)) return s
-        const extraByCategory: Record<string, number> = {}
-        for (const t of transfers) {
-          extraByCategory[t.toCategoryId] = (extraByCategory[t.toCategoryId] ?? 0) + t.extra
+        const fromId = s.activeBudgetTemplateId
+        if (templateId === fromId || !s.budgetTemplates.some((t) => t.id === templateId)) return s
+        const seeded: Budget[] = s.budgets.some((b) => b.templateId === templateId && b.month === month)
+          ? []
+          : templateBudgets(s.budgets, templateId, month).map(({ categoryId, limit, currency }) => ({
+              id: generateId(),
+              templateId,
+              categoryId,
+              month,
+              limit,
+              currency,
+              carryover: '0',
+            }))
+        const moved = new Map<string, number>()
+        const move = (tid: string, categoryId: string, amount: number) => {
+          const key = `${tid}|${categoryId}`
+          moved.set(key, (moved.get(key) ?? 0) + amount)
         }
-        const budgets = s.budgets.map((b) => {
-          if (b.templateId !== templateId || b.month !== month) return b
-          const add = extraByCategory[b.categoryId]
-          if (!add) return b
-          return { ...b, carryover: String(parseSigned(b.carryover) + add) }
+        for (const t of transfers) {
+          move(fromId, t.fromCategoryId, -(t.sourceExtra ?? t.extra))
+          move(templateId, t.toCategoryId, t.extra)
+        }
+        const budgets = [...s.budgets, ...seeded].map((b) => {
+          const amount = b.month === month ? moved.get(`${b.templateId}|${b.categoryId}`) : undefined
+          return amount ? addToCarry(b, amount) : b
+        })
+        const previous = s.budgetTransfers.flatMap((t) => {
+          if (t.toTemplateId !== templateId || t.month !== month || parseAmount(t.spent) === 0) return [t]
+          return parseSigned(t.extra) === 0 ? [] : [{ ...t, spent: '0' }]
         })
         const date = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Caracas' })
         const createdAt = new Date().toISOString()
         const budgetTransfers = [
-          ...s.budgetTransfers,
+          ...previous,
           ...transfers
             .filter((t) => t.extra !== 0 || t.spent !== 0)
             .map((t) => ({
               id: generateId(),
               month,
-              fromTemplateId: s.activeBudgetTemplateId,
+              fromTemplateId: fromId,
               fromCategoryId: t.fromCategoryId,
               toTemplateId: templateId,
               toCategoryId: t.toCategoryId,

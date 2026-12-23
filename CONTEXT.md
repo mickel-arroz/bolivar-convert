@@ -81,6 +81,10 @@ _Avoid_: distribución, asignación, cierre
 Una parte del Reparto del cierre con un destino: el arrastre de una categoría el mes siguiente (la misma u otra de la misma moneda), un Plan de ahorro de la misma moneda (solo un sobrante, y sale de la cuenta que se elija) o descartarla. El último tramo de una fila absorbe el redondeo de céntimos.
 _Avoid_: porción, división, partida
 
+**Plantilla de presupuesto**:
+Un grupo de presupuestos con nombre. Solo una está activa y solo sus presupuestos se ven. Cambiar de plantilla no toca cuentas, movimientos, Planes de ahorro ni compras: el gasto del mes cuenta una sola vez, en su categoría; el extra se mueve de una plantilla a la otra, no se copia; y cada plantilla concluye sus meses por separado.
+_Avoid_: grupo, perfil, versión
+
 ### Lista de compras
 
 **Lista de compras**:

@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Rates } from '@/constants/rates'
+import { CurrencyId } from '@/constants/currencies'
 import { WalletApi, BudgetTransferInput, formatMonthLabel } from '@/hooks/useWallet'
 import { getCategoryIcon } from '@/constants/walletCategories'
 import { parseAmount, normalize } from '@/lib/wallet/compute'
+import { planTemplateSwitch } from '@/lib/wallet/templateSwitch'
 import { PlusIcon, TrashIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -66,7 +68,7 @@ export function TemplateMigrationDialog({
   toTemplateId,
   month
 }: TemplateMigrationDialogProps) {
-  const { state, budgetStatusForMonth, applyBudgetTemplate } = wallet
+  const { state, applyBudgetTemplate } = wallet
   const [allocs, setAllocs] = useState<Record<string, Alloc[]>>({})
   const [confirmOpen, setConfirmOpen] = useState(false)
 
@@ -75,39 +77,59 @@ export function TemplateMigrationDialog({
     [state.categories]
   )
 
-  const toTemplate = state.budgetTemplates.find((t) => t.id === toTemplateId)
+  const toName =
+    state.budgetTemplates.find((t) => t.id === toTemplateId)?.name ?? 'la nueva plantilla'
+  const fromName =
+    state.budgetTemplates.find((t) => t.id === state.activeBudgetTemplateId)?.name ??
+    'la plantilla anterior'
 
-  const sources = useMemo(() => {
-    if (!open) return []
-    return budgetStatusForMonth(rates, month)
-      .map((r) => ({
-        categoryId: r.budget.categoryId,
-        name: r.categoryName,
-        icon: r.categoryIcon,
-        color: r.categoryColor,
-        currency: r.budget.currency,
-        extra: r.carryover,
-        spent: r.actual,
-        transferable: r.carryover - r.actual
-      }))
-      .filter((s) => Math.abs(s.transferable) > EPS)
-  }, [open, rates, month, budgetStatusForMonth])
+  const plan = useMemo(
+    () => (open ? planTemplateSwitch(state, toTemplateId, month, rates) : null),
+    [open, state, toTemplateId, month, rates]
+  )
+
+  // Un gasto resta, así que se muestra y reparte en negativo.
+  const sources = useMemo(
+    () =>
+      (plan?.sources ?? []).map((x) => {
+        const category = categoryById.get(x.categoryId)
+        return {
+          key: `${x.kind}:${x.categoryId}`,
+          kind: x.kind,
+          categoryId: x.categoryId,
+          name: category?.name ?? 'Desconocida',
+          icon: category?.icon ?? 'other',
+          color: category?.color,
+          currency: x.currency,
+          transferable: x.kind === 'spent' ? -x.amount : x.amount
+        }
+      }),
+    [plan, categoryById]
+  )
 
   const destinations = useMemo(
     () =>
-      state.budgets
-        .filter((b) => b.templateId === toTemplateId && b.month === month)
-        .map((b) => ({
-          categoryId: b.categoryId,
-          name: categoryById.get(b.categoryId)?.name ?? '—',
-          currency: b.currency
-        })),
-    [state.budgets, toTemplateId, month, categoryById]
+      (plan?.destinations ?? []).map((d) => ({
+        ...d,
+        name: categoryById.get(d.categoryId)?.name ?? '—'
+      })),
+    [plan, categoryById]
   )
 
+  // Al abrir, cada extra va entero a la misma categoría si existe en la plantilla nueva.
   useEffect(() => {
+    if (!open) return
+    const initial: Record<string, Alloc[]> = {}
+    for (const s of sources) {
+      if (s.kind !== 'extra' || !destinations.some((d) => d.categoryId === s.categoryId)) continue
+      initial[s.key] = [
+        { id: nextAllocId(), destCategoryId: s.categoryId, mode: 'percent', value: '100' }
+      ]
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (open) setAllocs({})
+    setAllocs(initial)
+    // Solo al abrir: recalcular con cada cambio borraría lo que el usuario repartió.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   const allocAmount = (transferable: number, a: Alloc): number => {
@@ -124,8 +146,8 @@ export function TemplateMigrationDialog({
     return a.mode === 'percent' ? v / 100 : v / Math.abs(transferable)
   }
 
-  const sumFor = (sourceCategoryId: string, transferable: number) =>
-    (allocs[sourceCategoryId] ?? []).reduce(
+  const sumFor = (sourceKey: string, transferable: number) =>
+    (allocs[sourceKey] ?? []).reduce(
       (acc, a) => acc + allocAmount(transferable, a),
       0
     )
@@ -133,11 +155,11 @@ export function TemplateMigrationDialog({
   const isOver = (transferable: number, sum: number) =>
     Math.abs(sum) > Math.abs(transferable) + EPS
   const anyOver = sources.some((s) =>
-    isOver(s.transferable, sumFor(s.categoryId, s.transferable))
+    isOver(s.transferable, sumFor(s.key, s.transferable))
   )
 
   const pendingSources = sources.filter(
-    (s) => Math.abs(s.transferable - sumFor(s.categoryId, s.transferable)) > EPS
+    (s) => Math.abs(s.transferable - sumFor(s.key, s.transferable)) > EPS
   )
 
   const setSourceAllocs = (
@@ -168,6 +190,23 @@ export function TemplateMigrationDialog({
   const removeAlloc = (categoryId: string, id: string) =>
     setSourceAllocs(categoryId, (prev) => prev.filter((a) => a.id !== id))
 
+  const toDestination = (amount: number, from: CurrencyId, to: CurrencyId) =>
+    normalize(amount, from, to, rates, state.statsRateSource)
+
+  // Sin tasa la conversión da 0 y el monto se perdería en silencio.
+  const ratesMissing =
+    !!plan?.ratesMissing ||
+    sources.some((s) =>
+      (allocs[s.key] ?? []).some((a) => {
+        const dest = destinations.find((d) => d.categoryId === a.destCategoryId)
+        return (
+          !!dest &&
+          allocFraction(s.transferable, a) > 0 &&
+          toDestination(1, s.currency, dest.currency) <= 0
+        )
+      })
+    )
+
   const handleApplyClick = () => {
     if (pendingSources.length > 0) {
       setConfirmOpen(true)
@@ -180,20 +219,21 @@ export function TemplateMigrationDialog({
     setConfirmOpen(false)
     const transfers: BudgetTransferInput[] = []
     for (const source of sources) {
-      for (const a of allocs[source.categoryId] ?? []) {
+      for (const a of allocs[source.key] ?? []) {
         if (!a.destCategoryId) continue
         const f = allocFraction(source.transferable, a)
         if (f <= 0) continue
         const dest = destinations.find((d) => d.categoryId === a.destCategoryId)
         if (!dest) continue
-        const toDest = (amount: number) =>
-          normalize(amount, source.currency, dest.currency, rates, state.statsRateSource)
+        const amount = source.transferable * f
+        const converted = toDestination(amount, source.currency, dest.currency)
         transfers.push({
           fromCategoryId: source.categoryId,
           toCategoryId: dest.categoryId,
-          extra: toDest(source.extra * f),
-          spent: toDest(source.spent * f),
-          currency: dest.currency
+          extra: source.kind === 'extra' ? converted : 0,
+          spent: source.kind === 'spent' ? -converted : 0,
+          currency: dest.currency,
+          sourceExtra: source.kind === 'extra' ? amount : 0
         })
       }
     }
@@ -207,12 +247,11 @@ export function TemplateMigrationDialog({
         <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              Activar «{toTemplate?.name ?? 'plantilla'}»
+              Activar «{toName}»
             </DialogTitle>
             <DialogDescription>
-              Reparte el extra y el gasto ya consumido de cada categoría de{' '}
-              {formatMonthLabel(month)} hacia las categorías de la nueva
-              plantilla (por % o monto fijo). Lo que no asignes se descarta.
+              Tus gastos de {formatMonthLabel(month)} ya cuentan solos en las categorías que
+              también están en «{toName}». Decide solo qué hacer con lo de abajo.
             </DialogDescription>
           </DialogHeader>
 
@@ -225,14 +264,14 @@ export function TemplateMigrationDialog({
 
             {sources.map((source) => {
               const Icon = getCategoryIcon(source.icon)
-              const list = allocs[source.categoryId] ?? []
-              const sum = sumFor(source.categoryId, source.transferable)
+              const list = allocs[source.key] ?? []
+              const sum = sumFor(source.key, source.transferable)
               const over = isOver(source.transferable, sum)
               const unassigned = source.transferable - sum
               const negative = source.transferable < 0
               return (
                 <div
-                  key={source.categoryId}
+                  key={source.key}
                   className="flex flex-col gap-2 rounded-lg border border-border/50 bg-muted/20 px-3 py-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -257,9 +296,12 @@ export function TemplateMigrationDialog({
                       {formatMoney(source.transferable, source.currency)}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    Extra: {formatMoney(source.extra, source.currency)} · Gastado:{' '}
-                    {formatMoney(source.spent, source.currency)}
+                  <p className="text-xs text-muted-foreground">
+                    {source.kind === 'spent'
+                      ? `Ya gastado. «${toName}» no tiene esta categoría: elige dónde cuenta.`
+                      : source.transferable < 0
+                        ? 'Déficit del mes anterior'
+                        : 'Extra del mes anterior'}
                   </p>
 
                   {list.map((a) => (
@@ -267,11 +309,11 @@ export function TemplateMigrationDialog({
                       key={a.id}
                       className="flex flex-wrap items-center gap-1.5"
                     >
-                      <div className="min-w-0 flex-1">
+                      <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                         <Select
                           value={a.destCategoryId}
                           onValueChange={(v) =>
-                            updateAlloc(source.categoryId, a.id, {
+                            updateAlloc(source.key, a.id, {
                               destCategoryId: v as string
                             })
                           }
@@ -302,7 +344,7 @@ export function TemplateMigrationDialog({
                             key={m}
                             type="button"
                             onClick={() =>
-                              updateAlloc(source.categoryId, a.id, { mode: m })
+                              updateAlloc(source.key, a.id, { mode: m })
                             }
                             className={cn(
                               'rounded-md px-2.5 py-1 text-xs font-bold transition-all',
@@ -318,7 +360,7 @@ export function TemplateMigrationDialog({
                       <Input
                         value={a.value}
                         onChange={(e) =>
-                          updateAlloc(source.categoryId, a.id, {
+                          updateAlloc(source.key, a.id, {
                             value: e.target.value
                           })
                         }
@@ -329,7 +371,7 @@ export function TemplateMigrationDialog({
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        onClick={() => removeAlloc(source.categoryId, a.id)}
+                        onClick={() => removeAlloc(source.key, a.id)}
                         aria-label="Quitar destino"
                       >
                         <TrashIcon className="size-4" />
@@ -341,7 +383,7 @@ export function TemplateMigrationDialog({
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => addAlloc(source.categoryId)}
+                      onClick={() => addAlloc(source.key)}
                       disabled={destinations.length === 0}
                     >
                       <PlusIcon className="size-4" /> Agregar destino
@@ -356,7 +398,11 @@ export function TemplateMigrationDialog({
                     >
                       {over
                         ? 'Excede lo disponible'
-                        : `Sin asignar: ${formatMoney(unassigned, source.currency)}`}
+                        : Math.abs(unassigned) <= EPS
+                          ? 'Todo repartido'
+                          : source.kind === 'extra'
+                            ? `Se queda en «${fromName}»: ${formatMoney(unassigned, source.currency)}`
+                            : `Sin asignar: ${formatMoney(unassigned, source.currency)}`}
                     </span>
                   </div>
                 </div>
@@ -365,8 +411,14 @@ export function TemplateMigrationDialog({
 
             {destinations.length === 0 && sources.length > 0 && (
               <p className="rounded-lg border border-dashed border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-muted-foreground">
-                La plantilla a activar no tiene presupuestos este mes, así que
-                no hay destinos: los saldos se descartarán.
+                «{toName}» no tiene presupuestos, así que no hay a dónde pasar estos
+                montos. El extra se queda en «{fromName}».
+              </p>
+            )}
+
+            {ratesMissing && (
+              <p className="rounded-lg border border-dashed border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+                Faltan tasas de cambio para convertir estos montos. Inténtalo cuando carguen.
               </p>
             )}
           </div>
@@ -375,7 +427,7 @@ export function TemplateMigrationDialog({
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Cancelar
             </Button>
-            <Button onClick={handleApplyClick} disabled={anyOver}>
+            <Button onClick={handleApplyClick} disabled={anyOver || ratesMissing}>
               Aplicar plantilla
             </Button>
           </DialogFooter>
@@ -387,9 +439,9 @@ export function TemplateMigrationDialog({
           <AlertDialogHeader>
             <AlertDialogTitle>Montos sin asignar</AlertDialogTitle>
             <AlertDialogDescription>
-              Estas categorías aún tienen saldo sin destino. Si continúas, esos
-              montos no se traspasarán a ninguna categoría de la nueva
-              plantilla: se eliminarán por completo.
+              El extra sin asignar se queda en «{fromName}» y lo tendrás ahí si vuelves. El
+              gasto sin asignar no contará en ningún presupuesto de «{toName}», pero sigue en
+              tus movimientos.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="flex flex-col gap-1.5">
@@ -397,10 +449,10 @@ export function TemplateMigrationDialog({
               const Icon = getCategoryIcon(source.icon)
               const unassigned =
                 source.transferable -
-                sumFor(source.categoryId, source.transferable)
+                sumFor(source.key, source.transferable)
               return (
                 <div
-                  key={source.categoryId}
+                  key={source.key}
                   className="flex items-center justify-between gap-2 rounded-lg border border-border/50 bg-muted/20 px-3 py-2"
                 >
                   <span className="flex min-w-0 items-center gap-2 text-sm font-bold">
@@ -408,7 +460,9 @@ export function TemplateMigrationDialog({
                       className="size-4 shrink-0"
                       style={source.color ? { color: source.color } : undefined}
                     />
-                    <span className="truncate">{source.name}</span>
+                    <span className="truncate">
+                      {source.name} ({source.kind === 'spent' ? 'gastado' : 'extra'})
+                    </span>
                   </span>
                   <span className="shrink-0 text-xs font-bold tabular-nums text-destructive">
                     {formatMoney(unassigned, source.currency)}

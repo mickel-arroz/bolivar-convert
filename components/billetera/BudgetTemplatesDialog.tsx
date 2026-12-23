@@ -27,6 +27,7 @@ import {
 import { cn } from '@/lib/utils'
 import { notify } from '@/lib/notify'
 import { BudgetTemplateFormDialog } from './BudgetTemplateFormDialog'
+import { planTemplateSwitch } from '@/lib/wallet/templateSwitch'
 import { TemplateMigrationDialog } from './TemplateMigrationDialog'
 
 interface BudgetTemplatesDialogProps {
@@ -37,8 +38,6 @@ interface BudgetTemplatesDialogProps {
   month: string
 }
 
-const EPS = 0.005
-
 export function BudgetTemplatesDialog({
   open,
   onOpenChange,
@@ -46,7 +45,7 @@ export function BudgetTemplatesDialog({
   rates,
   month,
 }: BudgetTemplatesDialogProps) {
-  const { state, budgetStatusForMonth, applyBudgetTemplate, removeBudgetTemplate } = wallet
+  const { state, applyBudgetTemplate, removeBudgetTemplate } = wallet
   const [form, setForm] = useState<{ open: boolean; editing: BudgetTemplate | null }>({
     open: false,
     editing: null,
@@ -68,10 +67,8 @@ export function BudgetTemplatesDialog({
 
   const handleActivate = (templateId: string) => {
     if (templateId === state.activeBudgetTemplateId) return
-    const hasTransferable = budgetStatusForMonth(rates, month).some(
-      (r) => Math.abs(r.carryover - r.actual) > EPS
-    )
-    if (hasTransferable) {
+    const plan = planTemplateSwitch(state, templateId, month, rates)
+    if (plan.sources.length > 0 || plan.ratesMissing) {
       setMigration({ open: true, toTemplateId: templateId })
     } else {
       applyBudgetTemplate(templateId, month, [])

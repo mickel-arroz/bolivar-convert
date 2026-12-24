@@ -1,8 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import HistoryPage from '@/app/historial/page'
 import { Billetera } from '@/components/billetera'
 import { ConvertForm } from '@/components/convertir/ConvertForm'
+import { useBillSplitter } from '@/hooks/useBillSplitter'
+import { useNavOrder } from '@/hooks/useNavOrder'
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
 
@@ -52,5 +54,19 @@ describe('con el almacenamiento del dispositivo bloqueado', () => {
     expect(await screen.findByRole('tab', { name: 'Resumen' })).toHaveAttribute('aria-selected', 'true')
     fireEvent.click(screen.getByRole('tab', { name: 'Presupuestos' }))
     expect(screen.getByRole('tab', { name: 'Presupuestos' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('la barra de navegación aparece y se puede reordenar', () => {
+    const { result } = renderHook(() => useNavOrder())
+    expect(result.current.isMounted).toBe(true)
+    const [first, second] = result.current.order
+    act(() => result.current.reorder(first, second))
+    expect(result.current.order.slice(0, 2)).toEqual([second, first])
+  })
+
+  it('Dividir Factura funciona', () => {
+    const { result } = renderHook(() => useBillSplitter())
+    act(() => result.current.setEqualSplitAmount('50'))
+    expect(result.current.state.equalSplitAmount).toBe('50')
   })
 })

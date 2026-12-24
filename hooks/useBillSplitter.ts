@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { CurrencyId } from '@/constants/currencies'
 import { Rates, type RateId } from '@/constants/rates'
 import { TAX_RATES, TipPercentage } from '@/constants/config'
+import { deviceStorage } from '@/lib/deviceStorage'
 
 /* ─── Types ─── */
 export interface ConsumedItem {
@@ -107,7 +108,7 @@ export function useBillSplitter() {
   // Hydrate from localStorage on mount
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY)
+      const raw = deviceStorage.get(STORAGE_KEY)
       if (raw) {
         const parsed: BillSplitterState = JSON.parse(raw)
         // Ensure igtfIncluded exists in parsed state for backwards compatibility
@@ -124,7 +125,7 @@ export function useBillSplitter() {
   // Persist on every state change (after mount)
   useEffect(() => {
     if (isMounted) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+      deviceStorage.set(STORAGE_KEY, JSON.stringify(state))
     }
   }, [state, isMounted])
 

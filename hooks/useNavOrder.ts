@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { arrayMove } from '@dnd-kit/sortable'
 import { NAV_ITEMS } from '@/constants/site'
+import { deviceStorage } from '@/lib/deviceStorage'
 
 /* ─── Storage ─── */
 const STORAGE_KEY = 'bolivar_nav_order_v2'
@@ -29,7 +30,7 @@ function reconcileOrder(saved: string[], available: string[] = DEFAULT_ORDER): s
 }
 
 function readOrder(key: string): string[] | null {
-  const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? 'null')
+  const parsed: unknown = JSON.parse(deviceStorage.get(key) ?? 'null')
   return Array.isArray(parsed) && parsed.every((h) => typeof h === 'string') ? parsed : null
 }
 
@@ -64,7 +65,7 @@ export function useNavOrder() {
   // Persistir en cada cambio (después del montaje)
   useEffect(() => {
     if (isMounted) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(order))
+      deviceStorage.set(STORAGE_KEY, JSON.stringify(order))
     }
   }, [order, isMounted])
 

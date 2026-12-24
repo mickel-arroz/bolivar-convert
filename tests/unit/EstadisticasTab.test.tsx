@@ -123,6 +123,18 @@ describe('EstadisticasTab — gráficas sin datos', () => {
   })
 })
 
+describe('EstadisticasTab — selectores', () => {
+  it('cada grupo dice qué elige y cuál opción está activa', () => {
+    renderTab(EMPTY)
+
+    const currency = screen.getByRole('group', { name: 'Mostrar en' })
+    expect(within(currency).getByRole('button', { name: '$', pressed: true })).toBeInTheDocument()
+    const rate = screen.getByRole('group', { name: 'Tasa del dólar' })
+    expect(within(rate).getByRole('button', { name: 'BCV', pressed: true })).toBeInTheDocument()
+    expect(within(rate).getByRole('button', { name: 'Binance', pressed: false })).toBeInTheDocument()
+  })
+})
+
 describe('EstadisticasTab — Planes de ahorro y Listas de compras', () => {
   it('resume el progreso hacia las Metas y detalla cada plan', () => {
     renderTab({

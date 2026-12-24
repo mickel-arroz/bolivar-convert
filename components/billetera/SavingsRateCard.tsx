@@ -61,14 +61,14 @@ export function SavingsRateCard({
             <span
               className={cn(
                 'text-4xl font-black tabular-nums',
-                overall < 0 ? 'text-destructive' : 'text-green-600 dark:text-green-400'
+                overall < 0 ? 'text-destructive' : 'text-green-700 dark:text-green-400'
               )}
             >
               {formatPercent(overall)}
             </span>
             <div className="flex min-w-0 flex-col gap-0.5">
               <p className="text-sm font-semibold">{headline(overall, timeRange)}</p>
-              <p className="text-xs text-muted-foreground tabular-nums">
+              <p className="text-xs text-muted-foreground wrap-anywhere tabular-nums">
                 Te quedaron {formatMoney(income - expense, currency)} de{' '}
                 {formatMoney(income, currency)}
               </p>

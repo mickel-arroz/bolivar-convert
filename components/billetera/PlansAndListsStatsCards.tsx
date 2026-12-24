@@ -39,14 +39,14 @@ function PlanRow({ plan }: { plan: SavingsPlanStat }) {
     <div data-testid="stats-plan-row" className="flex items-center gap-3 py-2.5">
       <ItemIcon icon={getAccountIcon(plan.icon)} color={color} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-semibold">{plan.name}</span>
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
+          <span className="min-w-0 flex-1 basis-24 truncate text-sm font-semibold">{plan.name}</span>
           {ratio === null ? (
             <span className="shrink-0 text-sm font-bold tabular-nums">
               {formatMoney(plan.saved, plan.currency)}
             </span>
           ) : reached ? (
-            <span className="flex shrink-0 items-center gap-1 rounded-full bg-green-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-green-700 dark:text-green-400">
+            <span className="flex shrink-0 items-center gap-1 rounded-full bg-green-500/15 px-2 py-0.5 text-xs font-bold text-green-800 dark:text-green-400">
               <CheckIcon className="size-3" />
               Meta alcanzada
             </span>
@@ -77,7 +77,7 @@ function PlanRow({ plan }: { plan: SavingsPlanStat }) {
           <span
             className={cn(
               'text-xs font-medium tabular-nums',
-              plan.contributed > 0 ? 'text-green-600 dark:text-green-400' : 'text-destructive'
+              plan.contributed > 0 ? 'text-green-700 dark:text-green-400' : 'text-destructive'
             )}
           >
             {signedMoney(plan.contributed, plan.currency)} en el periodo
@@ -121,7 +121,7 @@ export function SavingsPlansStatsCard({
               color="var(--wallet-green)"
             />
             <div className="flex min-w-0 flex-col gap-1">
-              <p className="text-sm font-bold tabular-nums">
+              <p className="text-sm font-bold wrap-anywhere tabular-nums">
                 {formatMoney(progress.saved, currency)} de {formatMoney(progress.target, currency)}
               </p>
               <p className="text-xs text-muted-foreground">

@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/select'
 import { useMathInput, formatPreview, toFieldText } from '@/hooks/useMathInput'
 
-const LABEL_CLASS = 'text-xs font-bold uppercase tracking-wider text-muted-foreground'
+const LABEL_CLASS = 'text-xs font-bold text-muted-foreground'
 
 /** Campo con etiqueta superior enlazada a su control, usado en los formularios de la billetera. */
 export function Field({
@@ -198,7 +198,7 @@ export function CommissionField({
               aria-pressed={type === o.id}
               disabled={disabled}
               className={cn(
-                'rounded-md px-3 py-1.5 text-sm font-bold transition-all',
+                'relative touch-target [--touch-inset-x:0px] rounded-md px-3 py-1.5 text-sm font-bold transition-all',
                 type === o.id
                   ? 'bg-background text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
@@ -296,7 +296,7 @@ export function CurrencyToggle({
           aria-pressed={value === c.id}
           disabled={disabled}
           className={cn(
-            'rounded-md py-1.5 text-sm font-bold transition-all disabled:cursor-not-allowed',
+            'relative touch-target [--touch-inset-x:0px] rounded-md py-1.5 text-sm font-bold transition-all disabled:cursor-not-allowed',
             value === c.id
               ? 'bg-background text-foreground shadow-sm'
               : 'text-muted-foreground hover:text-foreground'
@@ -430,10 +430,10 @@ export function TypeToggle({
           aria-pressed={value === o.id}
           disabled={disabled}
           className={cn(
-            'rounded-md py-1.5 text-sm font-bold transition-all disabled:cursor-not-allowed disabled:opacity-60',
+            'relative touch-target [--touch-inset-x:0px] rounded-md py-1.5 text-sm font-bold transition-all disabled:cursor-not-allowed disabled:opacity-60',
             value === o.id
               ? o.id === 'income'
-                ? 'bg-green-500/15 text-green-600 shadow-sm dark:text-green-400'
+                ? 'bg-green-500/15 text-green-700 shadow-sm dark:text-green-400'
                 : 'bg-destructive/15 text-destructive shadow-sm'
               : 'text-muted-foreground hover:text-foreground'
           )}

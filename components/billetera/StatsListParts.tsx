@@ -2,6 +2,7 @@ import type { CSSProperties, ComponentProps, ComponentType, ReactNode } from 're
 import { WALLET_COLORS, isDefaultColor } from '@/constants/walletColors'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { FittedAmount } from './FittedAmount'
 import { formatPercent } from './format'
 import type { TimeRange } from '@/hooks/useWallet'
 
@@ -87,10 +88,10 @@ export function ShareSummary({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+      <span className="text-xs font-bold text-muted-foreground">
         {label}
       </span>
-      <span className="text-2xl font-black tabular-nums">{amount}</span>
+      <FittedAmount size={1.5}>{amount}</FittedAmount>
       <span className="text-xs text-muted-foreground">{detail}</span>
       {note && <span className="text-xs text-muted-foreground">{note}</span>}
       {parts && <SharesBar parts={parts} />}
@@ -118,15 +119,17 @@ export function ShareRow({
   return (
     <div data-testid={testId} className="flex items-center gap-3 py-2.5">
       <ItemIcon icon={icon} color={color} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-semibold">{name}</span>
-        {detail && <span className="text-xs text-muted-foreground">{detail}</span>}
-      </div>
-      <div className="flex shrink-0 flex-col items-end">
-        <span className="text-sm font-bold tabular-nums">{amount}</span>
-        {share !== null && (
-          <span className="text-xs text-muted-foreground tabular-nums">{formatPercent(share)}</span>
-        )}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+        <div className="flex min-w-0 flex-1 basis-24 flex-col">
+          <span className="truncate text-sm font-semibold">{name}</span>
+          {detail && <span className="text-xs text-muted-foreground">{detail}</span>}
+        </div>
+        <div className="ml-auto flex flex-col items-end">
+          <span className="text-right text-sm font-bold wrap-anywhere tabular-nums">{amount}</span>
+          {share !== null && (
+            <span className="text-xs text-muted-foreground tabular-nums">{formatPercent(share)}</span>
+          )}
+        </div>
       </div>
     </div>
   )

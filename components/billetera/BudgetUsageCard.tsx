@@ -47,7 +47,7 @@ export function BudgetUsageCard({ rows, usage, timeRange, className }: BudgetUsa
             <p className="text-sm font-bold">
               Usado {formatPercent(usage.ratio)} del presupuesto total
             </p>
-            <p className="text-xs text-muted-foreground tabular-nums">
+            <p className="text-xs text-muted-foreground wrap-anywhere tabular-nums">
               {formatMoney(usage.spent, usage.currency)} de{' '}
               {formatMoney(usage.total, usage.currency)}
             </p>
@@ -58,7 +58,7 @@ export function BudgetUsageCard({ rows, usage, timeRange, className }: BudgetUsa
         </div>
 
         <div className="flex flex-col gap-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs font-bold text-muted-foreground">
             Más consumidos
           </span>
           {shown.map(({ row, spent, ratio, isOver }) => {

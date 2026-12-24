@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useWallet, Account, Transaction, TransactionType } from '@/hooks/useWallet'
 import { useRates } from '@/hooks/useRates'
 import { SectionHeader } from '@/components/SectionHeader'
@@ -19,6 +19,7 @@ import { GoalContributionDialog } from './GoalContributionDialog'
 import { TransferFormDialog } from './TransferFormDialog'
 import { CategoryManagerDialog } from './CategoryManagerDialog'
 import { BudgetFormDialog } from './BudgetFormDialog'
+import { NewExpenseShortcut } from './NewExpenseShortcut'
 import { FloatingExpenseButton, QuickActions } from './QuickActions'
 
 const ACTIVE_TAB_KEY = 'billetera_active_tab'
@@ -91,6 +92,13 @@ export function Billetera() {
 
   return (
     <>
+      <Suspense>
+        <NewExpenseShortcut
+          ready={wallet.isMounted}
+          hasAccounts={wallet.state.accounts.length > 0}
+          onRequest={dialogs.openNewTransaction}
+        />
+      </Suspense>
       <div className="flex flex-col gap-5 pb-2 animate-in fade-in duration-500">
         <SectionHeader title="Billetera" rates={ratesState} />
 

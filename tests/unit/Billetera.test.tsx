@@ -1,7 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { Billetera } from '@/components/billetera'
 import type { Account } from '@/hooks/useWallet'
+
+const nav = vi.hoisted(() => ({ params: new URLSearchParams() }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => nav.params }))
 
 const accounts = [
   { id: 'a1', name: 'Banco', currency: 'VES', icon: 'wallet', openingBalance: '100' },
@@ -34,15 +37,27 @@ async function renderBilletera(list: Account[] = accounts) {
       return body ? Response.json(body) : new Response('{}', { status: 503 })
     })
   )
-  render(<Billetera />)
-  await screen.findByRole('tablist')
+  const view = render(<Billetera />)
+  await screen.findByRole('tablist', { hidden: true })
+  return view
 }
 
 const plus = () => screen.getByRole('button', { name: 'Nuevo gasto' })
 const quickActions = () => within(screen.getByRole('group', { name: 'Registrar movimiento' }))
 
+/** Desmonta la app y espera a que las modales retiren sus entradas del historial. */
+async function closeApp() {
+  cleanup()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  await waitFor(() => expect(window.history.state?.__modalDepth ?? 0).toBe(0))
+  await new Promise((resolve) => setTimeout(resolve, 0))
+}
+
 beforeEach(() => localStorage.clear())
-afterEach(() => vi.unstubAllGlobals())
+afterEach(async () => {
+  await closeApp()
+  vi.unstubAllGlobals()
+})
 
 describe('Billetera — registrar desde cualquier pestaña', () => {
   it.each(TABS)('el «+» abre el modal en «Gasto» en %s', async (name) => {
@@ -98,5 +113,87 @@ describe('Billetera — registrar desde cualquier pestaña', () => {
     expect(quickActions().getByRole('button', { name: 'Gasto' })).toBeEnabled()
     expect(quickActions().getByRole('button', { name: 'Ingreso' })).toBeEnabled()
     expect(quickActions().getByRole('button', { name: 'Traspaso' })).toBeDisabled()
+  })
+})
+
+describe('Billetera — acceso directo «Nuevo gasto»', () => {
+  const dialog = () => screen.queryByRole('dialog', { name: 'Nuevo movimiento' })
+  const address = () => window.location.pathname + window.location.search
+
+  /** Llega a una dirección: al abrir la app o, si ya está abierta, dentro de la misma ventana. */
+  const arrive = (url: string) => {
+    window.history.pushState(null, '', url)
+    nav.params = new URLSearchParams(window.location.search)
+  }
+
+  beforeEach(() => arrive('/billetera'))
+
+  it('abre el modal en «Gasto»', async () => {
+    arrive('/billetera?nuevo=gasto')
+    await renderBilletera()
+
+    const modal = within(await screen.findByRole('dialog', { name: 'Nuevo movimiento' }))
+    expect(modal.getByRole('button', { name: 'Gasto' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('sin el acceso directo no abre nada', async () => {
+    await renderBilletera()
+    expect(dialog()).toBeNull()
+  })
+
+  it('recargar no lo reabre', async () => {
+    arrive('/billetera?nuevo=gasto')
+    await renderBilletera()
+    await screen.findByRole('dialog', { name: 'Nuevo movimiento' })
+    expect(address()).toBe('/billetera')
+
+    await closeApp()
+    arrive(address())
+    await renderBilletera()
+    expect(dialog()).toBeNull()
+  })
+
+  it('volver atrás lo cierra, se queda en la Billetera y no lo reabre', async () => {
+    arrive('/billetera?nuevo=gasto')
+    const { rerender } = await renderBilletera()
+    await waitFor(() => expect(window.history.state?.__modalDepth).toBe(1))
+
+    act(() => window.history.back())
+    await waitFor(() => expect(dialog()).toBeNull())
+    expect(address()).toBe('/billetera')
+
+    nav.params = new URLSearchParams(window.location.search)
+    rerender(<Billetera />)
+    expect(dialog()).toBeNull()
+  })
+
+  it('con la Billetera ya abierta, cada uso del acceso directo lo abre', async () => {
+    const { rerender } = await renderBilletera()
+
+    for (let use = 0; use < 2; use++) {
+      arrive('/billetera?nuevo=gasto')
+      rerender(<Billetera />)
+      await screen.findByRole('dialog', { name: 'Nuevo movimiento' })
+      expect(address()).toBe('/billetera')
+
+      nav.params = new URLSearchParams(window.location.search)
+      rerender(<Billetera />)
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+      await waitFor(() => expect(dialog()).toBeNull())
+    }
+  })
+
+  it('sin cuentas se queda en la Billetera sin modal, tampoco al crear la primera', async () => {
+    arrive('/billetera?nuevo=gasto')
+    await renderBilletera([])
+    expect(dialog()).toBeNull()
+    expect(address()).toBe('/billetera')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Nueva cuenta' }))
+    const form = within(await screen.findByRole('dialog'))
+    fireEvent.change(form.getByLabelText('Nombre'), { target: { value: 'Banco' } })
+    fireEvent.click(form.getByRole('button', { name: 'Crear cuenta' }))
+    await waitFor(() => expect(plus()).toBeEnabled())
+    expect(dialog()).toBeNull()
   })
 })

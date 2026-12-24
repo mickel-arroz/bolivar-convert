@@ -10,6 +10,7 @@ import { Header } from '@/components/navbar/Header'
 vi.mock('next/navigation', () => ({
   usePathname: () => '/',
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => null,
 }))
 vi.mock('@/components/navbar/AuthMenu', () => ({ AuthMenu: () => null }))
 vi.mock('@/components/historial/HistoryChart', () => ({ HistoryChart: () => null }))

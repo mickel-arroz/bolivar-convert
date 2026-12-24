@@ -45,7 +45,7 @@ const RATE_LABEL: Record<TransferRateSource, string> = {
   custom: 'Personalizada',
 }
 
-const POSITIVE = 'text-green-600 dark:text-green-400'
+const POSITIVE = 'text-green-700 dark:text-green-400'
 
 /** Los traspasos entre cuentas no se editan; los de presupuestos y los de un plan completado, nada. */
 function movementActions(item: FeedItem): { edit: boolean; remove: boolean } {

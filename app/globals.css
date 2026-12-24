@@ -93,6 +93,9 @@
   --wallet-gray: oklch(0.5 0 0);
   --scrollbar-thumb: oklch(0.556 0 0 / 0.4);
   --scrollbar-thumb-hover: oklch(0.556 0 0 / 0.65);
+  /* Luminosidad con la que un color elegido por la persona se lee como texto (ver `textColor`). */
+  --text-l-min: 0;
+  --text-l-max: 0.5;
   --radius: 0.625rem;
   /* Separación entre la barra del teléfono y el borde de abajo. */
   --nav-bottom: max(1rem, env(safe-area-inset-bottom));
@@ -145,6 +148,8 @@
   --wallet-purple: oklch(0.72 0.19 305);
   --wallet-pink: oklch(0.75 0.19 350);
   --wallet-gray: oklch(0.82 0 0);
+  --text-l-min: 0.72;
+  --text-l-max: 1;
   --scrollbar-thumb: oklch(0.708 0 0 / 0.4);
   --scrollbar-thumb-hover: oklch(0.708 0 0 / 0.65);
   --sidebar: oklch(0.205 0 0);
@@ -290,6 +295,16 @@ body::-webkit-scrollbar-track {
 }
 [data-sileo-description] {
   color: var(--muted-foreground) !important;
+}
+[data-sileo-title][data-state] {
+  color: oklch(from var(--_c) clamp(var(--text-l-min), l, var(--text-l-max)) c h);
+  text-transform: none;
+}
+/* El aviso mide 350 px y va pegado a la derecha: en pantallas angostas su borde izquierdo queda fuera. */
+@media (width < 23rem) {
+  [data-sileo-viewport] [data-sileo-description] {
+    padding-left: calc(1rem + 362px - 100vw);
+  }
 }
 [data-sileo-viewport] {
   z-index: 60 !important;

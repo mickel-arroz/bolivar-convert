@@ -89,16 +89,16 @@ export function ResumenTab({ wallet, rates, dialogs }: ResumenTabProps) {
           <Card>
             <CardContent className="flex flex-col gap-3">
               <div className="flex items-start justify-between gap-2">
-                <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="flex items-center gap-1 text-xs font-bold text-muted-foreground">
                   Patrimonio neto
                   <Popover>
                     <PopoverTrigger
                       aria-label="Cómo se calcula el patrimonio"
-                      className="inline-flex cursor-pointer rounded-full text-muted-foreground/70 hover:text-foreground"
+                      className="relative touch-target inline-flex cursor-pointer rounded-full text-muted-foreground hover:text-foreground"
                     >
                       <InfoIcon className="size-3.5" />
                     </PopoverTrigger>
-                    <PopoverContent align="start" className="text-xs font-medium normal-case tracking-normal">
+                    <PopoverContent align="start" className="text-xs font-medium">
                       Suma de todas tus cuentas convertida a{' '}
                       {getCurrency(netWorthCurrency).label.toLowerCase()} con la tasa actual.
                     </PopoverContent>
@@ -107,7 +107,12 @@ export function ResumenTab({ wallet, rates, dialogs }: ResumenTabProps) {
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     render={
-                      <Button variant="ghost" size="icon-sm" aria-label="Cambiar moneda del patrimonio">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Cambiar moneda del patrimonio"
+                        className="[--touch-inset-x:initial]"
+                      >
                         <DotsIcon className="size-4" />
                       </Button>
                     }

@@ -9,7 +9,7 @@ function MovementRowSkeleton() {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-card px-3 py-2.5">
       <div className="size-9 shrink-0 animate-pulse rounded-full bg-muted" />
-      <div className="flex flex-1 flex-col gap-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className={`${pulse} h-3.5 w-28`} />
         <div className={`${pulse} h-3 w-44 max-w-[70%]`} />
       </div>

@@ -25,5 +25,12 @@ export const DEFAULT_ACCOUNT_COLOR = 'var(--wallet-gray)'
 /** El gris por defecto de antes: categorías guardadas con él se siguen leyendo como «sin color». */
 const LEGACY_DEFAULT_COLOR = 'var(--muted-foreground)'
 
+/**
+ * El mismo color con el tono justo para leerse como texto en cada tema (4,5:1). Es solo para
+ * dibujar: lo guardado, los iconos y las barras conservan el color elegido.
+ */
+export const textColor = (color: string): string =>
+  `oklch(from ${color} clamp(var(--text-l-min), l, var(--text-l-max)) c h)`
+
 export const isDefaultColor = (value: string | undefined): boolean =>
   !value || value === DEFAULT_ACCOUNT_COLOR || value === LEGACY_DEFAULT_COLOR

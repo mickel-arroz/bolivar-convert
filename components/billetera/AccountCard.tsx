@@ -8,8 +8,8 @@ import { getCurrency } from '@/constants/currencies'
 import { getAccountIcon } from '@/constants/walletCategories'
 import { DEFAULT_ACCOUNT_COLOR } from '@/constants/walletColors'
 import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { AlertIcon, PencilIcon, TrashIcon, TargetIcon, WalletIcon } from '@/components/icons'
+import { AlertIcon, TargetIcon, WalletIcon } from '@/components/icons'
+import { EditDeleteButtons } from './EditDeleteButtons'
 import { FittedAmount } from './FittedAmount'
 import { formatMoney } from './format'
 
@@ -62,14 +62,7 @@ export function AccountCard({
               <p className="text-xs text-muted-foreground">{getCurrency(account.currency).label}</p>
             </div>
           </div>
-          <div className="flex items-center">
-            <Button variant="ghost" size="icon-sm" onClick={onEdit} aria-label="Editar cuenta">
-              <PencilIcon className="size-4" />
-            </Button>
-            <Button variant="ghost" size="icon-sm" onClick={onDelete} aria-label="Eliminar cuenta">
-              <TrashIcon className="size-4" />
-            </Button>
-          </div>
+          <EditDeleteButtons subject="cuenta" onEdit={onEdit} onDelete={onDelete} />
         </div>
 
         <div className="flex flex-col gap-0.5">
@@ -88,7 +81,7 @@ export function AccountCard({
                   className="rounded-full bg-muted/60 px-2.5 py-1 text-xs font-bold tabular-nums text-muted-foreground"
                 >
                   {formatMoney(c.value, c.currency)}{' '}
-                  <span className="font-medium opacity-70">{c.source}</span>
+                  <span className="font-medium">{c.source}</span>
                 </span>
               ))}
             </div>

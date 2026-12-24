@@ -3,7 +3,7 @@
 import { createElement, ReactNode } from 'react'
 import { Account, Category, Goal } from '@/hooks/useWallet'
 import { CATEGORY_ICON_MAP, ACCOUNT_ICON_MAP, getAccountIcon } from '@/constants/walletCategories'
-import { DEFAULT_ACCOUNT_COLOR } from '@/constants/walletColors'
+import { DEFAULT_ACCOUNT_COLOR, textColor } from '@/constants/walletColors'
 import {
   TransferIcon,
   TemplateIcon,
@@ -72,32 +72,32 @@ export function MovementRow({
         <span className="block min-w-0 flex-1 basis-28">
           <span className="block truncate text-sm font-bold">
             Traspaso a{' '}
-            <span style={to?.color ? { color: to.color } : undefined}>{to?.name ?? 'presupuesto'}</span>
+            <span style={to?.color ? { color: textColor(to.color) } : undefined}>{to?.name ?? 'presupuesto'}</span>
           </span>
           <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
             <FromIcon className="size-3 shrink-0" />
-            {from?.name ?? '—'}
+            <span className="truncate">{from?.name ?? '—'}</span>
             <span className="px-0.5">→</span>
             <ToIcon className="size-3 shrink-0" />
-            {to?.name ?? '—'}
+            <span className="truncate">{to?.name ?? '—'}</span>
           </span>
         </span>
         <span className="ml-auto block text-right">
           <span
             className={cn(
               'block text-sm font-black tabular-nums',
-              net < 0 ? 'text-destructive' : 'text-green-600 dark:text-green-400'
+              net < 0 ? 'text-destructive' : 'text-green-700 dark:text-green-400'
             )}
           >
             {formatMoney(net, bt.currency, { signed: true })}
           </span>
           {extra !== 0 && spent > 0 && (
-            <span className="block text-[11px] text-muted-foreground tabular-nums">
+            <span className="block text-xs text-muted-foreground tabular-nums">
               Extra {formatMoney(extra, bt.currency, { signed: true })}
             </span>
           )}
           {spent > 0 && (
-            <span className="block text-[11px] text-muted-foreground tabular-nums">
+            <span className="block text-xs text-muted-foreground tabular-nums">
               Gasto −{formatMoney(spent, bt.currency)}
             </span>
           )}
@@ -126,10 +126,10 @@ export function MovementRow({
           <span className="block truncate text-sm font-bold">Traspaso</span>
           <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
             <FromIcon className="size-3 shrink-0" />
-            {from?.name ?? '—'}
+            <span className="truncate">{from?.name ?? '—'}</span>
             <span className="px-0.5">→</span>
             <ToIcon className="size-3 shrink-0" />
-            {to?.name ?? '—'}
+            <span className="truncate">{to?.name ?? '—'}</span>
           </span>
         </span>
         <span className="ml-auto block text-right">
@@ -137,12 +137,12 @@ export function MovementRow({
             {to ? formatMoney(parseFloat(tr.toAmount), to.currency) : '—'}
           </span>
           {from && (
-            <span className="block text-[11px] text-muted-foreground tabular-nums">
+            <span className="block text-xs text-muted-foreground tabular-nums">
               −{formatMoney(parseFloat(tr.fromAmount), from.currency)}
             </span>
           )}
           {from && trCommission > 0 && (
-            <span className="block text-[11px] text-destructive tabular-nums">
+            <span className="block text-xs text-destructive tabular-nums">
               Comis. −{formatMoney(trCommission, from.currency)}
             </span>
           )}
@@ -171,10 +171,10 @@ export function MovementRow({
         >
           <span className="block min-w-0 flex-1 basis-28">
             <span className="block truncate text-sm font-bold">
-              <span style={{ color: goal?.color ?? DEFAULT_ACCOUNT_COLOR }}>
+              <span style={{ color: textColor(goal?.color ?? DEFAULT_ACCOUNT_COLOR) }}>
                 {goal?.name ?? 'Plan de ahorro'}
               </span>{' '}
-              → <span style={{ color: toAccent }}>{toGoal?.name ?? 'Plan de ahorro'}</span>
+              → <span style={{ color: textColor(toAccent) }}>{toGoal?.name ?? 'Plan de ahorro'}</span>
             </span>
             <span className="block truncate text-xs text-muted-foreground">
               Entre planes{m.note ? ` · ${m.note}` : ''}
@@ -184,7 +184,7 @@ export function MovementRow({
             <span className="block text-sm font-black tabular-nums">
               {goal ? formatMoney(m.amount, goal.currency) : formatNumber(m.amount)}
             </span>
-            <span className="block text-[11px] text-muted-foreground">Apartado</span>
+            <span className="block text-xs text-muted-foreground">Apartado</span>
           </span>
         </RowButton>
       )
@@ -208,19 +208,21 @@ export function MovementRow({
         <span className="block min-w-0 flex-1 basis-28">
           <span className="block truncate text-sm font-bold">
             {isIn ? 'Aporte a' : 'Retiro de'}{' '}
-            <span style={{ color: accent }}>{goal?.name ?? 'Plan de ahorro'}</span>
+            <span style={{ color: textColor(accent) }}>{goal?.name ?? 'Plan de ahorro'}</span>
           </span>
           <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
             <AccIcon className="size-3 shrink-0" />
-            {account?.name ?? '—'}
-            {m.note && <span className="truncate"> · {m.note}</span>}
+            <span className="truncate">
+              {account?.name ?? '—'}
+              {m.note && ` · ${m.note}`}
+            </span>
           </span>
         </span>
         <span className="ml-auto block text-right">
           <span className="block text-sm font-black tabular-nums">
             {account ? formatMoney(m.amount, account.currency) : formatNumber(m.amount)}
           </span>
-          <span className="block text-[11px] text-muted-foreground">{isIn ? 'Apartado' : 'Disponible'}</span>
+          <span className="block text-xs text-muted-foreground">{isIn ? 'Apartado' : 'Disponible'}</span>
         </span>
       </RowButton>
     )
@@ -241,7 +243,7 @@ export function MovementRow({
         <span
           className={cn(
             'flex size-9 shrink-0 items-center justify-center rounded-full',
-            isIncome ? 'bg-green-500/10 text-green-600 dark:text-green-400' : 'bg-muted text-muted-foreground'
+            isIncome ? 'bg-green-500/10 text-green-700 dark:text-green-400' : 'bg-muted text-muted-foreground'
           )}
           style={!isIncome && category?.color ? { color: category.color } : undefined}
         >
@@ -253,22 +255,24 @@ export function MovementRow({
         <span className="block truncate text-sm font-bold">{category?.name ?? 'Sin categoría'}</span>
         <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
           <AccIcon className="size-3 shrink-0" />
-          {account?.name ?? '—'}
-          {tx.note && <span className="truncate"> · {tx.note}</span>}
+          <span className="truncate">
+            {account?.name ?? '—'}
+            {tx.note && ` · ${tx.note}`}
+          </span>
         </span>
       </span>
       <span className="ml-auto block text-right">
         <span
           className={cn(
             'block text-sm font-black tabular-nums',
-            isIncome ? 'text-green-600 dark:text-green-400' : 'text-destructive'
+            isIncome ? 'text-green-700 dark:text-green-400' : 'text-destructive'
           )}
         >
           {isIncome ? '+' : '−'}
           {account ? formatMoney(parseFloat(tx.amount), account.currency) : formatNumber(parseFloat(tx.amount))}
         </span>
         {account && txCommission > 0 && (
-          <span className="block text-[11px] text-destructive tabular-nums">
+          <span className="block text-xs text-destructive tabular-nums">
             Comis. −{formatMoney(txCommission, account.currency)}
           </span>
         )}

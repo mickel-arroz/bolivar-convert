@@ -90,7 +90,7 @@ export function MovementsSection({ wallet, dialogs, rates }: MovementsSectionPro
       className="@container flex min-w-0 scroll-mt-24 flex-col gap-3"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h2 id="movimientos" className="mr-auto text-sm font-bold uppercase tracking-wider text-muted-foreground">
+        <h2 id="movimientos" className="mr-auto text-sm font-bold text-muted-foreground">
           Movimientos
         </h2>
         <Button

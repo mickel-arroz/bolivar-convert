@@ -26,7 +26,7 @@ export function AdviceCard({ title, text, loading = false }: AdviceCardProps) {
           <LightbulbIcon className="size-4" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs font-bold text-muted-foreground">
             {title}
           </span>
           {loading ? (

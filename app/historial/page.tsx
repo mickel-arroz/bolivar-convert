@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card"
 import { ChartConfig } from "@/components/ui/chart"
 import { RATES_METADATA } from '@/constants/rates'
+import { deviceStorage } from '@/lib/deviceStorage'
 import { ChartSkeleton } from '@/components/historial/ChartSkeleton'
 import { VisibilitySkeleton } from '@/components/historial/VisibilitySkeleton'
 import { ComparativaSkeleton } from '@/components/historial/ComparativaSkeleton'
@@ -42,7 +43,7 @@ const HISTORY_RATE_METADATA: Record<string, RateMetadata> = Object.values(RATES_
 
 function getSavedPrefs() {
   if (typeof window === 'undefined') return { range: '7d', activeLines: ['bcvUsd'] }
-  const saved = localStorage.getItem(PREFS_KEY)
+  const saved = deviceStorage.get(PREFS_KEY)
   if (saved) {
     try {
       const parsed = JSON.parse(saved)
@@ -78,7 +79,7 @@ export default function HistoryPage() {
   // Save preferences when they change
   useEffect(() => {
     if (mounted && !loading) {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ range, activeLines }))
+      deviceStorage.set(PREFS_KEY, JSON.stringify({ range, activeLines }))
     }
   }, [range, activeLines, loading, mounted])
 
@@ -161,7 +162,7 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="flex flex-col gap-8 pb-4 -mt-3 md:-mt-5 animate-in fade-in duration-500">
+    <div className="flex flex-col gap-5 pb-4 -mt-3 md:-mt-5 animate-in fade-in duration-500">
       <HistoryHeader />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
@@ -173,7 +174,7 @@ export default function HistoryPage() {
                 Bs. por divisa según fecha de valor.
               </CardDescription>
             </div>
-            <HistoryRangeSelector range={range} onRangeChange={handleRangeChange} />
+            <HistoryRangeSelector range={mounted ? range : null} onRangeChange={handleRangeChange} />
           </CardHeader>
           <CardContent className="flex-1 pb-4">
             {loading ? (

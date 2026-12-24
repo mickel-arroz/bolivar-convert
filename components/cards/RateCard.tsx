@@ -1,6 +1,8 @@
 import { ComponentProps, ReactNode } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
+import { FittedAmount } from '@/components/FittedAmount'
 import { cn } from '@/lib/utils'
+import { formatRate } from '@/lib/formatNumber'
 
 interface RateCardProps extends ComponentProps<typeof Card> {
   label: string
@@ -18,38 +20,19 @@ export function RateCard({
   colorClass,
   badge,
   percentageBadge,
-  className,
   ...props
 }: RateCardProps) {
   return (
-    <Card
-      className={cn(
-        'relative overflow-hidden group hover:shadow-lg transition-all duration-300 border-border/50 bg-linear-to-b from-card to-card/50',
-        className
-      )}
-      {...props}
-    >
-      <div className={cn('absolute top-0 left-0 w-full h-1', colorClass)}></div>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base font-semibold text-muted-foreground">
-          {label}
-        </CardTitle>
-        <div
-          className={cn(
-            'w-10 h-10 rounded-full flex items-center justify-center',
-            colorClass.replace('bg-', 'bg-').replace('/80', '/10') // Basic opacity replacement if standard tailwind class
-          )}
-        >
-          {icon}
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="flex items-baseline gap-3">
-          <span className="text-4xl font-extrabold tracking-tighter">
-            Bs.&nbsp;{rate}
-          </span>
+    <Card {...props}>
+      <CardContent className="flex flex-col gap-1.5">
+        <div className="flex items-center gap-2.5">
+          <div className={cn('flex size-9 shrink-0 items-center justify-center rounded-full', colorClass)}>
+            {icon}
+          </div>
+          <span className="mr-auto font-semibold text-muted-foreground">{label}</span>
           {percentageBadge}
         </div>
+        <FittedAmount size={2.5}>{formatRate(rate)}</FittedAmount>
         {badge}
       </CardContent>
     </Card>

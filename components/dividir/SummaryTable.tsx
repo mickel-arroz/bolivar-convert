@@ -16,18 +16,10 @@ import { CheckIcon, CopyIcon } from '@/components/icons'
 import { RateConversion } from '@/hooks/useBillSplitter'
 import { Rates } from '@/constants/rates'
 import { CurrencyId } from '@/constants/currencies'
-
-/* ─── Formatting helpers ─── */
-function fmt(n: number, decimals = 2): string {
-  return n.toLocaleString('es-VE', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  })
-}
+import { formatMoney } from '@/lib/formatNumber'
 
 export function SummaryTable({
   breakdowns,
-  symbol,
   rawTotal,
   tipValue,
   ivaValue,
@@ -44,7 +36,6 @@ export function SummaryTable({
   buildConversions,
 }: {
   breakdowns: { id: string; name: string; subtotal: number; tipShare: number; ivaShare: number; igtfShare: number; total: number }[]
-  symbol: string
   rawTotal: number
   tipValue: number
   ivaValue: number
@@ -65,7 +56,7 @@ export function SummaryTable({
   return (
     <div className="flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-4 duration-400">
       <div className="flex items-center justify-between">
-        <h2 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+        <h2 className="text-sm font-semibold text-muted-foreground">
           Resumen por persona
         </h2>
       </div>
@@ -74,28 +65,28 @@ export function SummaryTable({
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/30">
-              <TableHead className="font-black text-xs uppercase tracking-wider text-foreground pl-4">
+              <TableHead className="font-bold text-xs text-foreground pl-4">
                 Persona
               </TableHead>
-              <TableHead className="font-black text-xs uppercase tracking-wider text-foreground text-right">
+              <TableHead className="font-bold text-xs text-foreground text-right">
                 Consumo
               </TableHead>
               {!tipIncluded && tipValue > 0 && (
-                <TableHead className="font-black text-xs uppercase tracking-wider text-foreground text-right">
+                <TableHead className="font-bold text-xs text-foreground text-right">
                   Propina
                 </TableHead>
               )}
               {!ivaIncluded && (
-                <TableHead className="font-black text-xs uppercase tracking-wider text-foreground text-right">
+                <TableHead className="font-bold text-xs text-foreground text-right">
                   IVA
                 </TableHead>
               )}
               {showIgtf && (
-                <TableHead className="font-black text-xs uppercase tracking-wider text-foreground text-right">
+                <TableHead className="font-bold text-xs text-foreground text-right">
                   IGTF
                 </TableHead>
               )}
-              <TableHead className="font-black text-xs uppercase tracking-wider text-primary text-right pr-4">
+              <TableHead className="font-bold text-xs text-primary text-right pr-4">
                 Total
               </TableHead>
             </TableRow>
@@ -109,7 +100,7 @@ export function SummaryTable({
                   <TableCell className="pl-4">
                     <div className="flex items-center gap-2">
                       <div className="w-6 h-6 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-                        <span className="text-[10px] font-black text-primary uppercase">
+                        <span className="text-xs font-black text-primary uppercase">
                           {p.name.charAt(0)}
                         </span>
                       </div>
@@ -117,31 +108,31 @@ export function SummaryTable({
                     </div>
                   </TableCell>
                   <TableCell className="text-right font-mono text-sm">
-                    {symbol}{fmt(p.subtotal)}
+                    {formatMoney(p.subtotal, currency)}
                   </TableCell>
                   {!tipIncluded && tipValue > 0 && (
                     <TableCell className="text-right font-mono text-sm text-muted-foreground">
-                      {symbol}{fmt(p.tipShare)}
+                      {formatMoney(p.tipShare, currency)}
                     </TableCell>
                   )}
                   {!ivaIncluded && (
                     <TableCell className="text-right font-mono text-sm text-muted-foreground">
-                      {symbol}{fmt(p.ivaShare)}
+                      {formatMoney(p.ivaShare, currency)}
                     </TableCell>
                   )}
                   {showIgtf && (
                     <TableCell className="text-right font-mono text-sm text-muted-foreground">
-                      {symbol}{fmt(p.igtfShare)}
+                      {formatMoney(p.igtfShare, currency)}
                     </TableCell>
                   )}
                   <TableCell className="text-right font-mono font-black text-sm text-primary pr-4">
                     <div className="flex flex-col items-end gap-0.5">
-                      <span>{symbol}{fmt(p.total)}</span>
+                      <span>{formatMoney(p.total, currency)}</span>
                       {pConversions.length > 0 && (
                         <div className="flex flex-col items-end">
                           {pConversions.map((c) => (
-                            <span key={c.rateId} className="text-[10px] font-medium text-muted-foreground leading-tight">
-                              {c.symbol}{fmt(c.value)} {c.shortLabel}
+                            <span key={c.rateId} className="text-xs font-medium text-muted-foreground leading-tight">
+                              {formatMoney(c.value, c.currency)} {c.shortLabel}
                             </span>
                           ))}
                         </div>
@@ -155,29 +146,29 @@ export function SummaryTable({
 
           <TableFooter>
             <TableRow>
-              <TableCell className="pl-4 font-black text-[10px] uppercase tracking-wider">
+              <TableCell className="pl-4 font-bold text-xs">
                 Total
               </TableCell>
               <TableCell className="text-right font-mono font-bold text-sm">
-                {symbol}{fmt(rawTotal)}
+                {formatMoney(rawTotal, currency)}
               </TableCell>
               {!tipIncluded && tipValue > 0 && (
                 <TableCell className="text-right font-mono font-bold text-sm">
-                  {symbol}{fmt(tipValue)}
+                  {formatMoney(tipValue, currency)}
                 </TableCell>
               )}
               {!ivaIncluded && (
                 <TableCell className="text-right font-mono font-bold text-sm">
-                  {symbol}{fmt(ivaValue)}
+                  {formatMoney(ivaValue, currency)}
                 </TableCell>
               )}
               {showIgtf && (
                 <TableCell className="text-right font-mono font-bold text-sm">
-                  {symbol}{fmt(igtfValue)}
+                  {formatMoney(igtfValue, currency)}
                 </TableCell>
               )}
               <TableCell className="text-right font-mono font-black text-sm text-primary pr-4">
-                {symbol}{fmt(grandTotal)}
+                {formatMoney(grandTotal, currency)}
               </TableCell>
             </TableRow>
           </TableFooter>
@@ -192,8 +183,8 @@ export function SummaryTable({
       >
         {copied ? (
           <>
-            <CheckIcon className="w-4 h-4 text-green-500" />
-            <span className="text-green-500">Resumen copiado</span>
+            <CheckIcon className="w-4 h-4 text-green-700 dark:text-green-400" />
+            <span className="text-green-700 dark:text-green-400">Resumen copiado</span>
           </>
         ) : (
           <>

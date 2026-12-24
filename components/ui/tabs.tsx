@@ -31,7 +31,7 @@ function TabsTab({ className, ...props }: TabsPrimitive.Tab.Props) {
     <TabsPrimitive.Tab
       data-slot="tabs-tab"
       className={cn(
-        'inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm font-bold whitespace-nowrap transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/50 hover:text-foreground data-[active]:bg-background data-[active]:text-foreground data-[active]:shadow-sm',
+        'inline-flex flex-1 max-md:min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm font-bold whitespace-nowrap transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/50 hover:text-foreground data-[active]:bg-background data-[active]:text-foreground data-[active]:shadow-sm',
         className
       )}
       {...props}

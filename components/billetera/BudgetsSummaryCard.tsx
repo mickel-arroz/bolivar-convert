@@ -51,7 +51,7 @@ export function BudgetsSummaryCard({
           </span>
         </div>
 
-        <div className="flex items-end justify-between gap-2">
+        <div className="flex flex-wrap items-end justify-between gap-x-2">
           <span
             className={cn(
               'text-lg font-black tabular-nums',
@@ -79,7 +79,7 @@ export function BudgetsSummaryCard({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground tabular-nums sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums sm:grid-cols-4">
           {items.map((it) => (
             <span key={it.label}>
               {it.label}:{' '}
@@ -97,13 +97,13 @@ export function BudgetsSummaryCard({
           </p>
         )}
         {summary.converted && (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Hay presupuestos en distintas monedas: se suman convertidos a{' '}
             {getCurrency(cur).label.toLowerCase()} con la tasa configurada.
           </p>
         )}
         {summary.ratesMissing && (
-          <p className="text-[11px] text-destructive">
+          <p className="text-xs text-destructive">
             Falta una tasa de cambio: los presupuestos de otra moneda no están en esta suma.
           </p>
         )}

@@ -20,7 +20,7 @@ export function HistoryVisibility({
   return (
     <Card className="border-border/50">
       <CardHeader>
-        <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+        <CardTitle className="text-sm font-semibold text-muted-foreground">
           Visibilidad
         </CardTitle>
       </CardHeader>
@@ -56,7 +56,7 @@ export function HistoryVisibility({
               </div>
               <div className="flex flex-col items-start overflow-hidden">
                 <span className="text-sm font-bold truncate">{meta?.label || key}</span>
-                <span className="text-[10px] text-muted-foreground uppercase font-medium">
+                <span className="text-xs text-muted-foreground font-medium">
                   {meta?.sub || 'Otro'}
                 </span>
               </div>

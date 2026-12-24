@@ -98,11 +98,11 @@ function AccountDeleteContent({
               <div className="flex flex-col gap-1.5">
                 <p className="font-semibold">Tiene dinero en tus planes de ahorro</p>
                 {plans.map((p) => (
-                  <div key={p.goalId} className="flex justify-between gap-3">
+                  <div key={p.goalId} className="flex flex-wrap justify-between gap-x-3">
                     <span className="min-w-0 truncate text-muted-foreground">
                       {state.goals.find((g) => g.id === p.goalId)?.name ?? 'Plan'}
                     </span>
-                    <span className="shrink-0 font-semibold tabular-nums">
+                    <span className="ml-auto min-w-0 text-right font-semibold tabular-nums wrap-anywhere">
                       {formatMoney(p.amount, account.currency)}
                     </span>
                   </div>

@@ -26,8 +26,9 @@ import { AdviceCard } from './AdviceCard'
 import { CategoryStatsCard } from './CategoryStatsCard'
 import { SavingsRateCard } from './SavingsRateCard'
 import { BudgetUsageCard } from './BudgetUsageCard'
+import { FittedAmount } from '@/components/FittedAmount'
 import { CurrencyToggle } from './fields'
-import { formatMoney } from './format'
+import { formatCompact, formatMoney } from './format'
 import { SavingsPlansStatsCard, ShoppingListsStatsCard } from './PlansAndListsStatsCards'
 
 interface EstadisticasTabProps {
@@ -55,10 +56,6 @@ const chartConfig: ChartConfig = {
 
 const netWorthConfig: ChartConfig = {
   value: { label: 'Patrimonio', color: 'var(--rate-usd)' },
-}
-
-function compact(value: number): string {
-  return Number(value).toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 })
 }
 
 function fillsRow(index: number, count: number): boolean {
@@ -115,7 +112,7 @@ export function EstadisticasTab({ wallet }: EstadisticasTabProps) {
                 axisLine={false}
                 tickMargin={8}
                 width={48}
-                tickFormatter={(v) => compact(v as number)}
+                tickFormatter={(v) => formatCompact(v as number)}
               />
               <ChartTooltip content={<ChartTooltipContent />} />
               <Bar dataKey="income" fill="var(--color-income)" radius={[4, 4, 0, 0]} />
@@ -144,7 +141,7 @@ export function EstadisticasTab({ wallet }: EstadisticasTabProps) {
                 axisLine={false}
                 tickMargin={8}
                 width={48}
-                tickFormatter={(v) => compact(v as number)}
+                tickFormatter={(v) => formatCompact(v as number)}
               />
               <ChartTooltip content={<ChartTooltipContent />} />
               <Area
@@ -236,23 +233,28 @@ export function EstadisticasTab({ wallet }: EstadisticasTabProps) {
   // Moneda y fuente de tasa: arriba de todo, también mientras cargan las cifras.
   const selectors = (
     <div className="flex flex-wrap items-center gap-3">
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+      <div role="group" aria-labelledby="stats-currency" className="flex items-center gap-2">
+        <span id="stats-currency" className="text-xs font-bold text-muted-foreground">
           Mostrar en
         </span>
-        <div className="w-32">
+        <div className="w-40">
           <CurrencyToggle value={cur} onChange={setDisplayCurrency} />
         </div>
       </div>
-      <div className="flex items-center gap-1 rounded-lg bg-muted/50 p-1">
+      <div
+        role="group"
+        aria-label="Tasa del dólar"
+        className="flex items-center gap-1 rounded-lg bg-muted/50 p-1"
+      >
         {(['bcvUsd', 'binanceUsdAvg'] as const).map((src) => (
           <Button
             key={src}
             variant="ghost"
             size="sm"
             onClick={() => setStatsRateSource(src)}
+            aria-pressed={state.statsRateSource === src}
             className={cn(
-              'h-7 px-2.5 text-[10px] font-bold uppercase tracking-wider',
+              'text-xs font-bold',
               state.statsRateSource === src && 'bg-background shadow-sm'
             )}
           >
@@ -291,31 +293,29 @@ export function EstadisticasTab({ wallet }: EstadisticasTabProps) {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Card>
           <CardContent className="flex flex-col gap-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Ingresos</span>
-            <span className="text-lg font-black tabular-nums text-green-600 dark:text-green-400">
+            <span className="text-xs font-bold text-muted-foreground">Ingresos</span>
+            <FittedAmount size={1.125} className="text-green-700 dark:text-green-400">
               {formatMoney(stats.incomeVsExpense.income, cur)}
-            </span>
+            </FittedAmount>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="flex flex-col gap-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Gastos</span>
-            <span className="text-lg font-black tabular-nums text-destructive">
+            <span className="text-xs font-bold text-muted-foreground">Gastos</span>
+            <FittedAmount size={1.125} className="text-destructive">
               {formatMoney(stats.incomeVsExpense.expense, cur)}
-            </span>
+            </FittedAmount>
           </CardContent>
         </Card>
         <Card className="col-span-2 sm:col-span-1">
           <CardContent className="flex flex-col gap-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Balance</span>
-            <span
-              className={cn(
-                'text-lg font-black tabular-nums',
-                balance < 0 ? 'text-destructive' : 'text-foreground'
-              )}
+            <span className="text-xs font-bold text-muted-foreground">Balance</span>
+            <FittedAmount
+              size={1.125}
+              className={balance < 0 ? 'text-destructive' : 'text-foreground'}
             >
               {formatMoney(balance, cur)}
-            </span>
+            </FittedAmount>
           </CardContent>
         </Card>
       </div>
@@ -347,7 +347,7 @@ export function EstadisticasTab({ wallet }: EstadisticasTabProps) {
         </div>
       )}
 
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Las estadísticas convierten todas las monedas a {getCurrency(cur).label.toLowerCase()} usando la
         tasa actual (no la tasa histórica de cada movimiento).
       </p>

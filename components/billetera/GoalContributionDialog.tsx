@@ -6,6 +6,7 @@ import { getCurrency } from '@/constants/currencies'
 import { getAccountIcon } from '@/constants/walletCategories'
 import { CheckIcon, TransferIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { Segmented } from '@/components/ui/segmented'
 import { Input } from '@/components/ui/input'
 import {
   Dialog,
@@ -288,23 +289,16 @@ export function GoalContributionDialog({
         </DialogHeader>
 
         {editing?.direction !== 'transfer' && (
-          <div className={cn('mb-4 grid gap-1 rounded-lg bg-muted/50 p-1', editing ? 'grid-cols-2' : 'grid-cols-3')}>
-            {(editing ? (['in', 'out'] as const) : (['in', 'out', 'transfer'] as const)).map((o) => (
-              <button
-                key={o}
-                type="button"
-                onClick={() => (editing ? setDirection(o) : changeDirection(o))}
-                className={cn(
-                  'rounded-md py-1.5 text-sm font-bold transition-all',
-                  direction === o
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {SUBMIT_LABEL[o]}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Qué hacer con el dinero"
+            className={cn('mb-4 grid', editing ? 'grid-cols-2' : 'grid-cols-3')}
+            value={direction}
+            onChange={(o) => (editing ? setDirection(o) : changeDirection(o))}
+            options={(editing ? (['in', 'out'] as const) : (['in', 'out', 'transfer'] as const)).map((id) => ({
+              id,
+              label: SUBMIT_LABEL[id],
+            }))}
+          />
         )}
 
         {direction === 'transfer' && eligibleGoals.length < 2 ? (
@@ -333,7 +327,7 @@ export function GoalContributionDialog({
                 <Button
                   variant="outline"
                   size="icon-sm"
-                  className="self-center"
+                  className="self-center touch-target-isolated"
                   onClick={swapPlans}
                   aria-label="Invertir los planes"
                 >
@@ -394,7 +388,7 @@ export function GoalContributionDialog({
               <Button
                 variant="outline"
                 size="sm"
-                className="-mt-1 self-start"
+                className="-mt-1 h-auto min-h-7 max-w-full self-start whitespace-normal text-left wrap-anywhere"
                 onClick={() => setMoveAll(true)}
                 disabled={movable <= 0}
                 aria-pressed={movingAll}
@@ -420,32 +414,32 @@ export function GoalContributionDialog({
               <div className="flex flex-col gap-3 rounded-xl border border-border/60 bg-muted/30 p-3 text-sm">
                 {transferParts && (
                   <div data-testid="plan-transfer-parts" className="flex flex-col gap-2">
-                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    <p className="text-xs font-bold text-muted-foreground">
                       De dónde sale
                     </p>
                     {transferParts.map((part) => {
                       const account = state.accounts.find((a) => a.id === part.accountId)
                       const Icon = getAccountIcon(account?.icon)
                       return (
-                        <div key={part.accountId} className="flex items-center justify-between gap-3">
+                        <div key={part.accountId} className="flex flex-wrap items-center justify-between gap-x-3">
                           <span className="flex min-w-0 items-center gap-2">
                             <Icon className="size-4 shrink-0 text-muted-foreground" />
                             <span className="truncate">{account?.name ?? 'Cuenta'}</span>
                           </span>
-                          <span className="shrink-0 tabular-nums">
+                          <span className="ml-auto min-w-0 text-right tabular-nums wrap-anywhere">
                             {formatMoney(part.amount, goal.currency)}
                           </span>
                         </div>
                       )
                     })}
-                    <div className="flex items-center justify-between gap-3 border-t border-dashed border-border pt-2 font-black">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-dashed border-border pt-2 font-black">
                       <span>Total a mover</span>
-                      <span className="shrink-0 tabular-nums">{formatMoney(amountNum, goal.currency)}</span>
+                      <span className="ml-auto min-w-0 text-right tabular-nums wrap-anywhere">{formatMoney(amountNum, goal.currency)}</span>
                     </div>
                   </div>
                 )}
                 <div className="flex flex-col gap-1">
-                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  <p className="text-xs font-bold text-muted-foreground">
                     {transferParts ? 'Cómo quedan los planes' : 'Ahorrado hoy'}
                   </p>
                   {[
@@ -455,9 +449,9 @@ export function GoalContributionDialog({
                     if (!plan) return null
                     const saved = savedIn(plan.id)
                     return (
-                      <div key={plan.id} className="flex items-center justify-between gap-3">
+                      <div key={plan.id} className="flex flex-wrap items-center justify-between gap-x-3">
                         <span className="min-w-0 truncate text-muted-foreground">{plan.name}</span>
-                        <span className="shrink-0 tabular-nums">
+                        <span className="ml-auto min-w-0 text-right tabular-nums wrap-anywhere">
                           {transferParts ? (
                             <>
                               <span className="text-muted-foreground">
@@ -481,29 +475,29 @@ export function GoalContributionDialog({
               </div>
             ) : (
               <div className="rounded-xl border border-border/60 bg-muted/30 p-3 text-sm">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-3">
                   <span className="text-muted-foreground">Ahorrado en el plan</span>
-                  <span className="font-black tabular-nums">{formatMoney(goalBalance, goal.currency)}</span>
+                  <span className="ml-auto min-w-0 text-right font-black tabular-nums wrap-anywhere">{formatMoney(goalBalance, goal.currency)}</span>
                 </div>
                 {target > 0 && (
-                  <div className="mt-1 flex items-center justify-between">
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
                     <span className="text-muted-foreground">Restante para la meta</span>
                     {isGoalReached(goalBalance, target) ? (
-                      <span className="flex items-center gap-1 font-black text-green-600 dark:text-green-400">
+                      <span className="flex items-center gap-1 font-black text-green-700 dark:text-green-400">
                         <CheckIcon className="size-3.5 shrink-0" />
                         Meta alcanzada
                       </span>
                     ) : (
-                      <span data-testid="plan-remaining" className="font-black tabular-nums">
+                      <span data-testid="plan-remaining" className="ml-auto min-w-0 text-right font-black tabular-nums wrap-anywhere">
                         {formatMoney(target - goalBalance, goal.currency)}
                       </span>
                     )}
                   </div>
                 )}
                 {direction === 'out' && (
-                  <div className="mt-1 flex items-center justify-between">
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
                     <span className="text-muted-foreground">Puedes retirar hacia esta cuenta</span>
-                    <span data-testid="plan-withdrawable" className="font-black tabular-nums">
+                    <span data-testid="plan-withdrawable" className="ml-auto min-w-0 text-right font-black tabular-nums wrap-anywhere">
                       {formatMoney(withdrawable, goal.currency)}
                     </span>
                   </div>

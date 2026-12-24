@@ -59,9 +59,9 @@ describe('AccountCard', () => {
       renderCard(4000, 0, { rates: RATES })
 
       const chips = screen.getByTestId('account-conversions')
-      expect(chips).toHaveTextContent('$ 100.00 BCV')
-      expect(chips).toHaveTextContent('€ 80.00 BCV')
-      expect(chips).toHaveTextContent('$ 50.00 Binance')
+      expect(chips).toHaveTextContent('$ 100,00 BCV')
+      expect(chips).toHaveTextContent('€ 80,00 BCV')
+      expect(chips).toHaveTextContent('$ 50,00 Binance')
     })
 
     it('una cuenta en dólares muestra bolívares BCV y Binance', () => {
@@ -76,7 +76,7 @@ describe('AccountCard', () => {
       renderCard(10, 0, { rates: RATES, account: { ...account, currency: 'EUR' } })
 
       const chips = screen.getByTestId('account-conversions')
-      expect(chips).toHaveTextContent('$ 12.50 BCV')
+      expect(chips).toHaveTextContent('$ 12,50 BCV')
       expect(chips).toHaveTextContent('Bs. 500,00 BCV')
     })
 
@@ -95,7 +95,7 @@ describe('AccountCard', () => {
     it('convierten el Disponible, no el saldo total', () => {
       // 700 disponibles de 1000 (300 en planes): se convierten los 700.
       renderCard(700, 300, { rates: RATES })
-      expect(screen.getByTestId('account-conversions')).toHaveTextContent('$ 17.50 BCV')
+      expect(screen.getByTestId('account-conversions')).toHaveTextContent('$ 17,50 BCV')
     })
 
     it('sin tasas la tarjeta se ve como siempre', () => {

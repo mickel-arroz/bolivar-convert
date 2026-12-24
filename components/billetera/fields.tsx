@@ -1,11 +1,24 @@
-import { ReactNode } from 'react'
+import { ComponentProps, ReactNode, useId, useState } from 'react'
+import { Field as FieldPrimitive } from '@base-ui/react/field'
 import { CURRENCIES, CurrencyId } from '@/constants/currencies'
 import { Category, TransactionType, CommissionType } from '@/hooks/useWallet'
-import { WALLET_COLORS, DEFAULT_ACCOUNT_COLOR, isDefaultColor } from '@/constants/walletColors'
+import {
+  WALLET_COLORS,
+  WALLET_COLOR_NAMES,
+  DEFAULT_ACCOUNT_COLOR,
+  isDefaultColor,
+} from '@/constants/walletColors'
 import { CheckIcon } from '@/components/icons'
-import { CATEGORY_ICON_KEYS, getCategoryIcon, userCategories } from '@/constants/walletCategories'
+import {
+  CATEGORY_ICON_KEYS,
+  getAccountIcon,
+  getCategoryIcon,
+  iconName,
+  userCategories,
+} from '@/constants/walletCategories'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
+import { Segmented } from '@/components/ui/segmented'
 import {
   Select,
   SelectTrigger,
@@ -13,30 +26,52 @@ import {
   SelectContent,
   SelectItem,
 } from '@/components/ui/select'
-import { useMathInput, formatPreview } from '@/hooks/useMathInput'
+import { useMathInput, formatPreview, toFieldText } from '@/hooks/useMathInput'
 
-/** Campo con etiqueta superior, usado en los formularios de la billetera. */
+const LABEL_CLASS = 'text-xs font-bold text-muted-foreground'
+
+/** Campo con etiqueta superior enlazada a su control, usado en los formularios de la billetera. */
 export function Field({
   label,
   children,
   hint,
   preview,
+  group,
 }: {
   label: string
   children: ReactNode
   hint?: string
   /** Nodo alineado a la derecha, en la misma fila que el label (p. ej. resultado). */
   preview?: ReactNode
+  /** El campo no es un único control (botones, cuadrículas…): la etiqueta nombra al grupo. */
+  group?: boolean
 }) {
-  return (
-    <div className="flex flex-col gap-1.5">
+  const groupLabelId = useId()
+  const className = 'flex flex-col gap-1.5'
+  const content = (
+    <>
       <div className="flex min-h-4 items-center justify-between gap-2">
-        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</span>
+        {group ? (
+          <span id={groupLabelId} className={LABEL_CLASS}>
+            {label}
+          </span>
+        ) : (
+          <FieldPrimitive.Label nativeLabel={false} render={<span />} className={LABEL_CLASS}>
+            {label}
+          </FieldPrimitive.Label>
+        )}
         {preview}
       </div>
       {children}
       {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+    </>
+  )
+  return group ? (
+    <div role="group" aria-labelledby={groupLabelId} className={className}>
+      {content}
     </div>
+  ) : (
+    <FieldPrimitive.Root className={className}>{content}</FieldPrimitive.Root>
   )
 }
 
@@ -102,6 +137,33 @@ export function AmountField({
   )
 }
 
+/**
+ * Campo decimal sin operaciones: entrega lo escrito tal cual. El valor se ve con coma,
+ * salvo mientras se escribe, que no se reescribe.
+ */
+export function DecimalInput({
+  value,
+  onValueChange,
+  ...props
+}: Omit<ComponentProps<typeof Input>, 'value' | 'onChange' | 'onBlur' | 'type' | 'inputMode'> & {
+  value: string
+  onValueChange: (value: string) => void
+}) {
+  const [typed, setTyped] = useState<string | null>(null)
+  return (
+    <Input
+      {...props}
+      inputMode="decimal"
+      value={typed === value ? value : toFieldText(value)}
+      onChange={(e) => {
+        setTyped(e.target.value)
+        onValueChange(e.target.value)
+      }}
+      onBlur={() => setTyped(null)}
+    />
+  )
+}
+
 /** Campo de comisión (costo) opcional con toggle porcentual/fijo y soporte de operaciones matemáticas. */
 export function CommissionField({
   label = 'Comisión',
@@ -135,24 +197,15 @@ export function CommissionField({
       preview={showPreview ? <AmountPreview value={evaluated!} /> : undefined}
     >
       <div className="flex gap-2">
-        <div className="grid shrink-0 grid-cols-2 gap-1 rounded-lg bg-muted/50 p-1">
-          {options.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() => onTypeChange(o.id)}
-              disabled={disabled}
-              className={cn(
-                'rounded-md px-3 py-1.5 text-sm font-bold transition-all',
-                type === o.id
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label={`Tipo de ${label.toLowerCase()}`}
+          className="grid shrink-0 grid-cols-2"
+          optionClassName="px-3"
+          value={type}
+          onChange={onTypeChange}
+          options={options}
+          disabled={disabled}
+        />
         <Input
           {...inputProps}
           placeholder={type === 'percent' ? '0' : '0,00'}
@@ -232,23 +285,48 @@ export function CurrencyToggle({
   disabled?: boolean
 }) {
   return (
-    <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted/50 p-1">
-      {CURRENCIES.map((c) => (
-        <button
-          key={c.id}
-          type="button"
-          onClick={() => onChange(c.id)}
-          disabled={disabled}
-          className={cn(
-            'rounded-md py-1.5 text-sm font-bold transition-all disabled:cursor-not-allowed',
-            value === c.id
-              ? 'bg-background text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
-          )}
-        >
-          {c.symbol}
-        </button>
-      ))}
+    <Segmented
+      className="grid grid-cols-3"
+      optionClassName="disabled:cursor-not-allowed"
+      value={value}
+      onChange={onChange}
+      options={CURRENCIES.map((c) => ({ id: c.id, label: c.symbol }))}
+      disabled={disabled}
+    />
+  )
+}
+
+export function IconPicker({
+  iconKeys,
+  value,
+  onChange,
+}: {
+  iconKeys: readonly string[]
+  value: string
+  onChange: (icon: string) => void
+}) {
+  return (
+    <div className="grid grid-cols-5 gap-1.5">
+      {iconKeys.map((key) => {
+        const Icon = getAccountIcon(key)
+        return (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onChange(key)}
+            aria-label={iconName(key)}
+            aria-pressed={value === key}
+            className={cn(
+              'relative touch-target flex aspect-square items-center justify-center rounded-lg border transition-all',
+              value === key
+                ? 'border-primary/40 bg-primary/10 text-primary'
+                : 'border-border/50 text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <Icon className="size-5" />
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -274,9 +352,10 @@ export function CategoryIconPicker({
             key={key}
             type="button"
             onClick={() => onChange(key)}
+            aria-label={iconName(key)}
             aria-pressed={selected}
             className={cn(
-              'flex aspect-square items-center justify-center rounded-xl border transition-all',
+              'relative touch-target flex aspect-square items-center justify-center rounded-xl border transition-all',
               selected
                 ? 'border-transparent'
                 : 'border-border/50 bg-card text-muted-foreground hover:border-border hover:text-foreground'
@@ -318,8 +397,9 @@ export function ColorPicker({
         type="button"
         onClick={() => onChange(undefined)}
         aria-label="Sin color"
+        aria-pressed={isDefault}
         className={cn(
-          'flex aspect-square items-center justify-center rounded-lg border transition-all',
+          'relative touch-target flex aspect-square items-center justify-center rounded-lg border transition-all',
           isDefault ? 'border-foreground/60' : 'border-border/50 hover:border-foreground/40'
         )}
         style={{ backgroundColor: `color-mix(in oklch, ${DEFAULT_ACCOUNT_COLOR} 25%, transparent)` }}
@@ -333,9 +413,10 @@ export function ColorPicker({
             key={color}
             type="button"
             onClick={() => onChange(color)}
-            aria-label={`Color ${color}`}
+            aria-label={WALLET_COLOR_NAMES[color]}
+            aria-pressed={selected}
             className={cn(
-              'flex aspect-square items-center justify-center rounded-lg border transition-all',
+              'relative touch-target flex aspect-square items-center justify-center rounded-lg border transition-all',
               selected ? 'border-foreground/60' : 'border-transparent hover:border-foreground/40'
             )}
             style={{ backgroundColor: color }}
@@ -358,30 +439,25 @@ export function TypeToggle({
   onChange: (type: TransactionType) => void
   disabled?: boolean
 }) {
-  const options = [
-    { id: 'expense' as const, label: 'Gasto' },
-    { id: 'income' as const, label: 'Ingreso' },
-  ]
   return (
-    <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted/50 p-1">
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          onClick={() => onChange(o.id)}
-          disabled={disabled}
-          className={cn(
-            'rounded-md py-1.5 text-sm font-bold transition-all disabled:cursor-not-allowed disabled:opacity-60',
-            value === o.id
-              ? o.id === 'income'
-                ? 'bg-green-500/15 text-green-600 shadow-sm dark:text-green-400'
-                : 'bg-destructive/15 text-destructive shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      className="grid grid-cols-2"
+      optionClassName="disabled:cursor-not-allowed disabled:opacity-60"
+      value={value}
+      onChange={onChange}
+      options={[
+        {
+          id: 'expense',
+          label: 'Gasto',
+          selectedClassName: 'bg-destructive/10 text-destructive shadow-sm',
+        },
+        {
+          id: 'income',
+          label: 'Ingreso',
+          selectedClassName: 'bg-green-500/15 text-green-800 shadow-sm dark:text-green-400',
+        },
+      ]}
+      disabled={disabled}
+    />
   )
 }

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import {
+  BudgetStatusRow,
   Goal,
   ShoppingList,
   ShoppingListItem,
@@ -29,8 +30,6 @@ import {
 import {
   PlusIcon,
   TargetIcon,
-  PencilIcon,
-  TrashIcon,
   AlertIcon,
   RefreshIcon,
   TransferIcon,
@@ -43,7 +42,9 @@ import { notify } from '@/lib/notify'
 import { parseAmount, summarizeBudgets } from '@/lib/wallet/compute'
 import { isGoalReached, sortGoalsForDisplay } from '@/lib/wallet/goalOrder'
 import { WalletDialogs } from './dialogs'
+import { BudgetDeleteDialog } from './BudgetDeleteDialog'
 import { BudgetsSummaryCard } from './BudgetsSummaryCard'
+import { EditDeleteButtons } from './EditDeleteButtons'
 import { AdviceCard } from './AdviceCard'
 import { formatMoney, formatPercent } from './format'
 import { ConcludeMonthDialog } from './ConcludeMonthDialog'
@@ -70,11 +71,15 @@ interface PresupuestoTabProps {
 }
 
 export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTabProps) {
-  const { state, removeBudget, goalBalances, removeShoppingList } = wallet
+  const { state, goalBalances, removeShoppingList } = wallet
   const { advice, loaded: adviceLoaded } = useAdvice()
   const month = useMemo(() => monthKey(new Date()), [])
   const [concludeOpen, setConcludeOpen] = useState(false)
   const [templatesOpen, setTemplatesOpen] = useState(false)
+  const [budgetDelete, setBudgetDelete] = useState<{ open: boolean; row: BudgetStatusRow | null }>({
+    open: false,
+    row: null,
+  })
   const [goalForm, setGoalForm] = useState<{ open: boolean; editing: Goal | null }>({
     open: false,
     editing: null,
@@ -185,7 +190,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+          <h2 className="text-sm font-bold text-muted-foreground">
             Presupuesto de {formatMonthLabel(month)}
           </h2>
           {activeTemplate ? (
@@ -207,12 +212,9 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
-            onClick={() => dialogs.openNewTransaction('expense')}
-            disabled={state.accounts.length === 0}
+            onClick={() => setTemplatesOpen(true)}
+            className="max-md:min-h-11"
           >
-            <PlusIcon /> Gasto
-          </Button>
-          <Button variant="outline" onClick={() => setTemplatesOpen(true)}>
             <TemplateIcon /> Plantillas
           </Button>
           <span title={assignDisabledReason}>
@@ -220,6 +222,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
               onClick={() => dialogs.openBudget()}
               disabled={!!assignDisabledReason}
               aria-label={assignDisabledReason}
+              className="max-md:min-h-11"
             >
               <PlusIcon /> Asignar presupuesto
             </Button>
@@ -235,7 +238,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
       {pastMonth && (
         <div className="flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <RefreshIcon className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-500" />
+            <RefreshIcon className="mt-0.5 size-5 shrink-0 text-amber-700 dark:text-amber-500" />
             <div>
               <p className="text-sm font-bold">Tienes presupuestos de {formatMonthLabel(pastMonth)} sin concluir</p>
               <p className="text-xs text-muted-foreground">
@@ -285,30 +288,14 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
                       />
                       {row.categoryName}
                     </span>
-                    <div className="flex items-center">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => dialogs.openBudget(row.budget.categoryId)}
-                        aria-label="Editar presupuesto"
-                      >
-                        <PencilIcon className="size-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => {
-                          removeBudget(row.budget.id)
-                          notify.success('Presupuesto eliminado')
-                        }}
-                        aria-label="Eliminar presupuesto"
-                      >
-                        <TrashIcon className="size-4" />
-                      </Button>
-                    </div>
+                    <EditDeleteButtons
+                      subject="presupuesto"
+                      onEdit={() => dialogs.openBudget(row.budget.categoryId)}
+                      onDelete={() => setBudgetDelete({ open: true, row })}
+                    />
                   </div>
 
-                  <div className="flex items-end justify-between gap-2">
+                  <div className="flex flex-wrap items-end justify-between gap-x-2">
                     <span
                       className={cn(
                         'text-lg font-black tabular-nums',
@@ -333,7 +320,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
                   </div>
 
                   {/* Desglose estimado + extra arrastrado */}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground tabular-nums">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
                     <span>Estimado: {formatMoney(row.limit, cur)}</span>
                     {row.actual > 0 && row.actual < row.limit && (
                       <span className={cn(row.isOver && 'text-destructive')}>
@@ -347,8 +334,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
                     )}
                     {row.carryover !== 0 && (
                       <span className={cn(row.carryover < 0 && 'text-destructive')}>
-                        Extra: {row.carryover > 0 ? '+' : ''}
-                        {formatMoney(row.carryover, cur)}
+                        Extra: {formatMoney(row.carryover, cur, { signed: true })}
                       </span>
                     )}
                   </div>
@@ -360,7 +346,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
                     </p>
                   )}
                   {nearLimit && (
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-500">
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-500">
                       <AlertIcon className="size-3.5" />
                       Cerca del límite ({formatPercent(row.ratio)})
                     </p>
@@ -374,7 +360,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
 
       {unbudgeted.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          <h3 className="text-xs font-bold text-muted-foreground">
             Sin presupuesto
           </h3>
           <div className="flex flex-wrap gap-2">
@@ -385,7 +371,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
                   key={c.id}
                   type="button"
                   onClick={() => dialogs.openBudget(c.id)}
-                  className="flex items-center gap-2 rounded-lg border border-dashed border-border/60 px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                  className="flex max-md:min-h-11 items-center gap-2 rounded-lg border border-dashed border-border/60 px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
                 >
                   <Icon className="size-4" />
                   {c.name}
@@ -401,7 +387,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
       <div className="flex flex-col gap-3 border-t border-border/60 pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+            <h2 className="text-sm font-bold text-muted-foreground">
               Planes de ahorro
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -463,7 +449,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
                               {target > 0 && <> de {formatMoney(target, goal.currency)}</>}
                             </p>
                             {reached && (
-                              <p className="flex items-center gap-1 text-xs font-semibold text-green-600 dark:text-green-400">
+                              <p className="flex items-center gap-1 text-xs font-semibold text-green-700 dark:text-green-400">
                                 <CheckIcon className="size-3.5 shrink-0" />
                                 Meta alcanzada
                               </p>
@@ -471,24 +457,11 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => setGoalForm({ open: true, editing: goal })}
-                          aria-label="Editar plan"
-                        >
-                          <PencilIcon className="size-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => setPendingDeleteGoal(goal)}
-                          aria-label="Eliminar plan"
-                        >
-                          <TrashIcon className="size-4" />
-                        </Button>
-                      </div>
+                      <EditDeleteButtons
+                        subject="plan"
+                        onEdit={() => setGoalForm({ open: true, editing: goal })}
+                        onDelete={() => setPendingDeleteGoal(goal)}
+                      />
                     </div>
 
                     {target > 0 ? (
@@ -534,7 +507,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
                         <Button
                           variant="outline"
                           size="sm"
-                          className="border-green-600/60 text-green-600 hover:bg-green-500/10 hover:text-green-600 dark:border-green-400/60 dark:text-green-400 dark:hover:text-green-400"
+                          className="border-green-700/60 text-green-700 hover:bg-green-500/10 hover:text-green-700 dark:border-green-400/60 dark:text-green-400 dark:hover:text-green-400"
                           onClick={() => (loose > 0 ? setLooseGoal(goal) : setCompletingGoal(goal))}
                         >
                           <CheckIcon className="size-4" /> Completar
@@ -553,7 +526,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
       <div className="flex flex-col gap-3 border-t border-border/60 pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+            <h2 className="text-sm font-bold text-muted-foreground">
               Listas de compras
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -603,7 +576,7 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
                       <button
                         type="button"
                         onClick={() => setDetailListId(list.id)}
-                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                        className="relative touch-target [--touch-inset-x:0px] flex min-w-0 flex-1 items-center gap-2.5 text-left"
                       >
                         <div
                           className="flex size-9 shrink-0 items-center justify-center rounded-full"
@@ -623,24 +596,11 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
                           </p>
                         </div>
                       </button>
-                      <div className="flex items-center">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => setListForm({ open: true, editing: list })}
-                          aria-label="Editar lista"
-                        >
-                          <PencilIcon className="size-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => setPendingDeleteList(list)}
-                          aria-label="Eliminar lista"
-                        >
-                          <TrashIcon className="size-4" />
-                        </Button>
-                      </div>
+                      <EditDeleteButtons
+                        subject="lista"
+                        onEdit={() => setListForm({ open: true, editing: list })}
+                        onDelete={() => setPendingDeleteList(list)}
+                      />
                     </div>
 
                     {listItems.length > 0 && (
@@ -761,6 +721,14 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
         wallet={wallet}
         item={purchaseItem}
         rates={rates}
+      />
+
+      <BudgetDeleteDialog
+        open={budgetDelete.open}
+        onOpenChange={(open) => setBudgetDelete((s) => ({ ...s, open }))}
+        wallet={wallet}
+        row={budgetDelete.row}
+        month={month}
       />
 
       <AlertDialog

@@ -22,10 +22,9 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from '@/components/ui/alert-dialog'
-import { PLAN_ICON_KEYS, getAccountIcon } from '@/constants/walletCategories'
-import { cn } from '@/lib/utils'
+import { PLAN_ICON_KEYS } from '@/constants/walletCategories'
 import { notify } from '@/lib/notify'
-import { Field, ColorPicker } from './fields'
+import { Field, ColorPicker, IconPicker } from './fields'
 
 interface ShoppingListFormDialogProps {
   open: boolean
@@ -93,30 +92,11 @@ export function ShoppingListFormDialog({
             />
           </Field>
 
-          <Field label="Icono">
-            <div className="grid grid-cols-5 gap-1.5">
-              {PLAN_ICON_KEYS.map((key) => {
-                const Icon = getAccountIcon(key)
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setIcon(key)}
-                    className={cn(
-                      'flex aspect-square items-center justify-center rounded-lg border transition-all',
-                      icon === key
-                        ? 'border-primary/40 bg-primary/10 text-primary'
-                        : 'border-border/50 text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    <Icon className="size-5" />
-                  </button>
-                )
-              })}
-            </div>
+          <Field group label="Icono">
+            <IconPicker iconKeys={PLAN_ICON_KEYS} value={icon} onChange={setIcon} />
           </Field>
 
-          <Field label="Color">
+          <Field group label="Color">
             <ColorPicker value={color} onChange={setColor} />
           </Field>
         </div>

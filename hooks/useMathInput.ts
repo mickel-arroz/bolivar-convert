@@ -8,12 +8,18 @@ import {
   formatEvaluated,
   MAX_EXPRESSION_LENGTH,
 } from '@/lib/mathExpression'
+import { formatNumber } from '@/lib/formatNumber'
 
 interface UseMathInputOptions {
   /** Decimales máximos del resultado al normalizar (default 2). */
   maxDecimals?: number
   /** Largo máximo de la expresión escrita (default `MAX_EXPRESSION_LENGTH`). */
   maxLen?: number
+}
+
+/** Un valor guardado con punto decimal, como se ve en un campo: «1015,76», sin separador de miles. */
+export function toFieldText(value: string): string {
+  return value.replace('.', ',')
 }
 
 /**
@@ -31,7 +37,7 @@ export function useMathInput(
   { maxDecimals = 2, maxLen = MAX_EXPRESSION_LENGTH }: UseMathInputOptions = {}
 ) {
   // Texto en edición: puede ser una expresión mientras el usuario escribe.
-  const [text, setText] = useState(value)
+  const [text, setText] = useState(() => toFieldText(value))
   const [focused, setFocused] = useState(false)
 
   // Sincroniza desde el padre cuando el campo no está enfocado (carga externa,
@@ -39,7 +45,7 @@ export function useMathInput(
   // siga enfocado (p. ej. "agregar ítem" limpia el campo y mantiene el foco).
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!focused || value === '') setText(value)
+    if (!focused || value === '') setText(toFieldText(value))
   }, [value, focused])
 
   const evaluated = evaluateExpression(text)
@@ -62,7 +68,7 @@ export function useMathInput(
     const result = evaluateExpression(text)
     if (result !== null) {
       const formatted = formatEvaluated(result, maxDecimals)
-      setText(formatted)
+      setText(toFieldText(formatted))
       onValueChange(formatted)
     } else if (text.trim() === '') {
       onValueChange('')
@@ -92,5 +98,5 @@ export function useMathInput(
 
 /** Formatea el resultado evaluado para la vista previa "= N". */
 export function formatPreview(value: number, maxDecimals = 2): string {
-  return value.toLocaleString('es-VE', { maximumFractionDigits: maxDecimals })
+  return formatNumber(value, { minDecimals: 0, maxDecimals })
 }

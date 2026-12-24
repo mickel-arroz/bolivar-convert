@@ -1,25 +1,20 @@
-import { Card, CardContent } from "@/components/ui/card"
+import { Card, CardContent } from '@/components/ui/card'
 
 export const RateDifferenceSkeleton = () => {
   return (
-    <Card className="w-full max-w-2xl mx-auto bg-linear-to-b from-card to-card/50 border-border/50 shadow-xs">
-      <CardContent className="p-4 md:p-6">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex flex-col md:flex-row items-center md:items-start gap-4 w-full md:w-auto">
-            <div className="p-2.5 rounded-xl bg-muted w-10 h-10 animate-pulse shrink-0" />
-            <div className="flex flex-col items-center md:items-start gap-2">
-              <div className="w-24 h-3 bg-muted rounded animate-pulse" />
-              <div className="flex items-center gap-2">
-                <div className="w-28 h-8 bg-muted rounded-lg animate-pulse" />
-                <div className="w-4 h-4 bg-muted/50 rounded-full shrink-0" />
-                <div className="w-28 h-8 bg-muted rounded-lg animate-pulse" />
-              </div>
-            </div>
+    <Card className="mx-auto w-full max-w-2xl">
+      <CardContent className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-col gap-2">
+          <div className="h-5 w-24 animate-pulse rounded bg-muted" />
+          <div className="flex items-center gap-2">
+            <div className="h-8 w-28 animate-pulse rounded-lg bg-muted" />
+            <div className="size-4 shrink-0 rounded-full bg-muted/50" />
+            <div className="h-8 w-28 animate-pulse rounded-lg bg-muted" />
           </div>
-          <div className="bg-secondary/30 rounded-2xl px-6 py-3 border border-border/40 w-full md:w-auto min-h-16 flex flex-col items-center justify-center gap-2">
-             <div className="w-24 h-5 bg-muted rounded animate-pulse" />
-             <div className="w-32 h-3 bg-muted rounded animate-pulse" />
-          </div>
+        </div>
+        <div className="flex flex-col gap-2 md:items-end">
+          <div className="h-8 w-32 animate-pulse rounded bg-muted" />
+          <div className="h-3 w-44 animate-pulse rounded bg-muted" />
         </div>
       </CardContent>
     </Card>

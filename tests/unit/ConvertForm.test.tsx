@@ -1,16 +1,32 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { ConvertForm } from '@/components/convertir/ConvertForm'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useRates } from '@/hooks/useRates'
 
-// Mock the hook
 vi.mock('@/hooks/useRates')
+
+const PREFS_KEY = 'bolivar_convert_prefs'
 
 const mockRates = {
   bcvUsd: '36.50',
   bcvEur: '39.20',
   binanceUsdAvg: '38.10',
   lastUpdate: '2026-06-11T12:00:00Z'
+}
+
+const amountInput = () => screen.getByLabelText(/Monto a Convertir/i) as HTMLInputElement
+const rateInput = () => screen.getByLabelText(/Tasa Personalizada/i) as HTMLInputElement
+const currencyButton = (currency: string) => screen.getByRole('button', { name: currency })
+const choose = (currency: string) => fireEvent.click(currencyButton(currency))
+const type = (input: HTMLElement, value: string) => fireEvent.change(input, { target: { value } })
+const results = () =>
+  screen.getAllByText(/^(Dólar BCV|Euro BCV|Binance P2P|Personalizada)$/).map((label) => [
+    label.textContent,
+    label.nextElementSibling?.firstElementChild?.textContent?.replace(/\u00a0/g, ' ')
+  ])
+const reload = () => {
+  cleanup()
+  render(<ConvertForm />)
 }
 
 describe('ConvertForm Component', () => {
@@ -23,62 +39,112 @@ describe('ConvertForm Component', () => {
       isStale: false,
       isOffline: false,
       error: false,
+      lastKnownDay: null,
       fetchRates: vi.fn(),
       formatLastUpdate: (d: string) => d
     })
   })
 
-  it('renders correctly and performs conversions', () => {
+  it('con bolívares muestra el resultado en todas las tasas', () => {
     render(<ConvertForm />)
+    choose('VES')
+    type(amountInput(), '1000')
+    type(rateInput(), '40')
 
-    // Check title
-    expect(screen.getByText(/Calculadora Dinámica/i)).toBeInTheDocument()
-
-    // Default amount is 1 VES
-    const amountInput = screen.getByLabelText(/Monto a Convertir/i) as HTMLInputElement
-    expect(amountInput.value).toBe('1')
-
-    // 1 VES in USD (at 36.50) is ~0.027...
-    // The component formats it with 2 decimal places: 1 / 36.50 = 0.02739 -> 0.03
-    expect(screen.getAllByText(/0\.03/).length).toBeGreaterThan(0)
+    expect(results()).toEqual([
+      ['Dólar BCV', '$ 27,40'],
+      ['Euro BCV', '€ 25,51'],
+      ['Binance P2P', '$ 26,25'],
+      ['Personalizada', '$ 25,00']
+    ])
   })
 
-  it('updates results when amount changes', () => {
+  it('con USD muestra solo las tasas del dólar y la personalizada', () => {
     render(<ConvertForm />)
-    
-    const amountInput = screen.getByLabelText(/Monto a Convertir/i) as HTMLInputElement
-    
-    // Change to 100 VES
-    fireEvent.change(amountInput, { target: { value: '100' } })
-    
-    // 100 / 36.50 = 2.739... -> "2.74"
-    expect(screen.getAllByText(/2\.74/).length).toBeGreaterThan(0)
+    choose('USD')
+    type(amountInput(), '10')
+    type(rateInput(), '40')
+
+    expect(results()).toEqual([
+      ['Dólar BCV', 'Bs. 365,00'],
+      ['Binance P2P', 'Bs. 381,00'],
+      ['Personalizada', 'Bs. 400,00']
+    ])
   })
 
-  it('switches currency from VES to USD', () => {
+  it('con EUR muestra solo la tasa del euro y la personalizada', () => {
     render(<ConvertForm />)
-    
-    // Use getAllByText for 'USD' and find the button specifically
-    const usdButtons = screen.getAllByText('USD')
-    const usdButton = usdButtons.find(el => el.tagName === 'BUTTON')
-    if (!usdButton) throw new Error('USD button not found')
-    
-    fireEvent.click(usdButton)
-    
-    // Amount 1 USD -> VES (at 36.50) -> "36.50" or "36,50"
-    // Multiple elements might have this text now because of the new labels
-    expect(screen.getAllByText(/36[.,]50/).length).toBeGreaterThan(0)
+    choose('EUR')
+    type(amountInput(), '10')
+    type(rateInput(), '45')
+
+    expect(results()).toEqual([
+      ['Euro BCV', 'Bs. 392,00'],
+      ['Personalizada', 'Bs. 450,00']
+    ])
   })
 
-  it('converts 1 USD to VES using Euro rate correctly', () => {
+  it('la tasa personalizada dice por cuál moneda es', () => {
     render(<ConvertForm />)
-    
-    // Cambiar a USD
-    const usdButton = screen.getAllByRole('button').find(b => b.textContent === 'USD')
-    if (!usdButton) throw new Error('USD button not found')
-    fireEvent.click(usdButton)
+    choose('EUR')
+    expect(screen.getByLabelText('Tasa Personalizada (Bs./EUR)')).toBeInTheDocument()
+    choose('USD')
+    expect(screen.getByLabelText('Tasa Personalizada (Bs./USD)')).toBeInTheDocument()
+    choose('VES')
+    expect(screen.getByLabelText('Tasa Personalizada (Bs./USD)')).toBeInTheDocument()
+  })
 
-    // Monto 1 USD -> a tasa EUR de 39.20 -> "39.20"
-    expect(screen.getAllByText(/39[.,]20/).length).toBeGreaterThan(0)
+  describe('preferencias', () => {
+    const save = (prefs: object) => localStorage.setItem(PREFS_KEY, JSON.stringify(prefs))
+    const shown = () => ({
+      amount: amountInput().value,
+      currency: ['VES', 'USD', 'EUR'].find((c) => currencyButton(c).getAttribute('aria-pressed') === 'true'),
+      customRate: rateInput().value
+    })
+
+    it('sin nada guardado arranca en 1 USD', () => {
+      render(<ConvertForm />)
+
+      expect(shown()).toEqual({ amount: '1', currency: 'USD', customRate: '0,00' })
+      expect(results()[0]).toEqual(['Dólar BCV', 'Bs. 36,50'])
+    })
+
+    it('los valores antiguos de fábrica pasan a 1 USD', () => {
+      save({ amount: '1', currency: 'VES', customRate: '0.00' })
+      render(<ConvertForm />)
+
+      expect(shown()).toEqual({ amount: '1', currency: 'USD', customRate: '0,00' })
+    })
+
+    it.each([
+      ['otro monto', { amount: '2', currency: 'VES', customRate: '0.00' }, '2', '0,00'],
+      ['otra tasa', { amount: '1', currency: 'VES', customRate: '40.5' }, '1', '40,5'],
+      ['otra moneda', { amount: '1', currency: 'USD', customRate: '0.00' }, '1', '0,00'],
+      ['monto vacío', { amount: '', currency: 'VES', customRate: '0.00' }, '', '0,00']
+    ])('conserva una preferencia guardada con %s', (_, prefs, amount, customRate) => {
+      save(prefs)
+      render(<ConvertForm />)
+
+      expect(shown()).toEqual({ amount, currency: prefs.currency, customRate })
+    })
+
+    it('quien después elige 1 bolívar lo conserva al recargar', () => {
+      save({ amount: '1', currency: 'VES', customRate: '0.00' })
+      render(<ConvertForm />)
+      choose('VES')
+      reload()
+      expect(shown()).toEqual({ amount: '1', currency: 'VES', customRate: '0,00' })
+
+      reload()
+      expect(shown().currency).toBe('VES')
+    })
+
+    it('conserva los euros al recargar', () => {
+      render(<ConvertForm />)
+      choose('EUR')
+      reload()
+
+      expect(shown().currency).toBe('EUR')
+    })
   })
 })

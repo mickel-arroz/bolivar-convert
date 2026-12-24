@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { LandmarkIcon, TrendingUpIcon, TrendingDownIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
+import { formatMoney, formatPercent } from '@/lib/formatNumber'
 import { HistoryEntry, RateMetadata, TimeRange } from './types'
 
 interface HistoryComparativaProps {
@@ -23,14 +24,6 @@ function formatDate(date: string) {
     year: 'numeric',
     timeZone: 'UTC',
   })
-}
-
-function formatBs(value: number) {
-  const sign = value >= 0 ? '+' : '-'
-  return `${sign}Bs. ${Math.abs(value).toLocaleString('es-VE', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`
 }
 
 function isFiniteNumber(value: unknown): value is number {
@@ -63,10 +56,10 @@ export function HistoryComparativa({
       }
 
       const diffAbs = last - base
-      const diffPct = (diffAbs / base) * 100
+      const diffRatio = diffAbs / base
       const isUp = diffAbs >= 0
 
-      return { key, hasData: true as const, diffAbs, diffPct, isUp }
+      return { key, hasData: true as const, diffAbs, diffRatio, isUp }
     })
   }, [data, activeLines, availableRateKeys, selectedDate])
 
@@ -78,7 +71,7 @@ export function HistoryComparativa({
     <Card className="border-border/50">
       <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
         <div className="space-y-1">
-          <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+          <CardTitle className="text-sm font-semibold text-muted-foreground">
             Comparativa
           </CardTitle>
           {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
@@ -113,7 +106,7 @@ export function HistoryComparativa({
                 </div>
                 <div className="flex flex-col items-start overflow-hidden">
                   <span className="text-sm font-bold truncate">{meta?.label || row.key}</span>
-                  <span className="text-[10px] text-muted-foreground uppercase font-medium">
+                  <span className="text-xs text-muted-foreground font-medium">
                     {meta?.sub || 'Otro'}
                   </span>
                 </div>
@@ -124,8 +117,8 @@ export function HistoryComparativa({
                   className={cn(
                     'flex flex-col items-end shrink-0',
                     row.isUp
-                      ? 'text-green-600 dark:text-green-400'
-                      : 'text-red-600 dark:text-red-400'
+                      ? 'text-green-700 dark:text-green-400'
+                      : 'text-red-700 dark:text-red-400'
                   )}
                 >
                   <span className="flex items-center gap-1 text-sm font-bold">
@@ -134,10 +127,9 @@ export function HistoryComparativa({
                     ) : (
                       <TrendingDownIcon className="w-4 h-4" />
                     )}
-                    {row.isUp ? '+' : ''}
-                    {row.diffPct.toFixed(2)}%
+                    {formatPercent(row.diffRatio, { minDecimals: 2, signed: true })}
                   </span>
-                  <span className="text-[11px] font-medium">{formatBs(row.diffAbs)}</span>
+                  <span className="text-xs font-medium">{formatMoney(row.diffAbs, 'VES', { signed: true })}</span>
                 </div>
               ) : (
                 <span className="text-xs text-muted-foreground shrink-0">Sin datos</span>

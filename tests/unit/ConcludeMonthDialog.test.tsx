@@ -102,7 +102,7 @@ describe('ConcludeMonthDialog — reparto del cierre', () => {
     editar('Transporte')
 
     expect(screen.getByText('Disponible').nextElementSibling).toHaveTextContent('Bs. 20,00')
-    expect(screen.getByText('Deuda propia').nextElementSibling).toHaveTextContent('Bs. -30,00')
+    expect(screen.getByText('Deuda propia').nextElementSibling).toHaveTextContent('−Bs. 30,00')
   })
 
   it('sin tocar nada arrastra todo el sobrante a la misma categoría', () => {
@@ -177,8 +177,24 @@ describe('ConcludeMonthDialog — reparto del cierre', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Monto' }))
 
-    expect(tramo('Comida', 3)).toHaveValue('3.34')
+    expect(tramo('Comida', 3)).toHaveValue('3,34')
     expect(concluir()).toBeEnabled()
+  })
+
+  it('lo escrito en un tramo no se reescribe hasta salir, y salir no cambia el reparto', () => {
+    const conclude = renderDialog([row('cat_food', 'Comida', 10, 0)])
+    editar('Comida')
+    fireEvent.click(screen.getByRole('button', { name: 'Monto' }))
+
+    fireEvent.change(tramo('Comida', 1), { target: { value: '3.3' } })
+    expect(tramo('Comida', 1)).toHaveValue('3.3')
+    fireEvent.blur(tramo('Comida', 1))
+    expect(tramo('Comida', 1)).toHaveValue('3,3')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar destino a Comida' }))
+    expect(tramo('Comida', 2)).toHaveValue('6,7')
+    fireEvent.click(concluir())
+    expect(conclude.mock.calls[0][2].map((a: { amount: number }) => a.amount)).toEqual([3.3, 6.7])
   })
 
   it('un tramo agregado con todo repartido nace vacío y pide una cantidad', () => {

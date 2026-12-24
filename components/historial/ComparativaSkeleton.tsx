@@ -5,7 +5,7 @@ export const ComparativaSkeleton = () => {
   return (
     <Card className="border-border/50">
       <CardHeader className="space-y-0">
-        <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+        <CardTitle className="text-sm font-semibold text-muted-foreground">
           Comparativa
         </CardTitle>
       </CardHeader>

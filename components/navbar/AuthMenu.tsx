@@ -27,12 +27,13 @@ export function AuthMenu() {
       <Button
         variant="ghost"
         size="sm"
-        className="gap-1.5"
+        className="gap-1.5 touch-target-isolated"
         nativeButton={false}
+        aria-label="Iniciar sesión"
         render={<Link href="/login" />}
       >
         <UserIcon className="size-4" />
-        <span className="hidden sm:inline">Iniciar sesión</span>
+        <span className="hidden sm:inline md:hidden lg:inline">Iniciar sesión</span>
       </Button>
     )
   }
@@ -52,7 +53,7 @@ export function AuthMenu() {
             variant="ghost"
             size="icon"
             aria-label="Cuenta"
-            className="overflow-hidden rounded-full"
+            className="rounded-full touch-target-isolated"
           >
             {showAvatar ? (
               // eslint-disable-next-line @next/next/no-img-element

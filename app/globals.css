@@ -64,10 +64,10 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.5 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.52 0.22 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -90,10 +90,16 @@
   --wallet-purple: oklch(0.55 0.22 305);
   --wallet-pink: oklch(0.62 0.22 350);
   /* Gris por defecto de cuentas, listas y categorías sin color (igual que muted-foreground). */
-  --wallet-gray: oklch(0.556 0 0);
+  --wallet-gray: oklch(0.5 0 0);
   --scrollbar-thumb: oklch(0.556 0 0 / 0.4);
   --scrollbar-thumb-hover: oklch(0.556 0 0 / 0.65);
+  /* Luminosidad con la que un color elegido por la persona se lee como texto (ver `textColor`). */
+  --text-l-min: 0;
+  --text-l-max: 0.5;
   --radius: 0.625rem;
+  /* Separación entre la barra del teléfono y el borde de abajo. */
+  --nav-bottom: max(1rem, env(safe-area-inset-bottom));
+  --toast-bottom: env(safe-area-inset-bottom);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -102,6 +108,15 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+}
+
+/* Los avisos salen por encima del «+» flotante y de su menú. */
+:root:has([data-floating-action]) {
+  --toast-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+:root:has([data-quick-actions]) {
+  --toast-bottom: calc(18.5rem + env(safe-area-inset-bottom));
 }
 
 .dark {
@@ -143,6 +158,8 @@
   --wallet-purple: oklch(0.72 0.19 305);
   --wallet-pink: oklch(0.75 0.19 350);
   --wallet-gray: oklch(0.82 0 0);
+  --text-l-min: 0.72;
+  --text-l-max: 1;
   --scrollbar-thumb: oklch(0.708 0 0 / 0.4);
   --scrollbar-thumb-hover: oklch(0.708 0 0 / 0.65);
   --sidebar: oklch(0.205 0 0);
@@ -155,12 +172,40 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Relleno de un modal a pantalla completa: el normal (1.5rem) más el área segura. */
+@utility p-modal-safe {
+  padding: calc(1.5rem + env(safe-area-inset-top)) calc(1.5rem + env(safe-area-inset-right))
+    calc(1.5rem + env(safe-area-inset-bottom)) calc(1.5rem + env(safe-area-inset-left));
+}
+
+/* En el teléfono, lleva la zona táctil a 44 px sin agrandar el dibujo. Necesita `relative` (o similar).
+   Con `--touch-inset-x: 0px` crece solo a lo alto, para botones pegados a otros. */
+@utility touch-target {
+  @media (width < 48rem) or (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: min(0px, (100% - 2.75rem) / 2);
+      inset-inline: var(--touch-inset-x, min(0px, (100% - 2.75rem) / 2));
+    }
+  }
+}
+
+/* Junto a `touch-target`, anula su `--touch-inset-x`: la zona también crece a lo ancho, para botones
+   aislados. Las dos clases del selector le dan prioridad sin depender del orden del CSS. */
+@utility touch-target-isolated {
+  &.touch-target {
+    --touch-inset-x: initial;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background text-foreground min-h-full flex flex-col items-center;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
     background-image:
       radial-gradient(
         at 0% 0%,
@@ -193,7 +238,7 @@
   html[data-scroll-locked],
   body[data-scroll-locked],
   body[style*='overflow: hidden'] {
-    padding-right: 0px !important;
+    padding-right: env(safe-area-inset-right) !important;
     margin-right: 0px !important;
     overflow: hidden !important;
   }
@@ -269,8 +314,23 @@ body::-webkit-scrollbar-track {
 [data-sileo-description] {
   color: var(--muted-foreground) !important;
 }
+[data-sileo-title][data-state] {
+  color: oklch(from var(--_c) clamp(var(--text-l-min), l, var(--text-l-max)) c h);
+  text-transform: none;
+}
+/* El aviso mide 350 px y va pegado a la derecha: en pantallas angostas su borde izquierdo queda fuera. */
+@media (width < 23rem) {
+  [data-sileo-viewport] [data-sileo-description] {
+    padding-left: calc(1rem + 362px - 100vw);
+  }
+}
 [data-sileo-viewport] {
   z-index: 60 !important;
+}
+
+/* Mientras la app instalada salta a la última sección no se muestra la de inicio. */
+html[data-restoring-section] main {
+  visibility: hidden;
 }
 
 .brand-font {

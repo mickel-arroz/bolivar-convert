@@ -4,7 +4,7 @@ export const VisibilitySkeleton = () => {
   return (
     <Card className="border-border/50">
       <CardHeader>
-        <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+        <CardTitle className="text-sm font-semibold text-muted-foreground">
           Visibilidad
         </CardTitle>
       </CardHeader>

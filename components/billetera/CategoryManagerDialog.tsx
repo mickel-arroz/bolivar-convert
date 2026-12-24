@@ -13,8 +13,6 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import {
-  PencilIcon,
-  TrashIcon,
   MaximizeIcon,
   MinimizeIcon,
   PlusIcon,
@@ -24,6 +22,7 @@ import {
 import { DEFAULT_ACCOUNT_COLOR } from '@/constants/walletColors'
 import { cn } from '@/lib/utils'
 import { CategoryDeleteDialog } from './CategoryDeleteDialog'
+import { EditDeleteButtons } from './EditDeleteButtons'
 import { CategoryFormDialog } from './CategoryFormDialog'
 
 /** Icono de la categoría sobre un círculo teñido con su color. */
@@ -72,14 +71,14 @@ export function CategoryManagerDialog({ open, onOpenChange, wallet }: CategoryMa
             className={cn(
               'flex size-6 items-center justify-center rounded-full',
               income
-                ? 'bg-green-500/15 text-green-600 dark:text-green-400'
+                ? 'bg-green-500/15 text-green-700 dark:text-green-400'
                 : 'bg-destructive/15 text-destructive'
             )}
           >
             <TrendIcon className="size-3.5" />
           </span>
           <h3 className="text-sm font-bold">{title}</h3>
-          <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold tabular-nums text-muted-foreground">
+          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-bold tabular-nums text-muted-foreground">
             {cats.length}
           </span>
         </div>
@@ -94,28 +93,14 @@ export function CategoryManagerDialog({ open, onOpenChange, wallet }: CategoryMa
                 <CategoryBadge icon={c.icon} color={c.color} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{c.name}</p>
-                  {system && <p className="text-[11px] text-muted-foreground">Predeterminada</p>}
+                  {system && <p className="text-xs text-muted-foreground">Predeterminada</p>}
                 </div>
                 {!system && (
-                  <div className="flex shrink-0 items-center">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setForm({ open: true, editing: c })}
-                      aria-label={`Editar ${c.name}`}
-                    >
-                      <PencilIcon className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="hover:text-destructive"
-                      onClick={() => setPendingDelete(c)}
-                      aria-label={`Eliminar ${c.name}`}
-                    >
-                      <TrashIcon className="size-4" />
-                    </Button>
-                  </div>
+                  <EditDeleteButtons
+                    subject={c.name}
+                    onEdit={() => setForm({ open: true, editing: c })}
+                    onDelete={() => setPendingDelete(c)}
+                  />
                 )}
               </li>
             )

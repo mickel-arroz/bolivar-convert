@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures'
 
 test.describe('Bill Splitter E2E Flow', () => {
   test('should navigate to split tab and perform an itemized calculation', async ({ page }) => {
@@ -51,16 +51,16 @@ test.describe('Bill Splitter E2E Flow', () => {
     await expect(page.getByText('Gran Total')).toBeVisible()
     
     // Validate Tip was added
-    await expect(page.locator('.font-mono', { hasText: '+ $10,00' })).toBeVisible()
+    await expect(page.locator('.font-mono', { hasText: '+$ 10,00' })).toBeVisible()
 
     // Validate IVA was added
-    await expect(page.locator('.font-mono', { hasText: '+ $16,00' })).toBeVisible()
+    await expect(page.locator('.font-mono', { hasText: '+$ 16,00' })).toBeVisible()
     
     // Validate IGTF was added
-    await expect(page.locator('.font-mono', { hasText: '+ $3,00' })).toBeVisible()
+    await expect(page.locator('.font-mono', { hasText: '+$ 3,00' })).toBeVisible()
     
-    // Validate Grand Total is $129,00
-    const grandTotals = page.getByText('$129,00')
+    // Validate Grand Total is $ 129,00
+    const grandTotals = page.getByText('$ 129,00')
     await expect(grandTotals.first()).toBeVisible()
   })
 
@@ -87,7 +87,7 @@ test.describe('Bill Splitter E2E Flow', () => {
     const peopleInput = page.getByLabel('Número de personas')
     await peopleInput.fill('4')
 
-    // Each person should pay Bs.50,00
-    await expect(page.getByText('Bs.50,00')).toBeVisible()
+    // Each person should pay Bs. 50,00
+    await expect(page.getByText('Bs. 50,00')).toBeVisible()
   })
 })

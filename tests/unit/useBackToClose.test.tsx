@@ -86,6 +86,20 @@ describe('useBackToClose — gesto de atrás en modales', () => {
     await waitFor(() => expect(depth()).toBe(0))
   })
 
+  it('si al cerrarla con atrás se desmonta, no deja una entrada de más', async () => {
+    function Unmounting() {
+      const [target, setTarget] = useState<string | null>('A')
+      return target && <Modal open onOpenChange={() => setTarget(null)} title={target} />
+    }
+    const { queryByText } = render(<Unmounting />)
+    await waitFor(() => expect(depth()).toBe(1))
+
+    back()
+    await waitFor(() => expect(queryByText('A')).toBeNull())
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(depth()).toBe(0)
+  })
+
   it('si la modal rechaza el cierre, sigue abierta y recupera su entrada', async () => {
     const onOpenChange = vi.fn()
     const { getByText } = render(<Modal open onOpenChange={onOpenChange} title="Bloqueada" />)

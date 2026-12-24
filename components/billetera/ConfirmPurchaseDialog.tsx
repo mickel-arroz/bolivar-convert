@@ -24,9 +24,8 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
 import { Field, AmountField, ExpenseCategorySelect } from './fields'
-import { useMathInput, formatPreview } from '@/hooks/useMathInput'
+import { RateSourceField } from './RateSourceField'
 import { notify } from '@/lib/notify'
 import { formatMoney, todayInputValue } from './format'
 
@@ -127,8 +126,6 @@ export function ConfirmPurchaseDialog({
     const cur = row.budget.currency
     return `Llevas ${formatMoney(row.actual, cur)} de ${formatMoney(row.effectiveLimit, cur)} en ${row.categoryName} ${when}.`
   }, [categoryId, date, rates, budgetStatusForMonth])
-
-  const customRateInput = useMathInput(customRate, setCustomRate, { maxDecimals: 4 })
 
   if (!item) return null
 
@@ -235,57 +232,20 @@ export function ConfirmPurchaseDialog({
             </div>
 
             {differentCur && (
-              <Field
-                label="Tasa de cambio"
-                preview={
-                  rateSource === 'custom' && customRateInput.showPreview ? (
-                    <span className="mr-2 text-xs font-bold tabular-nums text-primary">
-                      = {formatPreview(customRateInput.evaluated!, 4)}
-                    </span>
-                  ) : undefined
-                }
-              >
-                <div className="flex flex-col gap-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {appRateOptions.map((opt) => (
-                      <button
-                        key={opt.source}
-                        type="button"
-                        onClick={() => setRateSource(opt.source)}
-                        className={cn(
-                          'rounded-lg border px-3 py-1.5 text-xs font-bold transition-all',
-                          rateSource === opt.source
-                            ? 'border-primary/40 bg-primary/10 text-primary'
-                            : 'border-border/60 text-muted-foreground hover:text-foreground'
-                        )}
-                      >
-                        {opt.label} {opt.value > 0 ? opt.value.toFixed(2) : '—'}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setRateSource('custom')}
-                      className={cn(
-                        'rounded-lg border px-3 py-1.5 text-xs font-bold transition-all',
-                        rateSource === 'custom'
-                          ? 'border-primary/40 bg-primary/10 text-primary'
-                          : 'border-border/60 text-muted-foreground hover:text-foreground'
-                      )}
-                    >
-                      Personalizada
-                    </button>
-                  </div>
-                  {rateSource === 'custom' && (
-                    <Input {...customRateInput.inputProps} placeholder={customRateLabel} />
-                  )}
-                </div>
-              </Field>
+              <RateSourceField
+                options={appRateOptions}
+                source={rateSource}
+                onSourceChange={setRateSource}
+                customRate={customRate}
+                onCustomRateChange={setCustomRate}
+                customRateLabel={customRateLabel}
+              />
             )}
 
             <div className="rounded-xl border border-border/60 bg-muted/30 p-3 text-sm">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3">
                 <span className="text-muted-foreground">Se debitará de la cuenta</span>
-                <span className="font-black tabular-nums">
+                <span className="ml-auto min-w-0 text-right font-black tabular-nums wrap-anywhere">
                   {accCur ? formatMoney(debited, accCur) : '—'}
                 </span>
               </div>

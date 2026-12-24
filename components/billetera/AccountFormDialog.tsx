@@ -13,14 +13,13 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog'
-import { ACCOUNT_ICON_KEYS, getAccountIcon } from '@/constants/walletCategories'
-import { cn } from '@/lib/utils'
+import { ACCOUNT_ICON_KEYS } from '@/constants/walletCategories'
 import { notify } from '@/lib/notify'
 import { parseSigned } from '@/lib/wallet/compute'
 import { round2 } from '@/lib/wallet/monthClose'
 import { isAccountCurrencyLocked } from '@/lib/wallet/planMoney'
 import { formatMoney } from './format'
-import { Field, AmountField, CommissionField, CurrencyToggle, ColorPicker } from './fields'
+import { Field, AmountField, CommissionField, CurrencyToggle, ColorPicker, IconPicker } from './fields'
 
 interface AccountFormDialogProps {
   open: boolean
@@ -113,6 +112,7 @@ export function AccountFormDialog({ open, onOpenChange, wallet, editing }: Accou
           </Field>
 
           <Field
+            group
             label="Moneda"
             hint={
               currencyLocked
@@ -123,30 +123,11 @@ export function AccountFormDialog({ open, onOpenChange, wallet, editing }: Accou
             <CurrencyToggle value={currency} onChange={setCurrency} disabled={currencyLocked} />
           </Field>
 
-          <Field label="Icono">
-            <div className="grid grid-cols-5 gap-1.5">
-              {ACCOUNT_ICON_KEYS.map((key) => {
-                const Icon = getAccountIcon(key)
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setIcon(key)}
-                    className={cn(
-                      'flex aspect-square items-center justify-center rounded-lg border transition-all',
-                      icon === key
-                        ? 'border-primary/40 bg-primary/10 text-primary'
-                        : 'border-border/50 text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    <Icon className="size-5" />
-                  </button>
-                )
-              })}
-            </div>
+          <Field group label="Icono">
+            <IconPicker iconKeys={ACCOUNT_ICON_KEYS} value={icon} onChange={setIcon} />
           </Field>
 
-          <Field label="Color">
+          <Field group label="Color">
             <ColorPicker value={color} onChange={setColor} />
           </Field>
 

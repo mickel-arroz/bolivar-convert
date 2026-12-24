@@ -15,11 +15,11 @@ export function InlineCopy({ textToCopy, className }: { textToCopy: string; clas
   return (
     <button
       onClick={handleCopy}
-      className={cn("p-1.5 rounded-lg transition-colors hover:bg-black/5 dark:hover:bg-white/10 shrink-0", className)}
+      className={cn("relative touch-target p-1.5 rounded-lg transition-colors hover:bg-black/5 dark:hover:bg-white/10 shrink-0", className)}
       aria-label="Copiar valor"
       title="Copiar"
     >
-      {copied ? <CheckIcon className="w-4 h-4 text-green-500" /> : <CopyIcon className="w-4 h-4 opacity-50 hover:opacity-100" />}
+      {copied ? <CheckIcon className="w-4 h-4 text-green-700 dark:text-green-400" /> : <CopyIcon className="w-4 h-4 opacity-80 hover:opacity-100" />}
     </button>
   )
 }

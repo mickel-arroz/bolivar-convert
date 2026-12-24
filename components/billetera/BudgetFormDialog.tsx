@@ -212,7 +212,7 @@ export function BudgetFormDialog({
             )}
           </Field>
 
-          <Field label="Moneda del presupuesto">
+          <Field group label="Moneda del presupuesto">
             <CurrencyToggle value={currency} onChange={setCurrency} />
           </Field>
 
@@ -241,6 +241,7 @@ export function BudgetFormDialog({
 
           {carriedDeficit > 0 && (
             <Field
+              group
               label="Déficit del mes anterior"
               hint={`Lo dejó el cierre de ${formatMonthLabel(previousMonth(month))}: cuenta como ya utilizado de este presupuesto.`}
             >

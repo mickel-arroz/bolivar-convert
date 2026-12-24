@@ -8,10 +8,7 @@ export function RateBadge({
 }: ComponentProps<'div'>) {
   return (
     <div
-      className={cn(
-        'flex items-center gap-2 mt-4 text-xs font-medium w-fit px-2.5 py-1 rounded-md',
-        className
-      )}
+      className={cn('flex w-fit items-center gap-1.5 text-xs font-medium text-muted-foreground', className)}
       {...props}
     >
       {children}

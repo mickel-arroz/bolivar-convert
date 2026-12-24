@@ -59,9 +59,9 @@ export function GoalDeleteDialog({ goal, onOpenChange, wallet }: GoalDeleteDialo
             <div className="flex flex-col gap-1.5 rounded-lg bg-muted/40 p-3">
               <span className="text-xs font-semibold text-muted-foreground">Vuelve a «Disponible»</span>
               {byAccount.map(({ accountId, amount }) => (
-                <div key={accountId} className="flex items-center justify-between gap-2">
-                  <span className="truncate">{accountName(accountId)}</span>
-                  <span className="shrink-0 font-semibold tabular-nums text-green-600 dark:text-green-400">
+                <div key={accountId} className="flex flex-wrap items-center justify-between gap-x-2">
+                  <span className="min-w-0 truncate">{accountName(accountId)}</span>
+                  <span className="ml-auto min-w-0 text-right wrap-anywhere font-semibold tabular-nums text-green-700 dark:text-green-400">
                     {formatMoney(amount, goal.currency)}
                   </span>
                 </div>

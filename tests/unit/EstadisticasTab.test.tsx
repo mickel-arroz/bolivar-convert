@@ -123,6 +123,18 @@ describe('EstadisticasTab — gráficas sin datos', () => {
   })
 })
 
+describe('EstadisticasTab — selectores', () => {
+  it('cada grupo dice qué elige y cuál opción está activa', () => {
+    renderTab(EMPTY)
+
+    const currency = screen.getByRole('group', { name: 'Mostrar en' })
+    expect(within(currency).getByRole('button', { name: '$', pressed: true })).toBeInTheDocument()
+    const rate = screen.getByRole('group', { name: 'Tasa del dólar' })
+    expect(within(rate).getByRole('button', { name: 'BCV', pressed: true })).toBeInTheDocument()
+    expect(within(rate).getByRole('button', { name: 'Binance', pressed: false })).toBeInTheDocument()
+  })
+})
+
 describe('EstadisticasTab — Planes de ahorro y Listas de compras', () => {
   it('resume el progreso hacia las Metas y detalla cada plan', () => {
     renderTab({
@@ -161,11 +173,11 @@ describe('EstadisticasTab — Planes de ahorro y Listas de compras', () => {
 
     const plans = card('Planes de ahorro')
     expect(plans).toHaveTextContent('50%')
-    expect(plans).toHaveTextContent('$ 350.00 de $ 700.00')
+    expect(plans).toHaveTextContent('$ 350,00 de $ 700,00')
     expect(plans).toHaveTextContent('1 de 2 Metas alcanzadas')
 
     const [viaje, moto, colchon] = within(plans).getAllByTestId('stats-plan-row')
-    expect(viaje).toHaveTextContent('$ 150.00 de $ 500.00')
+    expect(viaje).toHaveTextContent('$ 150,00 de $ 500,00')
     expect(viaje).toHaveTextContent('30%')
     expect(moto).toHaveTextContent('Meta alcanzada')
     expect(colchon).toHaveTextContent('Sin Meta')
@@ -210,13 +222,13 @@ describe('EstadisticasTab — Planes de ahorro y Listas de compras', () => {
 
     const lists = card('Listas de compras')
     expect(lists).toHaveTextContent('Restante total por pagar')
-    expect(lists).toHaveTextContent('$ 100.00')
+    expect(lists).toHaveTextContent('$ 100,00')
     expect(lists).toHaveTextContent('3 productos en 2 listas')
 
     const [mercado, casa] = within(lists).getAllByTestId('stats-list-row')
     expect(mercado).toHaveTextContent('Mercado')
     expect(mercado).toHaveTextContent('2 por comprar')
-    expect(mercado).toHaveTextContent('$ 75.00')
+    expect(mercado).toHaveTextContent('$ 75,00')
     expect(mercado).toHaveTextContent('75%')
     expect(casa).toHaveTextContent('1 por comprar')
     expect(casa).toHaveTextContent('25%')
@@ -303,16 +315,16 @@ describe('EstadisticasTab — Gastos e Ingresos por categoría', () => {
     })
 
     const gastos = card('Gastos por categoría')
-    expect(gastos).toHaveTextContent('$ 100.00')
+    expect(gastos).toHaveTextContent('$ 100,00')
     expect(gastos).toHaveTextContent('2 categorías')
     const [comida, transporte] = within(gastos).getAllByTestId('stats-category-row')
     expect(comida).toHaveTextContent('Comida')
-    expect(comida).toHaveTextContent('$ 75.00')
+    expect(comida).toHaveTextContent('$ 75,00')
     expect(comida).toHaveTextContent('75%')
     expect(transporte).toHaveTextContent('25%')
 
     const ingresos = card('Ingresos por categoría')
-    expect(ingresos).toHaveTextContent('$ 500.00')
+    expect(ingresos).toHaveTextContent('$ 500,00')
     expect(ingresos).toHaveTextContent('1 categoría')
     expect(within(ingresos).getAllByTestId('stats-category-row')).toHaveLength(1)
   })
@@ -412,20 +424,20 @@ describe('EstadisticasTab — Planes y Listas de todo el historial', () => {
   it('resume lo aportado y lo comprado desde el inicio', () => {
     renderTab(data)
 
-    expect(card('Planes de ahorro')).toHaveTextContent('Aportaste $ 40.00 desde el inicio')
-    expect(card('Listas de compras')).toHaveTextContent('Comprado desde el inicio: $ 405.00')
+    expect(card('Planes de ahorro')).toHaveTextContent('Aportaste $ 40,00 desde el inicio')
+    expect(card('Listas de compras')).toHaveTextContent('Comprado desde el inicio: $ 405,00')
   })
 
   it('cada fila dice lo suyo del periodo', () => {
     renderTab(data)
 
     const [viaje, colchon] = within(card('Planes de ahorro')).getAllByTestId('stats-plan-row')
-    expect(viaje).toHaveTextContent('+$ 40.00 en el periodo')
+    expect(viaje).toHaveTextContent('+$ 40,00 en el periodo')
     expect(colchon).not.toHaveTextContent('en el periodo')
 
     const [mercado, casa] = within(card('Listas de compras')).getAllByTestId('stats-list-row')
-    expect(mercado).toHaveTextContent('2 por comprar · $ 400.00 comprado')
-    expect(casa).toHaveTextContent('Nada por comprar · $ 5.00 comprado')
+    expect(mercado).toHaveTextContent('2 por comprar · $ 400,00 comprado')
+    expect(casa).toHaveTextContent('Nada por comprar · $ 5,00 comprado')
   })
 })
 
@@ -448,7 +460,7 @@ describe('EstadisticasTab — Tasa de ahorro', () => {
     const tasa = card('Tasa de ahorro')
     expect(tasa).toHaveTextContent('23%')
     expect(tasa).toHaveTextContent('Ahorraste el 23% de tus ingresos desde el inicio')
-    expect(tasa).toHaveTextContent('Te quedaron $ 230.00 de $ 1,000.00')
+    expect(tasa).toHaveTextContent('Te quedaron $ 230,00 de $ 1.000,00')
     expect(within(tasa).getByTestId('chart')).toBeInTheDocument()
   })
 

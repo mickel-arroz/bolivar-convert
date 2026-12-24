@@ -9,7 +9,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { clampInteger } from '@/lib/numberInput'
-import { useMathInput, formatPreview } from '@/hooks/useMathInput'
+import { useMathInput } from '@/hooks/useMathInput'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,27 +22,22 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { cn } from '@/lib/utils'
+import { formatMoney, formatPercent } from '@/lib/formatNumber'
 import { TrashIcon } from '@/components/icons'
 import { parseAmount } from '@/hooks/useBillSplitter'
 
+import { SectionHeader } from '@/components/SectionHeader'
 import { ToggleRow } from '@/components/dividir/ToggleRow'
 import { PersonCard } from '@/components/dividir/PersonCard'
 import { GrandTotalCard } from '@/components/dividir/GrandTotalCard'
 import { SummaryTable } from '@/components/dividir/SummaryTable'
 import { TipConfigurator } from '@/components/dividir/TipConfigurator'
 
-/* ─── Formatting helpers ─── */
-function fmt(n: number, decimals = 2): string {
-  return n.toLocaleString('es-VE', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  })
-}
-
 /* ─── Main Component ─── */
 export function BillSplitter() {
   const uid = useId()
-  const { rates } = useRates()
+  const ratesState = useRates({ lastKnown: true })
+  const { rates, lastKnownDay } = ratesState
 
   const {
     state,
@@ -71,8 +66,6 @@ export function BillSplitter() {
   const [newPersonName, setNewPersonName] = useState('')
   const [copied, setCopied] = useState(false)
   const equalAmountInput = useMathInput(state.equalSplitAmount, setEqualSplitAmount)
-
-  if (!isMounted) return null
 
   const { splitMode, equalSplitAmount, equalSplitPeopleCount, people, currency, ivaIncluded, tipIncluded, igtfIncluded, tipMode, tipPercentage, customTipPercent, tipAmount } = state
   const { rawTotal, tipValue, ivaValue, igtfValue, grandTotal, breakdowns, perPersonTotal } = calculations
@@ -112,6 +105,7 @@ export function BillSplitter() {
     lines.push('============================')
     lines.push(`Moneda : ${currencyMeta.label} (${symbol})`)
     lines.push(`Fecha  : ${dateStr}`)
+    if (lastKnownDay) lines.push(`Tasa   : ${lastKnownDay}`)
     lines.push('')
 
     // Per-person receipt blocks
@@ -125,7 +119,7 @@ export function BillSplitter() {
         if (person && person.items.length > 0) {
           person.items.forEach((item) => {
             const label = item.title.trim() || 'Producto sin nombre'
-            const amount = `${symbol}${fmt(parseAmount(item.amount))}`
+            const amount = formatMoney(parseAmount(item.amount), currency)
             const totalWidth = 28
             const labelSlice = label.slice(0, totalWidth - amount.length - 1)
             const dots = '.'.repeat(Math.max(1, totalWidth - labelSlice.length - amount.length))
@@ -136,49 +130,49 @@ export function BillSplitter() {
         }
 
         lines.push('')
-        lines.push(`  Subtotal             ${symbol}${fmt(breakdown.subtotal)}`)
+        lines.push(`  Subtotal             ${formatMoney(breakdown.subtotal, currency)}`)
         if (showTip && breakdown.tipShare > 0) {
-          lines.push(`  Propina              +${symbol}${fmt(breakdown.tipShare)}`)
+          lines.push(`  Propina              ${formatMoney(breakdown.tipShare, currency, { signed: true })}`)
         }
         if (showIva && breakdown.ivaShare > 0) {
-          lines.push(`  IVA (${TAX_RATES.IVA * 100}%)            +${symbol}${fmt(breakdown.ivaShare)}`)
+          lines.push(`  IVA (${formatPercent(TAX_RATES.IVA)})            ${formatMoney(breakdown.ivaShare, currency, { signed: true })}`)
         }
         if (showIgtf && breakdown.igtfShare > 0) {
-          lines.push(`  IGTF (${TAX_RATES.IGTF * 100}%)            +${symbol}${fmt(breakdown.igtfShare)}`)
+          lines.push(`  IGTF (${formatPercent(TAX_RATES.IGTF)})            ${formatMoney(breakdown.igtfShare, currency, { signed: true })}`)
         }
         lines.push(`  ─────────────────────────`)
-        lines.push(`  Total a pagar        ${symbol}${fmt(breakdown.total)}`)
+        lines.push(`  Total a pagar        ${formatMoney(breakdown.total, currency)}`)
 
         const pConversions = buildConversions(breakdown.total, currency, rates)
         if (pConversions.length > 0) {
           pConversions.forEach((c) => {
-            lines.push(`    ${c.shortLabel.padEnd(14)} : ${c.symbol}${fmt(c.value)}`)
+            lines.push(`    ${c.shortLabel.padEnd(14)} : ${formatMoney(c.value, c.currency)}`)
           })
         }
       })
     } else {
       const pCount = Math.max(1, parseInt(equalSplitPeopleCount) || 1)
       lines.push(`Dividido entre: ${pCount} personas`)
-      lines.push(`Monto base    : ${symbol}${fmt(parseAmount(equalSplitAmount))}`)
+      lines.push(`Monto base    : ${formatMoney(parseAmount(equalSplitAmount), currency)}`)
       lines.push('')
     }
 
     // Global totals
     lines.push('')
     lines.push('============================')
-    if (showTip) lines.push(`Propina total  : ${symbol}${fmt(tipValue)}`)
-    if (showIva)  lines.push(`IVA total      : ${symbol}${fmt(ivaValue)}`)
-    if (showIgtf) lines.push(`IGTF total     : ${symbol}${fmt(igtfValue)}`)
-    lines.push(`GRAN TOTAL     : ${symbol}${fmt(grandTotal)}`)
+    if (showTip) lines.push(`Propina total  : ${formatMoney(tipValue, currency)}`)
+    if (showIva)  lines.push(`IVA total      : ${formatMoney(ivaValue, currency)}`)
+    if (showIgtf) lines.push(`IGTF total     : ${formatMoney(igtfValue, currency)}`)
+    lines.push(`GRAN TOTAL     : ${formatMoney(grandTotal, currency)}`)
 
     if (splitMode === 'equal') {
       lines.push('----------------------------')
-      lines.push(`CADA UNO PAGA  : ${symbol}${fmt(perPersonTotal!)}`)
+      lines.push(`CADA UNO PAGA  : ${formatMoney(perPersonTotal!, currency)}`)
 
       const eqConversions = buildConversions(perPersonTotal!, currency, rates)
       if (eqConversions.length > 0) {
         eqConversions.forEach((c) => {
-          lines.push(`  ${c.shortLabel.padEnd(14)} : ${c.symbol}${fmt(c.value)}`)
+          lines.push(`  ${c.shortLabel.padEnd(14)} : ${formatMoney(c.value, c.currency)}`)
         })
       }
     }
@@ -187,13 +181,13 @@ export function BillSplitter() {
       lines.push('')
       lines.push('Equivalencias:')
       conversions.forEach((c) => {
-        lines.push(`  ${c.shortLabel.padEnd(14)}: ${c.symbol}${fmt(c.value)}`)
+        lines.push(`  ${c.shortLabel.padEnd(14)}: ${formatMoney(c.value, c.currency)}`)
       })
     }
 
     lines.push('============================')
 
-    return lines.join('\n')
+    return lines.join('\n').replaceAll('\u00a0', ' ')
   }
 
   const handleCopy = async () => {
@@ -206,6 +200,7 @@ export function BillSplitter() {
 
   return (
     <div className="flex flex-col gap-5 max-w-2xl mx-auto w-full animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <SectionHeader title="Dividir Factura" ratesState={ratesState} />
 
       {/* ── Top bar: clear button ── */}
       {hasData && (
@@ -215,7 +210,7 @@ export function BillSplitter() {
               render={
                 <button
                   id={`${uid}-clear`}
-                  className="inline-flex items-center gap-2 h-8 px-3 text-xs font-bold rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 transition-colors"
+                  className="relative touch-target inline-flex items-center gap-2 h-8 px-3 text-xs font-bold rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 transition-colors"
                 />
               }
             >
@@ -241,7 +236,7 @@ export function BillSplitter() {
       {/* ── Currency selector ── */}
       <Card className="border-border/50 bg-card/50 backdrop-blur-sm shadow-xl dark:shadow-2xl py-0">
         <CardContent className="px-5 py-6">
-          <p className="text-sm font-black uppercase tracking-widest text-muted-foreground/80 mb-4 text-center">
+          <p className="text-sm font-semibold text-muted-foreground mb-4 text-center">
             Moneda de la cuenta
           </p>
           <div className="flex gap-2 p-1.5 bg-muted/30 rounded-2xl border border-border/50">
@@ -250,15 +245,16 @@ export function BillSplitter() {
                 key={c.id}
                 id={`${uid}-currency-${c.id}`}
                 onClick={() => setCurrency(c.id)}
+                aria-pressed={isMounted && currency === c.id}
                 className={cn(
                   'flex-1 py-3 px-3 rounded-xl text-sm font-black transition-all flex flex-col items-center justify-center',
-                  currency === c.id
+                  isMounted && currency === c.id
                     ? 'bg-background shadow-sm border border-border/50 text-foreground'
                     : 'text-muted-foreground hover:bg-muted/50 border border-transparent'
                 )}
               >
                 <span className="block text-xl leading-none mb-1">{c.symbol}</span>
-                <span className="text-xs leading-tight font-bold opacity-80">{c.id}</span>
+                <span className="text-xs leading-tight font-bold">{c.id}</span>
               </button>
             ))}
           </div>
@@ -272,9 +268,10 @@ export function BillSplitter() {
             key={mode}
             id={`${uid}-mode-${mode}`}
             onClick={() => setSplitMode(mode)}
+            aria-pressed={isMounted && splitMode === mode}
             className={cn(
               'flex-1 py-3 px-3 rounded-xl text-sm font-bold transition-all',
-              splitMode === mode
+              isMounted && splitMode === mode
                 ? 'bg-background shadow-sm border border-border/50 text-foreground'
                 : 'text-muted-foreground hover:bg-muted/50 border border-transparent'
             )}
@@ -287,7 +284,7 @@ export function BillSplitter() {
       {splitMode === 'itemized' && (
         <>
           {/* ── Add person ── */}
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className={cn('flex flex-col sm:flex-row gap-3', !isMounted && 'invisible')}>
             <Input
               id={`${uid}-new-person`}
               placeholder="Nombre de la persona…"
@@ -309,7 +306,7 @@ export function BillSplitter() {
           </div>
 
           {people.length === 0 && (
-            <p className="text-xs text-muted-foreground/50 text-center">
+            <p className={cn('text-xs text-muted-foreground text-center', !isMounted && 'invisible')}>
               Comienza agregando las personas que participarán en la cuenta
             </p>
           )}
@@ -321,7 +318,7 @@ export function BillSplitter() {
                 <PersonCard
                   key={person.id}
                   person={person}
-                  symbol={symbol}
+                  currency={currency}
                   onRemovePerson={removePerson}
                   onAddItem={addItem}
                   onRemoveItem={removeItem}
@@ -342,7 +339,7 @@ export function BillSplitter() {
                 </label>
                 {equalAmountInput.showPreview && (
                   <span className="mr-2 text-sm font-bold tabular-nums text-primary">
-                    = {symbol}{formatPreview(equalAmountInput.evaluated!)}
+                    = {formatMoney(equalAmountInput.evaluated!, currency, { minDecimals: 0, maxDecimals: 2 })}
                   </span>
                 )}
               </div>
@@ -353,7 +350,7 @@ export function BillSplitter() {
                 <Input
                   {...equalAmountInput.inputProps}
                   id={`${uid}-equal-amount`}
-                  placeholder="0.00"
+                  placeholder="0,00"
                   className="pl-10 h-14 text-lg bg-background border-2 border-border/50 rounded-2xl transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10"
                 />
               </div>
@@ -386,7 +383,7 @@ export function BillSplitter() {
             checked={ivaIncluded}
             onChange={setIvaIncluded}
             label="Los precios ya incluyen IVA"
-            description={`Si se desactiva, se sumará el ${TAX_RATES.IVA * 100}% al total`}
+            description={`Si se desactiva, se sumará el ${formatPercent(TAX_RATES.IVA)} al total`}
           />
 
           {(currency === 'USD' || currency === 'EUR') && (
@@ -394,8 +391,8 @@ export function BillSplitter() {
               id={`${uid}-igtf`}
               checked={igtfIncluded}
               onChange={setIgtfIncluded}
-              label={`Cobrar IGTF (${TAX_RATES.IGTF * 100}%)`}
-              description={`Si se activa, se sumará el ${TAX_RATES.IGTF * 100}% de IGTF al monto base`}
+              label={`Cobrar IGTF (${formatPercent(TAX_RATES.IGTF)})`}
+              description={`Si se activa, se sumará el ${formatPercent(TAX_RATES.IGTF)} de IGTF al monto base`}
             />
           )}
 
@@ -417,7 +414,6 @@ export function BillSplitter() {
               customTipPercent={customTipPercent}
               setCustomTipPercent={setCustomTipPercent}
               rawTotal={rawTotal}
-              symbol={symbol}
               tipAmount={tipAmount}
               setTipAmount={setTipAmount}
               currency={currency}
@@ -432,7 +428,6 @@ export function BillSplitter() {
           splitMode={splitMode}
           perPersonTotal={perPersonTotal}
           equalSplitPeopleCount={equalSplitPeopleCount}
-          symbol={symbol}
           currency={currency}
           tipIncluded={tipIncluded}
           ivaIncluded={ivaIncluded}
@@ -453,7 +448,6 @@ export function BillSplitter() {
       {showSummary && splitMode === 'itemized' && (
         <SummaryTable
           breakdowns={breakdowns}
-          symbol={symbol}
           rawTotal={rawTotal}
           tipValue={tipValue}
           ivaValue={ivaValue}

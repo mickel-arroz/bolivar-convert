@@ -9,7 +9,7 @@ import { parseAmount, normalize } from '@/lib/wallet/compute'
 import { planTemplateSwitch } from '@/lib/wallet/templateSwitch'
 import { PlusIcon, TrashIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Segmented } from '@/components/ui/segmented'
 import {
   Dialog,
   DialogContent,
@@ -36,6 +36,7 @@ import {
   SelectItem
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { DecimalInput } from './fields'
 import { formatMoney } from './format'
 
 interface TemplateMigrationDialogProps {
@@ -274,7 +275,7 @@ export function TemplateMigrationDialog({
                   key={source.key}
                   className="flex flex-col gap-2 rounded-lg border border-border/50 bg-muted/20 px-3 py-2.5"
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-2 text-sm font-bold">
                       <Icon
                         className="size-4 shrink-0"
@@ -286,10 +287,10 @@ export function TemplateMigrationDialog({
                     </span>
                     <span
                       className={cn(
-                        'shrink-0 text-xs font-bold tabular-nums',
+                        'ml-auto min-w-0 text-right text-xs font-bold tabular-nums wrap-anywhere',
                         negative
                           ? 'text-destructive'
-                          : 'text-green-600 dark:text-green-500'
+                          : 'text-green-700 dark:text-green-400'
                       )}
                     >
                       {source.transferable > 0 ? '+' : ''}
@@ -304,10 +305,10 @@ export function TemplateMigrationDialog({
                         : 'Extra del mes anterior'}
                   </p>
 
-                  {list.map((a) => (
+                  {list.map((a, i) => (
                     <div
                       key={a.id}
-                      className="flex flex-wrap items-center gap-1.5"
+                      className="flex flex-wrap items-center gap-2"
                     >
                       <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                         <Select
@@ -318,7 +319,7 @@ export function TemplateMigrationDialog({
                             })
                           }
                         >
-                          <SelectTrigger>
+                          <SelectTrigger aria-label={`Destino ${i + 1} de ${source.name}`}>
                             <SelectValue>
                               {(val) =>
                                 destinations.find((d) => d.categoryId === val)
@@ -338,48 +339,37 @@ export function TemplateMigrationDialog({
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="grid shrink-0 grid-cols-2 gap-1 rounded-lg bg-muted/50 p-1">
-                        {(['percent', 'fixed'] as AllocMode[]).map((m) => (
-                          <button
-                            key={m}
-                            type="button"
-                            onClick={() =>
-                              updateAlloc(source.key, a.id, { mode: m })
-                            }
-                            className={cn(
-                              'rounded-md px-2.5 py-1 text-xs font-bold transition-all',
-                              a.mode === m
-                                ? 'bg-background text-foreground shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground'
-                            )}
-                          >
-                            {m === 'percent' ? '%' : 'Monto'}
-                          </button>
-                        ))}
-                      </div>
-                      <Input
+                      <Segmented
+                        label={`Cómo repartir el destino ${i + 1} de ${source.name}`}
+                        size="compact"
+                        className="grid shrink-0 grid-cols-2 bg-muted/50"
+                        value={a.mode}
+                        onChange={(mode) => updateAlloc(source.key, a.id, { mode })}
+                        options={[
+                          { id: 'percent', label: '%', name: 'Porcentaje' },
+                          { id: 'fixed', label: 'Monto', name: 'Monto' },
+                        ]}
+                      />
+                      <DecimalInput
                         value={a.value}
-                        onChange={(e) =>
-                          updateAlloc(source.key, a.id, {
-                            value: e.target.value
-                          })
-                        }
-                        inputMode="decimal"
+                        onValueChange={(value) => updateAlloc(source.key, a.id, { value })}
                         placeholder={a.mode === 'percent' ? '0' : '0,00'}
-                        className="w-20 shrink-0"
+                        aria-label={`Cuánto pasa al destino ${i + 1} de ${source.name}`}
+                        className="min-w-16 flex-1 sm:w-20 sm:flex-none"
                       />
                       <Button
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => removeAlloc(source.key, a.id)}
-                        aria-label="Quitar destino"
+                        aria-label={`Quitar destino ${i + 1} de ${source.name}`}
+                        className="touch-target-isolated"
                       >
                         <TrashIcon className="size-4" />
                       </Button>
                     </div>
                   ))}
 
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <Button
                       variant="outline"
                       size="sm"
@@ -390,7 +380,7 @@ export function TemplateMigrationDialog({
                     </Button>
                     <span
                       className={cn(
-                        'text-xs tabular-nums',
+                        'min-w-0 text-xs tabular-nums wrap-anywhere',
                         over
                           ? 'font-bold text-destructive'
                           : 'text-muted-foreground'
@@ -453,7 +443,7 @@ export function TemplateMigrationDialog({
               return (
                 <div
                   key={source.key}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-border/50 bg-muted/20 px-3 py-2"
+                  className="flex flex-wrap items-center justify-between gap-x-2 rounded-lg border border-border/50 bg-muted/20 px-3 py-2"
                 >
                   <span className="flex min-w-0 items-center gap-2 text-sm font-bold">
                     <Icon
@@ -464,7 +454,7 @@ export function TemplateMigrationDialog({
                       {source.name} ({source.kind === 'spent' ? 'gastado' : 'extra'})
                     </span>
                   </span>
-                  <span className="shrink-0 text-xs font-bold tabular-nums text-destructive">
+                  <span className="ml-auto min-w-0 text-right text-xs font-bold tabular-nums text-destructive wrap-anywhere">
                     {formatMoney(unassigned, source.currency)}
                   </span>
                 </div>

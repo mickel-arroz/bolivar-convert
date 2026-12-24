@@ -36,7 +36,7 @@ function SelectTrigger({ className, children, ...props }: SelectPrimitive.Trigge
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        'flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none transition-colors hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:border-ring disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30 [&>span]:truncate',
+        'flex h-10 max-md:min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none transition-colors hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:border-ring disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30 [&>span]:truncate',
         className
       )}
       {...props}
@@ -101,7 +101,7 @@ function SelectSearch({
           placeholder="Buscar…"
           aria-label="Buscar opciones"
           autoComplete="off"
-          className="h-8 w-full rounded-md bg-muted/50 pl-8 pr-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="h-8 max-md:h-11 w-full rounded-md bg-muted/50 pl-8 pr-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         />
       </div>
     </div>
@@ -213,7 +213,7 @@ function SelectItem({ className, children, value, label, ...props }: SelectPrimi
       value={value}
       label={label}
       className={cn(
-        'relative flex min-w-0 cursor-default items-center gap-2 rounded-md py-1.5 pl-2.5 pr-8 text-sm outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
+        'relative flex min-w-0 max-md:min-h-11 cursor-default items-center gap-2 rounded-md py-1.5 pl-2.5 pr-8 text-sm outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=size-])]:size-4',
         className
       )}
       {...props}
@@ -242,7 +242,7 @@ function SelectLabel({ className, ...props }: SelectPrimitive.GroupLabel.Props) 
   return (
     <SelectPrimitive.GroupLabel
       data-slot="select-label"
-      className={cn('truncate px-2.5 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground', className)}
+      className={cn('truncate px-2.5 pb-1 pt-2 text-xs font-semibold text-muted-foreground', className)}
       {...props}
     />
   )

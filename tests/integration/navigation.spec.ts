@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures'
 
 test.describe('Responsive Navigation Integration', () => {
   test('desktop navigation displays links natively', async ({
@@ -16,6 +16,18 @@ test.describe('Responsive Navigation Integration', () => {
     // Hamburger menu should NOT be visible
     const menuBtn = page.getByRole('button', { name: /Más/i })
     await expect(menuBtn).not.toBeVisible()
+  })
+
+  test('la barra del teléfono muestra Tasas, Convertir, Billetera y Más', async ({
+    page,
+    isMobile
+  }) => {
+    test.skip(!isMobile, 'Solo en el teléfono')
+
+    await page.goto('/')
+
+    const bar = page.getByRole('navigation').filter({ has: page.getByRole('button', { name: 'Más' }) })
+    await expect(bar.getByRole('link')).toHaveText(['Tasas', 'Convertir', 'Billetera'])
   })
 
   test('mobile navigation uses hamburger menu', async ({ page, isMobile }) => {
@@ -39,4 +51,16 @@ test.describe('Responsive Navigation Integration', () => {
     const mobileLink = sheetContent.getByText('Tasas', { exact: true })
     await expect(mobileLink).toBeVisible()
   })
+})
+
+test('el modo desarrollo no registra el service worker', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Dólar Oficial (BCV)')).toBeVisible()
+  await page.waitForLoadState('load')
+  expect(
+    await page.evaluate(async () => ({
+      registro: 'serwist' in window,
+      activos: (await navigator.serviceWorker?.getRegistrations())?.length ?? 0
+    }))
+  ).toEqual({ registro: false, activos: 0 })
 })

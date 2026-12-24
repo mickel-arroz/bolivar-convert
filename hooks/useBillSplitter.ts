@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { CurrencyId } from '@/constants/currencies'
-import { Rates } from '@/constants/rates'
+import { Rates, type RateId } from '@/constants/rates'
 import { TAX_RATES, TipPercentage } from '@/constants/config'
+import { deviceStorage } from '@/lib/deviceStorage'
 
 /* ─── Types ─── */
 export interface ConsumedItem {
@@ -53,7 +54,22 @@ export interface RateConversion {
   colorClass: string
   textColor: string
   value: number
-  symbol: string
+  currency: CurrencyId
+}
+
+const RATE_COLORS: Record<RateId, Pick<RateConversion, 'colorClass' | 'textColor'>> = {
+  bcvUsd: {
+    colorClass: 'bg-green-50 dark:bg-green-500/10 border-green-200/60 dark:border-green-500/20',
+    textColor: 'text-green-700 dark:text-green-400'
+  },
+  bcvEur: {
+    colorClass: 'bg-blue-50 dark:bg-blue-500/10 border-blue-200/60 dark:border-blue-500/20',
+    textColor: 'text-blue-600 dark:text-blue-400'
+  },
+  binanceUsdAvg: {
+    colorClass: 'bg-yellow-50 dark:bg-yellow-500/10 border-yellow-200/60 dark:border-yellow-500/20',
+    textColor: 'text-yellow-700 dark:text-yellow-500'
+  }
 }
 
 /* ─── Storage ─── */
@@ -92,7 +108,7 @@ export function useBillSplitter() {
   // Hydrate from localStorage on mount
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY)
+      const raw = deviceStorage.get(STORAGE_KEY)
       if (raw) {
         const parsed: BillSplitterState = JSON.parse(raw)
         // Ensure igtfIncluded exists in parsed state for backwards compatibility
@@ -109,7 +125,7 @@ export function useBillSplitter() {
   // Persist on every state change (after mount)
   useEffect(() => {
     if (isMounted) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+      deviceStorage.set(STORAGE_KEY, JSON.stringify(state))
     }
   }, [state, isMounted])
 
@@ -278,34 +294,30 @@ export function useBillSplitter() {
         const bcvUsd = rateNum(rates.bcvUsd)
         if (bcvUsd > 0) result.push({
           rateId: 'bcvUsd', label: 'Dólar Oficial (BCV)', shortLabel: 'USD BCV',
-          colorClass: 'bg-green-50/50 dark:bg-green-500/10 border-green-200/60 dark:border-green-500/20',
-          textColor: 'text-green-600 dark:text-green-400',
-          value: grandTotal / bcvUsd, symbol: '$'
+          ...RATE_COLORS.bcvUsd,
+          value: grandTotal / bcvUsd, currency: 'USD'
         })
 
         const bcvEur = rateNum(rates.bcvEur)
         if (bcvEur > 0) result.push({
           rateId: 'bcvEur', label: 'Euro Oficial (BCV)', shortLabel: 'EUR BCV',
-          colorClass: 'bg-blue-50/50 dark:bg-blue-500/10 border-blue-200/60 dark:border-blue-500/20',
-          textColor: 'text-blue-500 dark:text-blue-400',
-          value: grandTotal / bcvEur, symbol: '€'
+          ...RATE_COLORS.bcvEur,
+          value: grandTotal / bcvEur, currency: 'EUR'
         })
 
         const binance = rateNum(rates.binanceUsdAvg)
         if (binance > 0) result.push({
           rateId: 'binanceUsdAvg', label: 'Binance P2P', shortLabel: 'Binance',
-          colorClass: 'bg-yellow-50/50 dark:bg-yellow-500/10 border-yellow-200/60 dark:border-yellow-500/20',
-          textColor: 'text-yellow-600 dark:text-yellow-500',
-          value: grandTotal / binance, symbol: '$'
+          ...RATE_COLORS.binanceUsdAvg,
+          value: grandTotal / binance, currency: 'USD'
         })
       } else if (currency === 'USD') {
         // Show equivalents in Bs.
         const bcvUsd = rateNum(rates.bcvUsd)
         if (bcvUsd > 0) result.push({
           rateId: 'bcvUsd', label: 'Bolívares (BCV Oficial)', shortLabel: 'Bs. BCV',
-          colorClass: 'bg-green-50/50 dark:bg-green-500/10 border-green-200/60 dark:border-green-500/20',
-          textColor: 'text-green-600 dark:text-green-400',
-          value: grandTotal * bcvUsd, symbol: 'Bs.'
+          ...RATE_COLORS.bcvUsd,
+          value: grandTotal * bcvUsd, currency: 'VES'
         })
 
       } else if (currency === 'EUR') {
@@ -313,9 +325,8 @@ export function useBillSplitter() {
         const bcvEur = rateNum(rates.bcvEur)
         if (bcvEur > 0) result.push({
           rateId: 'bcvEur', label: 'Bolívares (BCV Oficial)', shortLabel: 'Bs. BCV',
-          colorClass: 'bg-blue-50/50 dark:bg-blue-500/10 border-blue-200/60 dark:border-blue-500/20',
-          textColor: 'text-blue-500 dark:text-blue-400',
-          value: grandTotal * bcvEur, symbol: 'Bs.'
+          ...RATE_COLORS.bcvEur,
+          value: grandTotal * bcvEur, currency: 'VES'
         })
       }
 

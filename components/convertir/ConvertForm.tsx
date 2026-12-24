@@ -2,87 +2,121 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { useRates } from '@/hooks/useRates'
-import { RATES_METADATA } from '@/constants/rates'
+import { RATES_METADATA, type RateId } from '@/constants/rates'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-import { 
-  DollarIcon, 
-  BinanceIcon, 
-  RefreshIcon, 
-  EuroIcon,
-  CheckIcon,
-  CopyIcon
-} from '@/components/icons'
+import { deviceStorage } from '@/lib/deviceStorage'
+import { RefreshIcon, CheckIcon, CopyIcon } from '@/components/icons'
 import { SectionHeader } from '@/components/SectionHeader'
+import { FittedAmount } from '@/components/FittedAmount'
 import { evaluateExpression } from '@/lib/mathExpression'
 import { toCopyableAmount } from '@/lib/copyAmount'
+import { formatMoney, formatNumber, formatRate } from '@/lib/formatNumber'
+import { CURRENCIES, type CurrencyId } from '@/constants/currencies'
 import { useMathInput, formatPreview } from '@/hooks/useMathInput'
 
 const STORAGE_KEY = 'bolivar_convert_prefs'
 
-type Currency = 'VES' | 'USD'
+const PREFS_VERSION = 2
 
 interface ConvertPrefs {
   amount: string
-  currency: Currency
+  currency: CurrencyId
   customRate: string
 }
 
+const DEFAULT_PREFS: ConvertPrefs = { amount: '1', currency: 'USD', customRate: '0.00' }
+
+interface RateSource {
+  id: RateId
+  unit: CurrencyId
+  label: string
+  rateLabel: string
+}
+
+const RATE_SOURCES: RateSource[] = [
+  { id: 'bcvUsd', unit: 'USD', label: RATES_METADATA.bcvUsd.shortLabel, rateLabel: 'Tasa Oficial' },
+  { id: 'bcvEur', unit: 'EUR', label: RATES_METADATA.bcvEur.shortLabel, rateLabel: 'Tasa Oficial' },
+  { id: 'binanceUsdAvg', unit: 'USD', label: 'Binance P2P', rateLabel: 'Mercado P2P' }
+]
+
+/** Lo guardado sin versión e idéntico a los valores de fábrica anteriores (1 bolívar) recibe los actuales. */
+function parsePrefs(saved: string): ConvertPrefs {
+  const { version, ...prefs }: ConvertPrefs & { version?: number } = JSON.parse(saved)
+  const isOldDefault =
+    version === undefined && prefs.amount === '1' && prefs.currency === 'VES' && prefs.customRate === '0.00'
+  return isOldDefault ? DEFAULT_PREFS : prefs
+}
+
 export function ConvertForm() {
-  const { rates } = useRates()
+  const ratesState = useRates({ lastKnown: true })
+  const { rates } = ratesState
   
+  const [isLoaded, setIsLoaded] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
-  const [formData, setFormData] = useState<ConvertPrefs>({
-    amount: '1',
-    currency: 'VES',
-    customRate: '0.00'
-  })
+  const [formData, setFormData] = useState<ConvertPrefs>(DEFAULT_PREFS)
 
   // Cargar preferencias en el cliente
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY)
+    const saved = deviceStorage.get(STORAGE_KEY)
     if (saved) {
       try {
-        const prefs: ConvertPrefs = JSON.parse(saved)
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setFormData(prefs)
+        setFormData(parsePrefs(saved))
       } catch (e) {
         console.error('Error loading prefs', e)
       }
     }
-    setIsMounted(true)
+    setIsLoaded(true)
   }, [])
+
+  // Un paso después de cargar, a la vez que los campos reciben lo guardado.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (isLoaded) setIsMounted(true)
+  }, [isLoaded])
 
   // Guardar preferencias
   useEffect(() => {
     if (isMounted) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(formData))
+      deviceStorage.set(STORAGE_KEY, JSON.stringify({ ...formData, version: PREFS_VERSION }))
     }
   }, [formData, isMounted])
 
-  const results = useMemo(() => {
+  const results = useMemo<Result[]>(() => {
     const { amount, currency, customRate } = formData
     // El monto puede ser una expresión simple ("1+2", "10*1,5"); se evalúa.
     const numAmount = evaluateExpression(amount) ?? 0
 
-    const getConverted = (rateStr: string | undefined, forceInverse = false) => {
+    const convert = (rateStr: string | undefined, unit: CurrencyId) => {
       const rate = parseFloat(rateStr || '0')
-      if (rate === 0) return '0.00'
-      
-      if (currency === 'VES' || forceInverse) {
-        return (numAmount / rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-      } else {
-        return (numAmount * rate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-      }
+      const value = !rate ? 0 : currency === 'VES' ? numAmount / rate : numAmount * rate
+      return { value, amount: formatMoney(value, currency === 'VES' ? unit : 'VES') }
     }
+    const fromSource = ({ id, unit, label, rateLabel }: RateSource) => ({
+      id,
+      label,
+      icon: RATES_METADATA[id].icon,
+      colorClass: RATES_METADATA[id].colorClass,
+      rateLabel,
+      rate: formatRate(rates[id]),
+      ...convert(rates[id], unit)
+    })
 
-    return {
-      bcvUsd: getConverted(rates.bcvUsd),
-      bcvEur: getConverted(rates.bcvEur),
-      binance: getConverted(rates.binanceUsdAvg),
-      custom: getConverted(customRate)
-    }
+    return [
+      ...RATE_SOURCES.filter(({ unit }) => currency === 'VES' || currency === unit).map(fromSource),
+      {
+        id: 'custom',
+        label: 'Personalizada',
+        icon: <RefreshIcon className="size-5 text-primary" />,
+        colorClass: 'bg-primary/10',
+        rateLabel: 'Tu propia tasa',
+        rate: formatRate(customRate, { minDecimals: 2, maxDecimals: 4 }),
+        ...convert(customRate, 'USD')
+      }
+    ]
   }, [formData, rates])
+  const longest = Math.max(...results.map(({ amount }) => amount.length))
 
   // Inputs con soporte de operaciones matemáticas simples ("1+2", "10*1,5").
   const amountInput = useMathInput(
@@ -96,28 +130,25 @@ export function ConvertForm() {
     { maxDecimals: 4 }
   )
 
-  if (!isMounted) return null
+  // Lo guardado solo se conoce en el dispositivo: hasta entonces no se muestran valores que cambiarían.
+  const hiddenText = !isMounted && 'text-transparent'
 
-  const handleCurrencyChange = (val: Currency) => setFormData(prev => ({ ...prev, currency: val }))
+  const handleCurrencyChange = (val: CurrencyId) => setFormData(prev => ({ ...prev, currency: val }))
 
   return (
-    <div className="flex flex-col gap-8 max-w-4xl mx-auto w-full animate-in fade-in slide-in-from-bottom-4 duration-700">
-      {/* Header Info */}
-      <SectionHeader
-        title="Calculadora Dinámica"
-        description="Ingresa un monto y obtén su valor convertido instantáneamente en todas las tasas del sistema."
-      />
+    <div className="flex flex-col gap-5 max-w-4xl mx-auto w-full animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <SectionHeader title="Convertir" ratesState={ratesState} />
 
       {/* Input Section */}
-      <Card className="border-border/60 bg-card/50 backdrop-blur-sm overflow-hidden shadow-xl shadow-primary/5 py-0">
-        <CardContent className="pt-2 pb-4 px-4 md:pt-3 md:pb-6 md:px-6">
+      <Card>
+        <CardContent>
           <div className="grid gap-4 md:grid-cols-2">
             {/* Amount & Currency */}
             <div className="flex flex-col gap-1.5">
               <div className="flex min-h-4 items-center justify-between gap-2">
-                <label htmlFor="amount-input" className="text-xs font-black uppercase tracking-widest text-muted-foreground/80">Monto a Convertir</label>
+                <label htmlFor="amount-input" className="text-sm font-semibold text-muted-foreground">Monto a Convertir</label>
                 {amountInput.showPreview && (
-                  <span className="mr-2 text-xs font-bold tabular-nums text-primary">
+                  <span className="mr-2 whitespace-nowrap text-xs font-bold tabular-nums text-primary">
                     = {formatPreview(amountInput.evaluated!)}
                   </span>
                 )}
@@ -125,29 +156,26 @@ export function ConvertForm() {
               <div className="relative group">
                 <input
                   {...amountInput.inputProps}
+                  readOnly={!isMounted}
                   id="amount-input"
-                  className="w-full bg-background border-2 border-border/50 rounded-xl h-16 px-5 pr-24 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border"
-                  placeholder="0.00 (admite + - * /)"
+                  className={cn("w-full bg-background border border-input rounded-xl h-14 px-4 lg:pr-44 text-2xl font-bold tabular-nums transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-ring", hiddenText)}
+                  placeholder="0,00 (admite + - * /)"
                 />
-                <div className="absolute right-2 top-2 bottom-2 flex p-1 bg-secondary/50 rounded-lg border border-border/50">
-                  <button
-                    onClick={() => handleCurrencyChange('VES')}
-                    className={cn(
-                      "px-3 rounded-md text-xs font-black transition-all",
-                      formData.currency === 'VES' ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    VES
-                  </button>
-                  <button
-                    onClick={() => handleCurrencyChange('USD')}
-                    className={cn(
-                      "px-3 rounded-md text-xs font-black transition-all",
-                      formData.currency === 'USD' ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    USD
-                  </button>
+                <div className="mt-2 flex p-1 lg:absolute lg:inset-y-1.5 lg:right-1.5 lg:mt-0 bg-secondary rounded-lg">
+                  {CURRENCIES.map(({ id }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={isMounted && formData.currency === id}
+                      onClick={() => handleCurrencyChange(id)}
+                      className={cn(
+                        "flex-1 min-h-11 px-3 lg:min-h-0 rounded-md text-xs font-bold transition-all",
+                        isMounted && formData.currency === id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {id}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
@@ -155,9 +183,9 @@ export function ConvertForm() {
             {/* Custom Rate */}
             <div className="flex flex-col gap-1.5">
               <div className="flex min-h-4 items-center justify-between gap-2">
-                <label htmlFor="custom-rate-input" className="text-xs font-black uppercase tracking-widest text-muted-foreground/80">Tasa Personalizada (Bs.)</label>
+                <label htmlFor="custom-rate-input" className="text-sm font-semibold text-muted-foreground">Tasa Personalizada (Bs./<span className={cn(!isMounted && 'invisible')}>{formData.currency === 'EUR' ? 'EUR' : 'USD'}</span>)</label>
                 {rateInput.showPreview && (
-                  <span className="mr-2 text-xs font-bold tabular-nums text-primary">
+                  <span className="mr-2 whitespace-nowrap text-xs font-bold tabular-nums text-primary">
                     = {formatPreview(rateInput.evaluated!, 4)}
                   </span>
                 )}
@@ -168,9 +196,10 @@ export function ConvertForm() {
                 </div>
                 <input
                   {...rateInput.inputProps}
+                  readOnly={!isMounted}
                   id="custom-rate-input"
-                  className="w-full bg-background border-2 border-border/50 rounded-xl h-16 pl-12 px-5 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border"
-                  placeholder="0.00"
+                  className={cn("w-full bg-background border border-input rounded-xl h-14 pl-12 pr-4 text-2xl font-bold tabular-nums transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-ring", hiddenText)}
+                  placeholder="0,00"
                 />
               </div>
             </div>
@@ -178,146 +207,69 @@ export function ConvertForm() {
         </CardContent>
       </Card>
 
-      {/* Results Grid - Max 3 per row, centered flex layout */}
-      <div className="flex flex-wrap justify-center gap-4 lg:gap-6">
-        {/* BCV USD */}
-        <div className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] max-w-75">
-          <ResultCard
-            label={RATES_METADATA.bcvUsd.shortLabel}
-            value={results.bcvUsd}
-            currency={formData.currency === 'VES' ? 'USD' : 'Bs.'}
-            icon={<DollarIcon className="size-5 text-green-600 dark:text-green-400" />}
-            subLabel={`Tasa Oficial: ${rates.bcvUsd}Bs.`}
-            colorClass="bg-green-50/50 dark:bg-green-500/10 border-green-200/60 dark:border-green-500/20"
-            textColor="text-green-600 dark:text-green-400"
-          />
-        </div>
-
-        {/* BCV EUR */}
-        <div className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] max-w-75">
-          <ResultCard
-            label={RATES_METADATA.bcvEur.shortLabel}
-            value={results.bcvEur}
-            currency={formData.currency === 'VES' ? 'EUR' : 'Bs.'}
-            icon={<EuroIcon className="size-5 text-blue-500 dark:text-blue-400" />}
-            subLabel={`Tasa Oficial: ${rates.bcvEur}Bs.`}
-            colorClass="bg-blue-50/50 dark:bg-blue-500/10 border-blue-200/60 dark:border-blue-500/20"
-            textColor="text-blue-500 dark:text-blue-400"
-          />
-        </div>
-
-        {/* Binance */}
-        <div className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] max-w-75">
-          <ResultCard
-            label="Binance P2P"
-            value={results.binance}
-            currency={formData.currency === 'VES' ? 'USD' : 'Bs.'}
-            icon={<BinanceIcon className="size-5 text-yellow-600 dark:text-yellow-500" />}
-            subLabel={`Mercado P2P: ${rates.binanceUsdAvg}Bs.`}
-            colorClass="bg-yellow-50/50 dark:bg-yellow-500/10 border-yellow-200/60 dark:border-yellow-500/20"
-            textColor="text-yellow-600 dark:text-yellow-500"
-          />
-        </div>
-
-        {/* Custom */}
-        <div className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.5rem)] max-w-75">
-          <ResultCard
-            label="Personalizada"
-            value={results.custom}
-            currency={formData.currency === 'VES' ? 'USD' : 'Bs.'}
-            icon={<RefreshIcon className="size-5 text-primary" />}
-            subLabel={`Tu propia tasa: ${formData.customRate}Bs.`}
-            colorClass="bg-primary/5 dark:bg-primary/10 border-primary/20"
-            textColor="text-primary"
-            highlight
-          />
-        </div>
+      <div
+        className={cn(
+          'grid gap-3 md:gap-6',
+          results.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2',
+          !isMounted && 'invisible'
+        )}
+      >
+        {results.map((result) => (
+          <ResultCard key={result.id} {...result} chars={longest} />
+        ))}
       </div>
     </div>
   )
 }
 
-interface ResultCardProps {
+interface Result {
+  id: RateId | 'custom'
   label: string
-  value: string
-  currency: string
   icon: React.ReactNode
-  subLabel: string
   colorClass: string
-  textColor: string
-  highlight?: boolean
+  value: number
+  amount: string
+  rateLabel: string
+  rate: string
 }
 
-function ResultCard({ label, value, currency, icon, subLabel, colorClass, textColor, highlight }: ResultCardProps) {
+function ResultCard({ label, icon, colorClass, value, amount, rateLabel, rate, chars }: Result & { chars: number }) {
   const [copied, setCopied] = useState(false)
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(toCopyableAmount(value)).then(() => {
+    navigator.clipboard.writeText(toCopyableAmount(formatNumber(value))).then(() => {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     })
   }
 
-  // Extraer el prefijo (ej: "Tasa Oficial") y el valor (ej: "582.69Bs.") del subLabel actual
-  const [subLabelPrefix, subLabelValue] = subLabel.split(': ')
-
   return (
-    <Card 
-      onClick={handleCopy}
-      className={cn(
-        "border-2 transition-all hover:scale-[1.02] active:scale-[0.98] duration-300 shadow-sm hover:shadow-md w-full cursor-pointer relative group py-0",
-        colorClass
-      )}
-    >
-      <CardContent className="pt-3 pb-3 px-3 flex flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <div className="size-9 rounded-xl bg-background border border-border/50 flex items-center justify-center shadow-xs shrink-0">
-            {icon}
-          </div>
-          
-          <div className="flex flex-col items-end text-right">
-            <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground/60 leading-none mb-0.5">
-              {subLabelPrefix}
-            </span>
-            <span className={cn(
-              "text-[12px] font-black tracking-tight drop-shadow-xs",
-              textColor
-            )}>
-              {subLabelValue}
-            </span>
-          </div>
+    <Card onClick={handleCopy} className="group relative transition-colors hover:bg-muted/50">
+      <CardContent className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-1">
+        <div className={cn('flex size-9 items-center justify-center rounded-full', colorClass)}>{icon}</div>
+        <span className="font-semibold text-muted-foreground">{label}</span>
+        <div className="col-span-3 row-start-2">
+          <FittedAmount size={1.875} chars={chars}>{amount}</FittedAmount>
         </div>
-        
-        <div className="flex flex-col mt-1">
-          <span className="text-[10px] font-bold text-muted-foreground/80">{label}</span>
-          <div className="flex items-baseline gap-1.5 overflow-hidden">
-            <span className={cn(
-              "text-2xl font-black tracking-tighter truncate",
-              highlight ? "text-primary" : "text-foreground"
-            )}>
-              {value}
-            </span>
-            <span className="text-xs font-black text-muted-foreground/50 shrink-0">{currency}</span>
-          </div>
-        </div>
-
-        {/* Copy Indicator Icon - Slightly smaller, primary color on hover */}
-        <div className="absolute bottom-4 right-4 transition-all">
+        <span aria-live="polite" className="col-start-3 row-start-1 flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
           {copied ? (
-            <div className={cn(
-              "flex items-center gap-1.5 text-[9px] font-black uppercase tracking-tighter animate-in fade-in zoom-in duration-300",
-              textColor
-            )}>
-              <span>Copiado</span>
-              <CheckIcon className="size-3.5" />
-            </div>
+            <>
+              Copiado <CheckIcon className="size-4 animate-in zoom-in duration-300" />
+            </>
           ) : (
-            <div className="text-muted-foreground/30 group-hover:text-primary/70 transition-colors duration-300">
-              <CopyIcon className="size-4" />
-            </div>
+            <CopyIcon className="size-4 transition-colors group-hover:text-foreground" />
           )}
-        </div>
+        </span>
+        <p className="col-span-3 text-xs font-medium tabular-nums text-muted-foreground">
+          {rateLabel}: <span>{rate}</span>
+        </p>
       </CardContent>
+      {/* Cubre la tarjeta; su clic lo atiende ella. */}
+      <button
+        type="button"
+        aria-label={`Copiar ${label}: ${amount}`}
+        className="absolute inset-0 cursor-pointer rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50"
+      />
     </Card>
   )
 }

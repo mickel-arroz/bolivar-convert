@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRates } from '@/hooks/useRates'
 import { CurrencyId, getCurrency } from '@/constants/currencies'
 import { cn } from '@/lib/utils'
+import { Segmented } from '@/components/ui/segmented'
 import {
   Dialog,
   DialogContent,
@@ -12,7 +13,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import { Field, AmountField } from './fields'
-import { formatMoney } from './format'
+import { formatMoney, formatRate } from './format'
 
 interface AmountCalculatorDialogProps {
   open: boolean
@@ -95,24 +96,16 @@ export function AmountCalculatorDialog({
 
         <div className="flex flex-col gap-4">
           {accountCurrency === 'VES' && (
-            <Field label="Convertir desde">
-              <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted/50 p-1">
-                {(['USD', 'EUR'] as const).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setSourceForeign(c)}
-                    className={cn(
-                      'rounded-md py-1.5 text-sm font-bold transition-all',
-                      sourceForeign === c
-                        ? 'bg-background text-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    {getCurrency(c).symbol} {getCurrency(c).label}
-                  </button>
-                ))}
-              </div>
+            <Field group label="Convertir desde">
+              <Segmented
+                className="grid grid-cols-2"
+                value={sourceForeign}
+                onChange={setSourceForeign}
+                options={(['USD', 'EUR'] as const).map((id) => ({
+                  id,
+                  label: `${getCurrency(id).symbol} ${getCurrency(id).label}`,
+                }))}
+              />
             </Field>
           )}
 
@@ -134,7 +127,7 @@ export function AmountCalculatorDialog({
           </div>
 
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <span className="text-xs font-bold text-muted-foreground">
               Resultado en {accountSymbol}
             </span>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -148,7 +141,7 @@ export function AmountCalculatorDialog({
                     disabled={disabled}
                     onClick={() => result !== null && handlePick(result)}
                     className={cn(
-                      'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-all',
+                      'flex flex-wrap items-center justify-between gap-x-2 rounded-xl border px-3 py-2.5 text-left transition-all',
                       disabled
                         ? 'border-border/40 opacity-50'
                         : 'border-border/60 hover:border-primary/40 hover:bg-primary/5'
@@ -156,11 +149,11 @@ export function AmountCalculatorDialog({
                   >
                     <div className="flex min-w-0 flex-col">
                       <span className="text-sm font-bold">{opt.label}</span>
-                      <span className="text-[11px] text-muted-foreground tabular-nums">
-                        {opt.rate > 0 ? `${opt.rate.toFixed(2)} Bs.` : 'Sin tasa'}
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {opt.rate > 0 ? formatRate(opt.rate) : 'Sin tasa'}
                       </span>
                     </div>
-                    <span className="shrink-0 text-base font-black tabular-nums">
+                    <span className="ml-auto min-w-0 text-right text-base font-black tabular-nums wrap-anywhere">
                       {result !== null ? formatMoney(result, accountCurrency) : '—'}
                     </span>
                   </button>

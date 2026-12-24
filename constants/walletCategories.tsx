@@ -203,6 +203,54 @@ export const PLAN_ICON_KEYS: readonly string[] = [
   'plant',
 ]
 
+const ICON_NAMES: Record<string, string> = {
+  food: 'Comida',
+  transport: 'Transporte',
+  services: 'Servicios',
+  health: 'Salud',
+  shopping: 'Compras',
+  home: 'Casa',
+  salary: 'Trabajo',
+  remittance: 'Regalo',
+  cleaning: 'Limpieza',
+  plant: 'Planta',
+  phone: 'Teléfono',
+  gym: 'Gimnasio',
+  clothing: 'Ropa',
+  education: 'Educación',
+  pet: 'Mascota',
+  wallet: 'Billetera',
+  bank: 'Banco',
+  creditCard: 'Tarjeta',
+  banknote: 'Billete',
+  cash: 'Moneda',
+  dollar: 'Dólar',
+  euro: 'Euro',
+  binance: 'Binance',
+  crypto: 'Bitcoin',
+  mobile: 'Teléfono',
+  piggy: 'Alcancía',
+  card: 'Maletín',
+  store: 'Tienda',
+  world: 'Mundo',
+  gift: 'Regalo',
+  savings: 'Diana',
+  investment: 'Gráfico',
+  growth: 'Crecimiento',
+  insurance: 'Escudo',
+  subscription: 'Reloj',
+  car: 'Carro',
+  travel: 'Viaje',
+  medical: 'Medicina',
+  dental: 'Diente',
+  nutrition: 'Manzana',
+  gaming: 'Videojuegos',
+  desktop: 'Computadora',
+}
+
+/** Nombre en español de un icono que se puede elegir. */
+export const iconName = (iconKey: string): string => ICON_NAMES[iconKey] ?? ''
+
 /** Resuelve el componente de icono de una cuenta (fallback: WalletIcon). */
 export function getAccountIcon(iconKey: string | undefined): SvgIcon {
   return (iconKey && ACCOUNT_ICON_MAP[iconKey]) || WalletIcon

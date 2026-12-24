@@ -32,31 +32,27 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
   )
 }
 
-/** Alto de la barra superior fija (título compacto + botones). */
-const BAR_HEIGHT = 56
-
 /**
- * Observa el header dentro del popup: cuando sale de la vista, devuelve el título para
- * mostrarlo compacto en la barra fija.
+ * Al desplazar el popup hasta que la barra fija tapa el header, devuelve el título para
+ * mostrarlo compacto en ella. Sin desplazarse nunca se pliega, por corto que sea el header.
  */
 function useCollapsedTitle(popup: HTMLElement | null) {
   const [collapsed, setCollapsed] = useState(false)
   const [title, setTitle] = useState('')
 
   useEffect(() => {
-    if (!popup || typeof IntersectionObserver === 'undefined') return
-    const header = popup.querySelector('[data-slot="dialog-header"]')
-    if (!header) return
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        const hidden = !entry.isIntersecting
-        if (hidden) setTitle(popup.querySelector('[data-slot="dialog-title"]')?.textContent ?? '')
-        setCollapsed(hidden)
-      },
-      { root: popup, rootMargin: `-${BAR_HEIGHT}px 0px 0px 0px` }
-    )
-    io.observe(header)
-    return () => io.disconnect()
+    if (!popup) return
+    const onScroll = () => {
+      const header = popup.querySelector<HTMLElement>('[data-slot="dialog-header"]')
+      const bar = popup.querySelector<HTMLElement>('[data-slot="dialog-bar"] > div')
+      if (!header || !bar) return
+      const headerBottom = header.offsetTop + header.offsetHeight - popup.scrollTop
+      const hidden = popup.scrollTop > 0 && headerBottom <= bar.offsetHeight
+      if (hidden) setTitle(popup.querySelector('[data-slot="dialog-title"]')?.textContent ?? '')
+      setCollapsed(hidden)
+    }
+    popup.addEventListener('scroll', onScroll, { passive: true })
+    return () => popup.removeEventListener('scroll', onScroll)
   }, [popup])
 
   return { collapsed, title }
@@ -82,7 +78,7 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           'fixed inset-0 z-50 m-auto h-fit flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-md flex-col overflow-y-auto overscroll-contain rounded-3xl bg-card ring-1 ring-border/70 p-6 shadow-[0_24px_64px_-16px_rgb(0_0_0/0.5)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] data-ending-style:translate-y-2 data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:translate-y-4 data-starting-style:scale-[0.97] data-starting-style:opacity-0',
-          'max-lg:h-dvh! max-lg:max-h-dvh! max-lg:w-screen! max-lg:max-w-[100vw]! max-lg:rounded-none! max-lg:border-0! max-lg:shadow-none max-lg:ring-0 max-lg:data-starting-style:translate-y-12 max-lg:data-starting-style:scale-100 max-lg:data-ending-style:scale-100',
+          'max-lg:p-modal-safe max-lg:h-dvh! max-lg:max-h-dvh! max-lg:w-screen! max-lg:max-w-[100vw]! max-lg:rounded-none! max-lg:border-0! max-lg:shadow-none max-lg:ring-0 max-lg:data-starting-style:translate-y-12 max-lg:data-starting-style:scale-100 max-lg:data-ending-style:scale-100',
           className
         )}
         {...props}
@@ -91,10 +87,9 @@ function DialogContent({
         <div data-slot="dialog-bar" className="sticky -top-[26px] z-20 -mx-6 -mt-6 mb-6 h-0 shrink-0">
           <div
             className={cn(
-              'pointer-events-none absolute inset-x-0 top-0 flex items-center gap-1 pl-6 pr-4 pt-0.5 transition-colors duration-200',
+              'pointer-events-none absolute inset-x-0 top-0 flex h-14 items-center gap-1 pl-6 pr-4 pt-0.5 max-lg:-top-[env(safe-area-inset-top)] max-lg:h-[calc(3.5rem+env(safe-area-inset-top))] max-lg:pt-[calc(0.125rem+env(safe-area-inset-top))] transition-colors duration-200',
               collapsed ? 'bg-card' : 'bg-transparent'
             )}
-            style={{ height: BAR_HEIGHT }}
           >
             <p
               aria-hidden
@@ -105,12 +100,12 @@ function DialogContent({
             >
               {title}
             </p>
-            <div className="pointer-events-auto flex items-center gap-1">
+            <div className="pointer-events-auto flex items-center gap-1 max-md:gap-5">
               {actions}
               {showClose && (
                 <DialogPrimitive.Close
                   data-slot="dialog-close-x"
-                  className="rounded-full p-1 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                  className="relative touch-target rounded-full p-1 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   <CloseIcon className="size-4" />
                   <span className="sr-only">Cerrar</span>
@@ -134,7 +129,7 @@ function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        'sticky -bottom-[26px] z-10 -mx-6 -mb-6 mt-6 flex flex-col-reverse gap-2 bg-card px-6 pt-4 pb-[max(calc(1rem+2px),env(safe-area-inset-bottom))] sm:flex-row sm:justify-end',
+        'sticky -bottom-[26px] z-10 -mx-6 -mb-6 mt-6 max-md:[&>button]:min-h-11 flex flex-col-reverse gap-2 bg-card px-6 pt-4 pb-[max(calc(1rem+2px),env(safe-area-inset-bottom))] max-lg:-bottom-[calc(26px+env(safe-area-inset-bottom))] max-lg:-mb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:flex-row sm:justify-end',
         className
       )}
       {...props}

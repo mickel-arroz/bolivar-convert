@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test'
-import { test, expect, FAKE_RATES } from '../fixtures'
+import { test, expect, FAKE_RATES, pretendInstalled } from '../fixtures'
 
 const SUPABASE = 'http://127.0.0.1:59999'
 const WALLET = { accounts: [{ id: 'a1', name: 'Cuenta falsa', balance: 1234 }] }
@@ -179,4 +179,63 @@ test('al actualizarse renueva las páginas ya visitadas', async ({ page, context
   await page.goto('/historial')
   await expect(page.locator('header nav')).toBeVisible()
   await expect(page.getByText('versión vieja')).toHaveCount(0)
+})
+
+/** Cierra la app y la vuelve a abrir instalada, desde el icono. */
+async function reopenInstalled(page: Page, context: BrowserContext) {
+  await page.close()
+  const app = await context.newPage()
+  await pretendInstalled(app)
+  await app.goto('/').catch(() => null)
+  return app
+}
+
+const lastSection = (page: Page) => page.evaluate(() => localStorage.getItem('lastVisitedPath'))
+
+test('sin conexión, si la Billetera ya no está guardada, la app instalada abre en Tasas', async ({ page, context }) => {
+  await context.route('**/sw.js', (route) => route.abort())
+  await page.goto('/')
+  await page.evaluate(async () => {
+    const pages = await caches.open('pages')
+    await pages.put('/', new Response('versión vieja', { headers: { 'content-type': 'text/html' } }))
+    await pages.put('/billetera', new Response('versión vieja', { headers: { 'content-type': 'text/html' } }))
+  })
+  await context.unroute('**/sw.js')
+  await openControlled(page)
+  expect(await isCached(page, '/billetera')).toBe(false)
+  await page.evaluate(() => localStorage.setItem('lastVisitedPath', '/billetera'))
+
+  await goOffline(context)
+  const app = await reopenInstalled(page, context)
+  await expect(app.getByText('Dólar Oficial (BCV)')).toBeVisible()
+  await expect(app).toHaveURL(/\/$/)
+})
+
+test('sin conexión, una sección que solo se precargó no impide volver a abrir la app', async ({ page, context }) => {
+  await openControlled(page)
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  expect(await isCached(page, '/')).toBe(true)
+
+  await goOffline(context)
+  await page.locator('header nav').getByRole('link', { name: 'Historial' }).click()
+  await expect(page).toHaveURL(/\/historial$/)
+  await expect.poll(() => lastSection(page)).toBe('/historial')
+
+  const app = await reopenInstalled(page, context)
+  await expect(app.getByText('Dólar Oficial (BCV)')).toBeVisible()
+  await expect(app).toHaveURL(/\/$/)
+})
+
+test('la página de inicio de sesión no se guarda como si fuera la Billetera', async ({ page, context }) => {
+  await openControlled(page)
+  await page.goto('/billetera')
+  await expect(page).toHaveURL(/\/login/)
+  await page.goto('/')
+  await expect.poll(() => isCached(page, '/')).toBe(true)
+
+  await goOffline(context)
+  await page.goto('/billetera').catch(() => null)
+  await expect(page.getByText('Dólar Oficial (BCV)')).toBeVisible()
+  await expect(page.getByLabel('Correo electrónico')).toHaveCount(0)
 })

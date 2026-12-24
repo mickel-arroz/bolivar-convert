@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card"
 import { ChartConfig } from "@/components/ui/chart"
 import { RATES_METADATA } from '@/constants/rates'
+import { deviceStorage } from '@/lib/deviceStorage'
 import { ChartSkeleton } from '@/components/historial/ChartSkeleton'
 import { VisibilitySkeleton } from '@/components/historial/VisibilitySkeleton'
 import { ComparativaSkeleton } from '@/components/historial/ComparativaSkeleton'
@@ -42,7 +43,7 @@ const HISTORY_RATE_METADATA: Record<string, RateMetadata> = Object.values(RATES_
 
 function getSavedPrefs() {
   if (typeof window === 'undefined') return { range: '7d', activeLines: ['bcvUsd'] }
-  const saved = localStorage.getItem(PREFS_KEY)
+  const saved = deviceStorage.get(PREFS_KEY)
   if (saved) {
     try {
       const parsed = JSON.parse(saved)
@@ -78,7 +79,7 @@ export default function HistoryPage() {
   // Save preferences when they change
   useEffect(() => {
     if (mounted && !loading) {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ range, activeLines }))
+      deviceStorage.set(PREFS_KEY, JSON.stringify({ range, activeLines }))
     }
   }, [range, activeLines, loading, mounted])
 

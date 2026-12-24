@@ -5,6 +5,7 @@ import { useRates } from '@/hooks/useRates'
 import { RATES_METADATA, type RateId } from '@/constants/rates'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { deviceStorage } from '@/lib/deviceStorage'
 import { RefreshIcon, CheckIcon, CopyIcon } from '@/components/icons'
 import { SectionHeader } from '@/components/SectionHeader'
 import { FittedAmount } from '@/components/billetera/FittedAmount'
@@ -44,7 +45,7 @@ export function ConvertForm() {
 
   // Cargar preferencias en el cliente
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY)
+    const saved = deviceStorage.get(STORAGE_KEY)
     if (saved) {
       try {
         // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -65,7 +66,7 @@ export function ConvertForm() {
   // Guardar preferencias
   useEffect(() => {
     if (isMounted) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...formData, version: PREFS_VERSION }))
+      deviceStorage.set(STORAGE_KEY, JSON.stringify({ ...formData, version: PREFS_VERSION }))
     }
   }, [formData, isMounted])
 
@@ -233,14 +234,14 @@ function ResultCard({ label, icon, colorClass, value, amount, rateLabel, rate, c
   }
 
   return (
-    <Card onClick={handleCopy} className="group cursor-pointer transition-colors hover:bg-muted/50">
+    <Card onClick={handleCopy} className="group relative transition-colors hover:bg-muted/50">
       <CardContent className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-1">
         <div className={cn('flex size-9 items-center justify-center rounded-full', colorClass)}>{icon}</div>
         <span className="font-semibold text-muted-foreground">{label}</span>
         <div className="col-span-3 row-start-2">
           <FittedAmount size={1.875} chars={chars}>{amount}</FittedAmount>
         </div>
-        <span className="col-start-3 row-start-1 flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+        <span aria-live="polite" className="col-start-3 row-start-1 flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
           {copied ? (
             <>
               Copiado <CheckIcon className="size-4 animate-in zoom-in duration-300" />
@@ -253,6 +254,12 @@ function ResultCard({ label, icon, colorClass, value, amount, rateLabel, rate, c
           {rateLabel}: <span>{rate}</span>
         </p>
       </CardContent>
+      {/* Cubre la tarjeta; su clic lo atiende ella. */}
+      <button
+        type="button"
+        aria-label={`Copiar ${label}: ${amount}`}
+        className="absolute inset-0 cursor-pointer rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50"
+      />
     </Card>
   )
 }

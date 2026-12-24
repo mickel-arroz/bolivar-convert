@@ -33,28 +33,26 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
 }
 
 /**
- * Observa el header dentro del popup: cuando sale de la vista, devuelve el título para
- * mostrarlo compacto en la barra fija.
+ * Al desplazar el popup hasta que la barra fija tapa el header, devuelve el título para
+ * mostrarlo compacto en ella. Sin desplazarse nunca se pliega, por corto que sea el header.
  */
 function useCollapsedTitle(popup: HTMLElement | null) {
   const [collapsed, setCollapsed] = useState(false)
   const [title, setTitle] = useState('')
 
   useEffect(() => {
-    if (!popup || typeof IntersectionObserver === 'undefined') return
-    const header = popup.querySelector('[data-slot="dialog-header"]')
-    if (!header) return
-    const bar = popup.querySelector<HTMLElement>('[data-slot="dialog-bar"] > div')
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        const hidden = !entry.isIntersecting
-        if (hidden) setTitle(popup.querySelector('[data-slot="dialog-title"]')?.textContent ?? '')
-        setCollapsed(hidden)
-      },
-      { root: popup, rootMargin: `-${bar?.offsetHeight ?? 0}px 0px 0px 0px` }
-    )
-    io.observe(header)
-    return () => io.disconnect()
+    if (!popup) return
+    const onScroll = () => {
+      const header = popup.querySelector<HTMLElement>('[data-slot="dialog-header"]')
+      const bar = popup.querySelector<HTMLElement>('[data-slot="dialog-bar"] > div')
+      if (!header || !bar) return
+      const headerBottom = header.offsetTop + header.offsetHeight - popup.scrollTop
+      const hidden = popup.scrollTop > 0 && headerBottom <= bar.offsetHeight
+      if (hidden) setTitle(popup.querySelector('[data-slot="dialog-title"]')?.textContent ?? '')
+      setCollapsed(hidden)
+    }
+    popup.addEventListener('scroll', onScroll, { passive: true })
+    return () => popup.removeEventListener('scroll', onScroll)
   }, [popup])
 
   return { collapsed, title }

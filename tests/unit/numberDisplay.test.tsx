@@ -84,6 +84,16 @@ describe('Convertir', () => {
     expect(writeText).toHaveBeenCalledWith('6858,59')
   })
 
+  it('cada resultado tiene un botón con nombre que lo copia una sola vez', async () => {
+    render(<ConvertForm />)
+    fireEvent.click(screen.getByRole('button', { name: 'VES' }))
+    type(screen.getByLabelText(/Monto a Convertir/i), '6966700')
+    fireEvent.click(screen.getByRole('button', { name: /^Copiar Dólar BCV: \$\s6\.858,61$/ }))
+
+    expect(writeText).toHaveBeenCalledExactlyOnceWith('6858,61')
+    expect(await screen.findByText('Copiado')).toBeInTheDocument()
+  })
+
   it('pone el signo menos delante del símbolo', () => {
     render(<ConvertForm />)
     fireEvent.click(screen.getByRole('button', { name: 'VES' }))

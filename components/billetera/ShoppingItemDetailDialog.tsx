@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { getCurrency } from '@/constants/currencies'
 import { ShoppingListItem, WalletApi, monthKey, formatMonthLabel } from '@/hooks/useWallet'
+import { parseAmount } from '@/lib/wallet/compute'
 import { getCategoryIcon } from '@/constants/walletCategories'
 import { ExpenseCategorySelect } from './fields'
 import { DetailRow } from './DetailRow'
@@ -26,7 +27,7 @@ import {
   AlertDialogAction,
 } from '@/components/ui/alert-dialog'
 import { PencilIcon, TrashIcon } from '@/components/icons'
-import { formatMoney, formatDate } from './format'
+import { formatMoney, formatNumber, formatDate } from './format'
 
 interface ShoppingItemDetailDialogProps {
   open: boolean
@@ -124,7 +125,7 @@ export function ShoppingItemDetailDialog({
                 {item.purchase.rate && (
                   <DetailRow
                     label="Tasa usada"
-                    value={parseFloat(item.purchase.rate.value).toString()}
+                    value={formatNumber(parseAmount(item.purchase.rate.value), { maxDecimals: 4 })}
                   />
                 )}
                 <DetailRow label="Fecha" value={formatDate(item.purchase.date)} />

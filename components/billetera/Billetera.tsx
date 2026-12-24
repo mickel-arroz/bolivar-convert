@@ -1,8 +1,9 @@
 'use client'
 
-import { Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useWallet, Account, Transaction, TransactionType } from '@/hooks/useWallet'
 import { useRates } from '@/hooks/useRates'
+import { deviceStorage } from '@/lib/deviceStorage'
 import { SectionHeader } from '@/components/SectionHeader'
 import { Loader } from '@/components/ui/Loader'
 import { Tabs, TabsList, TabsTab, TabsPanel } from '@/components/ui/tabs'
@@ -38,7 +39,7 @@ export function Billetera() {
   const { rates } = ratesState
   const [activeTab, setActiveTab] = useState<WalletTab>('resumen')
   useEffect(() => {
-    const saved = localStorage.getItem(ACTIVE_TAB_KEY)
+    const saved = deviceStorage.get(ACTIVE_TAB_KEY)
     if (isWalletTab(saved)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setActiveTab(saved)
@@ -48,11 +49,7 @@ export function Billetera() {
   const handleTabChange = (value: string) => {
     if (!isWalletTab(value)) return
     setActiveTab(value)
-    try {
-      localStorage.setItem(ACTIVE_TAB_KEY, value)
-    } catch {
-      /* ignore */
-    }
+    deviceStorage.set(ACTIVE_TAB_KEY, value)
   }
 
   const { computeStats } = wallet
@@ -68,6 +65,11 @@ export function Billetera() {
     editing: Transaction | null
     type: TransactionType
   }>({ open: false, editing: null, type: 'expense' })
+  /** El acceso directo no reemplaza un movimiento que ya se está escribiendo. */
+  const openRequestedExpense = useCallback(
+    () => setTxDialog((d) => (d.open ? d : { open: true, editing: null, type: 'expense' })),
+    []
+  )
   const [transferOpen, setTransferOpen] = useState(false)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [goalMovementId, setGoalMovementId] = useState<string | null>(null)
@@ -96,7 +98,7 @@ export function Billetera() {
         <NewExpenseShortcut
           ready={wallet.isMounted}
           hasAccounts={wallet.state.accounts.length > 0}
-          onRequest={dialogs.openNewTransaction}
+          onRequest={openRequestedExpense}
         />
       </Suspense>
       <div className="flex flex-col gap-5 pb-2 animate-in fade-in duration-500">

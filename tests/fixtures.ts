@@ -20,6 +20,16 @@ const waitForHydration = (page: Page) =>
     return !button || Object.keys(button).some((key) => key.startsWith('__reactProps'))
   })
 
+/** Simula la app instalada en las páginas que se abran después en `page`. */
+export const pretendInstalled = (page: Page) =>
+  page.addInitScript(() => {
+    const original = window.matchMedia.bind(window)
+    window.matchMedia = (query) =>
+      query === '(display-mode: standalone)'
+        ? Object.assign(new EventTarget(), { matches: true, media: query }) as unknown as MediaQueryList
+        : original(query)
+  })
+
 /**
  * `test` con la API interna simulada: tasas e historial falsos, y toda petición a `/api/`
  * que no sea GET bloqueada. La base local es la de producción. `page.goto` espera la hidratación.

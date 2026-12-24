@@ -183,6 +183,35 @@ describe('Billetera — acceso directo «Nuevo gasto»', () => {
     }
   })
 
+  it('no reemplaza el movimiento que se está escribiendo', async () => {
+    const { rerender } = await renderBilletera()
+    fireEvent.click(quickActions().getByRole('button', { name: 'Ingreso' }))
+    const modal = within(await screen.findByRole('dialog', { name: 'Nuevo movimiento' }))
+    fireEvent.change(modal.getByPlaceholderText('0,00'), { target: { value: '25' } })
+
+    arrive('/billetera?nuevo=gasto')
+    rerender(<Billetera />)
+
+    expect(address()).toBe('/billetera')
+    expect(modal.getByPlaceholderText('0,00')).toHaveValue('25')
+    expect(modal.getByRole('button', { name: 'Ingreso' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('conserva otro formulario que ya estaba abierto', async () => {
+    const { rerender } = await renderBilletera()
+    fireEvent.click(quickActions().getByRole('button', { name: 'Traspaso' }))
+    const transfer = within(await screen.findByRole('dialog', { name: 'Traspaso entre cuentas' }))
+    const amount = transfer.getAllByPlaceholderText('0,00')[0]
+    fireEvent.change(amount, { target: { value: '25' } })
+
+    arrive('/billetera?nuevo=gasto')
+    rerender(<Billetera />)
+
+    await screen.findByRole('dialog', { name: 'Nuevo movimiento' })
+    expect(amount).toBeInTheDocument()
+    expect(amount).toHaveValue('25')
+  })
+
   it('sin cuentas se queda en la Billetera sin modal, tampoco al crear la primera', async () => {
     arrive('/billetera?nuevo=gasto')
     await renderBilletera([])

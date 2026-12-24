@@ -253,8 +253,9 @@ export function ConfirmPurchaseDialog({
                         key={opt.source}
                         type="button"
                         onClick={() => setRateSource(opt.source)}
+                        aria-pressed={rateSource === opt.source}
                         className={cn(
-                          'rounded-lg border px-3 py-1.5 text-xs font-bold transition-all',
+                          'max-md:min-h-11 pointer-coarse:min-h-11 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all',
                           rateSource === opt.source
                             ? 'border-primary/40 bg-primary/10 text-primary'
                             : 'border-border/60 text-muted-foreground hover:text-foreground'
@@ -266,8 +267,9 @@ export function ConfirmPurchaseDialog({
                     <button
                       type="button"
                       onClick={() => setRateSource('custom')}
+                      aria-pressed={rateSource === 'custom'}
                       className={cn(
-                        'rounded-lg border px-3 py-1.5 text-xs font-bold transition-all',
+                        'max-md:min-h-11 pointer-coarse:min-h-11 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all',
                         rateSource === 'custom'
                           ? 'border-primary/40 bg-primary/10 text-primary'
                           : 'border-border/60 text-muted-foreground hover:text-foreground'
@@ -284,9 +286,9 @@ export function ConfirmPurchaseDialog({
             )}
 
             <div className="rounded-xl border border-border/60 bg-muted/30 p-3 text-sm">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3">
                 <span className="text-muted-foreground">Se debitará de la cuenta</span>
-                <span className="font-black tabular-nums">
+                <span className="ml-auto min-w-0 text-right font-black tabular-nums wrap-anywhere">
                   {accCur ? formatMoney(debited, accCur) : '—'}
                 </span>
               </div>

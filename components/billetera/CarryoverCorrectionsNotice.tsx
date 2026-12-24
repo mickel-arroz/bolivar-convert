@@ -13,7 +13,7 @@ export function CarryoverCorrectionsNotice({ plan }: { plan: TransactionChangePl
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
       <p className="flex items-start gap-2">
-        <AlertIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-500" />
+        <AlertIcon className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-500" />
         <span>
           Este gasto es de un mes que ya concluiste: su sobrante se calculó con el monto original.
           {plan.corrections.length > 0 &&

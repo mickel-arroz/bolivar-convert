@@ -5,7 +5,7 @@ import { Rates } from '@/constants/rates'
 import { BudgetTemplate, WalletApi } from '@/hooks/useWallet'
 import { getAccountIcon } from '@/constants/walletCategories'
 import { DEFAULT_ACCOUNT_COLOR } from '@/constants/walletColors'
-import { PlusIcon, PencilIcon, TrashIcon, CheckIcon } from '@/components/icons'
+import { PlusIcon, CheckIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { cn } from '@/lib/utils'
 import { notify } from '@/lib/notify'
+import { EditDeleteButtons } from './EditDeleteButtons'
 import { BudgetTemplateFormDialog } from './BudgetTemplateFormDialog'
 import { planTemplateSwitch } from '@/lib/wallet/templateSwitch'
 import { TemplateMigrationDialog } from './TemplateMigrationDialog'
@@ -97,11 +98,11 @@ export function BudgetTemplatesDialog({
                 <div
                   key={tpl.id}
                   className={cn(
-                    'flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5',
+                    'flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border px-3 py-2.5',
                     active ? 'border-primary/40 bg-primary/5' : 'border-border/50 bg-muted/20'
                   )}
                 >
-                  <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex min-w-40 flex-1 items-center gap-2.5">
                     <div
                       className="flex size-9 shrink-0 items-center justify-center rounded-full"
                       style={{
@@ -112,10 +113,10 @@ export function BudgetTemplatesDialog({
                       <Icon className="size-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="flex items-center gap-1.5 truncate font-bold">
-                        {tpl.name}
+                      <p className="flex items-center gap-1.5 font-bold">
+                        <span className="truncate">{tpl.name}</span>
                         {active && (
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-bold text-primary">
                             <CheckIcon className="size-3" /> Activa
                           </span>
                         )}
@@ -128,30 +129,17 @@ export function BudgetTemplatesDialog({
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="ml-auto flex shrink-0 items-center gap-1 max-md:gap-4 pointer-coarse:gap-4">
                     {!active && (
                       <Button variant="outline" size="sm" onClick={() => handleActivate(tpl.id)}>
                         Activar
                       </Button>
                     )}
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setForm({ open: true, editing: tpl })}
-                      aria-label="Editar plantilla"
-                    >
-                      <PencilIcon className="size-4" />
-                    </Button>
-                    {!tpl.isDefault && (
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => setPendingDelete(tpl)}
-                        aria-label="Eliminar plantilla"
-                      >
-                        <TrashIcon className="size-4" />
-                      </Button>
-                    )}
+                    <EditDeleteButtons
+                      subject={`plantilla ${tpl.name}`}
+                      onEdit={() => setForm({ open: true, editing: tpl })}
+                      onDelete={tpl.isDefault ? undefined : () => setPendingDelete(tpl)}
+                    />
                   </div>
                 </div>
               )

@@ -2,9 +2,20 @@ import { ComponentProps, ReactNode, useId, useState } from 'react'
 import { Field as FieldPrimitive } from '@base-ui/react/field'
 import { CURRENCIES, CurrencyId } from '@/constants/currencies'
 import { Category, TransactionType, CommissionType } from '@/hooks/useWallet'
-import { WALLET_COLORS, DEFAULT_ACCOUNT_COLOR, isDefaultColor } from '@/constants/walletColors'
+import {
+  WALLET_COLORS,
+  WALLET_COLOR_NAMES,
+  DEFAULT_ACCOUNT_COLOR,
+  isDefaultColor,
+} from '@/constants/walletColors'
 import { CheckIcon } from '@/components/icons'
-import { CATEGORY_ICON_KEYS, getCategoryIcon, userCategories } from '@/constants/walletCategories'
+import {
+  CATEGORY_ICON_KEYS,
+  getAccountIcon,
+  getCategoryIcon,
+  iconName,
+  userCategories,
+} from '@/constants/walletCategories'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import {
@@ -309,6 +320,42 @@ export function CurrencyToggle({
   )
 }
 
+/** Cuadrícula de iconos de cuentas, plantillas, planes y listas. */
+export function IconPicker({
+  iconKeys,
+  value,
+  onChange,
+}: {
+  iconKeys: readonly string[]
+  value: string
+  onChange: (icon: string) => void
+}) {
+  return (
+    <div className="grid grid-cols-5 gap-1.5">
+      {iconKeys.map((key) => {
+        const Icon = getAccountIcon(key)
+        return (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onChange(key)}
+            aria-label={iconName(key)}
+            aria-pressed={value === key}
+            className={cn(
+              'relative touch-target flex aspect-square items-center justify-center rounded-lg border transition-all',
+              value === key
+                ? 'border-primary/40 bg-primary/10 text-primary'
+                : 'border-border/50 text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <Icon className="size-5" />
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 /** Cuadrícula de iconos de categoría; el elegido se tiñe con `color`. */
 export function CategoryIconPicker({
   value,
@@ -330,9 +377,10 @@ export function CategoryIconPicker({
             key={key}
             type="button"
             onClick={() => onChange(key)}
+            aria-label={iconName(key)}
             aria-pressed={selected}
             className={cn(
-              'flex aspect-square items-center justify-center rounded-xl border transition-all',
+              'relative touch-target flex aspect-square items-center justify-center rounded-xl border transition-all',
               selected
                 ? 'border-transparent'
                 : 'border-border/50 bg-card text-muted-foreground hover:border-border hover:text-foreground'
@@ -376,7 +424,7 @@ export function ColorPicker({
         aria-label="Sin color"
         aria-pressed={isDefault}
         className={cn(
-          'flex aspect-square items-center justify-center rounded-lg border transition-all',
+          'relative touch-target flex aspect-square items-center justify-center rounded-lg border transition-all',
           isDefault ? 'border-foreground/60' : 'border-border/50 hover:border-foreground/40'
         )}
         style={{ backgroundColor: `color-mix(in oklch, ${DEFAULT_ACCOUNT_COLOR} 25%, transparent)` }}
@@ -390,10 +438,10 @@ export function ColorPicker({
             key={color}
             type="button"
             onClick={() => onChange(color)}
-            aria-label={`Color ${color}`}
+            aria-label={WALLET_COLOR_NAMES[color]}
             aria-pressed={selected}
             className={cn(
-              'flex aspect-square items-center justify-center rounded-lg border transition-all',
+              'relative touch-target flex aspect-square items-center justify-center rounded-lg border transition-all',
               selected ? 'border-foreground/60' : 'border-transparent hover:border-foreground/40'
             )}
             style={{ backgroundColor: color }}
@@ -433,8 +481,8 @@ export function TypeToggle({
             'relative touch-target [--touch-inset-x:0px] rounded-md py-1.5 text-sm font-bold transition-all disabled:cursor-not-allowed disabled:opacity-60',
             value === o.id
               ? o.id === 'income'
-                ? 'bg-green-500/15 text-green-700 shadow-sm dark:text-green-400'
-                : 'bg-destructive/15 text-destructive shadow-sm'
+                ? 'bg-green-500/15 text-green-800 shadow-sm dark:text-green-400'
+                : 'bg-destructive/10 text-destructive shadow-sm'
               : 'text-muted-foreground hover:text-foreground'
           )}
         >

@@ -199,15 +199,16 @@ export function ShoppingItemFormDialog({
                   key={p}
                   type="button"
                   onClick={() => setPriority(p)}
+                  aria-pressed={priority === p}
                   className={cn(
-                    'flex flex-col items-center gap-0.5 rounded-md py-1.5 text-sm font-bold transition-all',
+                    'relative touch-target [--touch-inset-x:0px] flex flex-col items-center gap-0.5 rounded-md py-1.5 text-sm font-bold transition-all',
                     priority === p
                       ? 'bg-background text-foreground shadow-sm'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
                   <span>{p}</span>
-                  <span className="text-[10px] font-medium uppercase tracking-wide">
+                  <span className="text-xs font-medium">
                     {PRIORITY_LABELS[p]}
                   </span>
                 </button>
@@ -231,7 +232,7 @@ export function ShoppingItemFormDialog({
             />
           </Field>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-[359px]:grid-cols-1">
             <AmountField
               label="Precio"
               hint={getCurrency(currency).symbol}

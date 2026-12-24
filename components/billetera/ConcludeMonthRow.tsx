@@ -53,7 +53,7 @@ export interface DestinationOption {
 }
 
 const signedColor = (n: number) =>
-  n >= 0.005 ? 'text-green-600 dark:text-green-400' : n <= -0.005 ? 'text-destructive' : 'text-foreground'
+  n >= 0.005 ? 'text-green-700 dark:text-green-400' : n <= -0.005 ? 'text-destructive' : 'text-foreground'
 
 const formatSigned = (n: number, currency: CurrencyId) => formatMoney(n, currency, { signed: true })
 
@@ -110,7 +110,7 @@ export function ConcludeMonthRow(props: ConcludeMonthRowProps) {
             })}
             <span className="truncate">{row.name}</span>
           </p>
-          <p className={cn('text-sm font-semibold tabular-nums', signedColor(row.remaining))}>
+          <p className={cn('text-sm font-semibold tabular-nums wrap-anywhere', signedColor(row.remaining))}>
             {short ? 'Debes' : 'Te sobraron'} {formatMoney(Math.abs(row.remaining), row.currency)}
           </p>
         </div>
@@ -118,10 +118,10 @@ export function ConcludeMonthRow(props: ConcludeMonthRowProps) {
         <ul className="col-span-2 row-start-2 flex min-w-0 flex-col gap-1 text-sm sm:col-span-1 sm:col-start-2 sm:row-start-1">
           {!open &&
             plan.tramos.map((t, j) => (
-              <li key={j} className="flex items-center justify-between gap-3">
+              <li key={j} className="flex flex-wrap items-center justify-between gap-x-3">
                 <DestinationLabel info={describe(t.dest)} />
                 {plan.tramos.length > 1 && split && (
-                  <span className="shrink-0 tabular-nums text-muted-foreground">
+                  <span className="ml-auto min-w-0 text-right tabular-nums text-muted-foreground wrap-anywhere">
                     {formatMoney(Math.abs(split[j]), row.currency)}
                   </span>
                 )}
@@ -140,7 +140,7 @@ export function ConcludeMonthRow(props: ConcludeMonthRowProps) {
             (problem ? (
               <AlertIcon className="size-4 text-destructive" />
             ) : (
-              <CheckIcon className="size-4 text-green-600 dark:text-green-400" />
+              <CheckIcon className="size-4 text-green-700 dark:text-green-400" />
             ))}
           {open ? 'Listo' : 'Cambiar'}
         </Button>
@@ -237,7 +237,7 @@ function RowEditor({
                 aria-label={o.name}
                 aria-pressed={plan.mode === o.id}
                 className={cn(
-                  'min-w-11 rounded-md px-3 py-1.5 text-sm font-bold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
+                  'relative touch-target [--touch-inset-x:0px] min-w-11 rounded-md px-3 py-1.5 text-sm font-bold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50',
                   plan.mode === o.id
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -303,7 +303,7 @@ function RowEditor({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="size-10 text-muted-foreground hover:text-destructive"
+                      className="size-10 max-md:size-11 text-muted-foreground hover:text-destructive"
                       onClick={() => removeTramo(j)}
                       aria-label={`Quitar destino ${j + 1} de ${row.name}`}
                     >
@@ -315,7 +315,7 @@ function RowEditor({
                 </div>
 
                 {isGoalDest(t.dest) && (
-                  <div className="grid items-center gap-x-3 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)]">
+                  <div className="grid grid-cols-1 items-center gap-x-3 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)]">
                     <span className="text-sm text-muted-foreground">Sale de la cuenta</span>
                     <AccountSelect
                       className="bg-card"
@@ -350,7 +350,7 @@ function RowEditor({
           })}
         </ul>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
             className="shrink-0"
@@ -363,7 +363,7 @@ function RowEditor({
             role="status"
             className={cn(
               'flex min-w-0 items-center gap-1.5 text-sm font-semibold',
-              problem ? 'text-destructive' : 'text-green-600 dark:text-green-400'
+              problem ? 'text-destructive' : 'text-green-700 dark:text-green-400'
             )}
           >
             {problem ? <AlertIcon className="size-4 shrink-0" /> : <CheckIcon className="size-4 shrink-0" />}

@@ -10,7 +10,7 @@ import {
   UndoPurchasePlan,
   formatMonthLabel,
 } from '@/hooks/useWallet'
-import { DEFAULT_ACCOUNT_COLOR } from '@/constants/walletColors'
+import { DEFAULT_ACCOUNT_COLOR, textColor } from '@/constants/walletColors'
 import { getAccountIcon } from '@/constants/walletCategories'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -36,8 +36,6 @@ import {
 import {
   CheckIcon,
   PlusIcon,
-  PencilIcon,
-  TrashIcon,
   MaximizeIcon,
   MinimizeIcon,
   SearchIcon,
@@ -48,6 +46,8 @@ import { computeShoppingTotals, type ResolvedRates } from '@/lib/wallet/shopping
 import { filterShoppingItems } from '@/lib/wallet/shoppingSearch'
 import { cn } from '@/lib/utils'
 import { notify } from '@/lib/notify'
+import { EditDeleteButtons } from './EditDeleteButtons'
+import { FittedAmount } from './FittedAmount'
 import { formatMoney } from './format'
 import { nextOverride, resolveDisplayCurrency } from '@/lib/wallet/displayCurrency'
 import { PriorityBreakdown } from './PriorityBreakdown'
@@ -77,13 +77,15 @@ function Segmented<T extends string>({
   value,
   onChange,
   options,
+  label,
 }: {
   value: T
   onChange: (value: T) => void
   options: readonly { id: T; label: string }[]
+  label: string
 }) {
   return (
-    <div className="flex gap-1 rounded-lg bg-muted/60 p-0.5">
+    <div role="group" aria-label={label} className="flex gap-1 rounded-lg bg-muted/60 p-0.5">
       {options.map((o) => (
         <button
           key={o.id}
@@ -91,7 +93,7 @@ function Segmented<T extends string>({
           onClick={() => onChange(o.id)}
           aria-pressed={value === o.id}
           className={cn(
-            'rounded-md px-2.5 py-1 text-xs font-bold transition-all',
+            'max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-md px-2.5 py-1 text-xs font-bold transition-all',
             value === o.id
               ? 'bg-background text-foreground shadow-sm'
               : 'text-muted-foreground hover:text-foreground'
@@ -320,18 +322,11 @@ export function ShoppingListDetailDialog({
               </div>
             )}
             <div className={cn('flex items-center gap-1', items.length === 0 && 'flex-1')}>
-              <Button variant="ghost" size="icon-sm" onClick={() => onEditList(list)} aria-label="Editar lista">
-                <PencilIcon className="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="hover:text-destructive"
-                onClick={() => onDeleteList(list)}
-                aria-label="Eliminar lista"
-              >
-                <TrashIcon className="size-4" />
-              </Button>
+              <EditDeleteButtons
+                subject="lista"
+                onEdit={() => onEditList(list)}
+                onDelete={() => onDeleteList(list)}
+              />
             </div>
             <Button size="sm" className="ml-auto" onClick={() => onAddItem(list.id)}>
               <PlusIcon className="size-4" /> Añadir producto
@@ -363,9 +358,9 @@ export function ShoppingListDetailDialog({
 
           {sections.map((section) => (
             <section key={section.key} className="flex flex-col gap-2">
-              <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <h3 className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
                 {section.title}
-                <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] tabular-nums">
+                <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs tabular-nums">
                   {section.items.length}
                 </span>
               </h3>
@@ -377,10 +372,7 @@ export function ShoppingListDetailDialog({
                   return (
                     <li
                       key={it.id}
-                      className={cn(
-                        'flex items-center gap-3 rounded-xl bg-muted/30 p-3 ring-1 ring-foreground/5 transition-colors hover:bg-muted/60',
-                        it.purchased && 'opacity-60'
-                      )}
+                      className="flex items-center gap-3 rounded-xl bg-muted/30 p-3 ring-1 ring-foreground/5 transition-colors hover:bg-muted/60"
                     >
                       <button
                         type="button"
@@ -392,7 +384,7 @@ export function ShoppingListDetailDialog({
                             : { borderColor: `color-mix(in oklch, ${accent} 55%, transparent)` }
                         }
                         className={cn(
-                          'flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 transition-all',
+                          'relative touch-target flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 transition-all',
                           it.purchased ? 'text-white' : 'text-transparent hover:text-muted-foreground'
                         )}
                       >
@@ -402,28 +394,33 @@ export function ShoppingListDetailDialog({
                       <button
                         type="button"
                         onClick={() => onOpenItem(it)}
-                        className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 text-left"
+                        className="relative touch-target [--touch-inset-x:0px] flex min-w-0 flex-1 cursor-pointer flex-col gap-1 text-left"
                       >
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-x-2">
                           <span
                             className={cn(
-                              'truncate text-sm font-bold',
+                              'min-w-0 truncate text-sm font-bold',
                               it.purchased && 'text-muted-foreground line-through'
                             )}
                           >
                             {it.title}
                           </span>
-                          <span className="shrink-0 text-sm font-black tabular-nums">
+                          <span
+                            className={cn(
+                              'ml-auto min-w-0 text-right text-sm font-black tabular-nums wrap-anywhere',
+                              it.purchased && 'text-muted-foreground'
+                            )}
+                          >
                             {formatMoney(price, it.currency)}
                           </span>
                         </div>
                         <div className="flex min-w-0 items-center gap-2">
                           <span
                             title={`Prioridad ${pr} · ${PRIORITY_LABELS[pr]}`}
-                            className="flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none"
+                            className="flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-bold leading-none"
                             style={{
-                              backgroundColor: `color-mix(in oklch, ${prColor} 16%, transparent)`,
-                              color: prColor,
+                              backgroundColor: `color-mix(in oklch, ${prColor} 10%, transparent)`,
+                              color: textColor(prColor),
                             }}
                           >
                             <span className="size-1.5 rounded-full" style={{ backgroundColor: prColor }} />
@@ -449,30 +446,31 @@ export function ShoppingListDetailDialog({
               className="mt-auto flex flex-col gap-3 rounded-xl bg-muted/30 p-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-bold text-muted-foreground">
                   Precio total
                 </span>
                 <Segmented
+                  label="Moneda del total"
                   value={totalCurrency}
                   onChange={setTotalCurrency}
                   options={CURRENCIES.map((c) => ({ id: c.id, label: c.symbol }))}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2">
                 <div className="flex flex-col gap-0.5 rounded-lg bg-background/60 px-3 py-2.5">
-                  <span className="text-[11px] font-semibold text-muted-foreground">
+                  <span className="text-xs font-semibold text-muted-foreground">
                     en {getCurrency(totalCurrency).label}
                   </span>
-                  <span className="truncate text-lg font-black tabular-nums sm:text-xl">
+                  <FittedAmount size={1.25}>
                     {totals.total === null ? '—' : formatMoney(totals.total, totalCurrency)}
-                  </span>
+                  </FittedAmount>
                 </div>
                 <div className="flex flex-col gap-0.5 rounded-lg bg-background/60 px-3 py-2.5">
-                  <span className="text-[11px] font-semibold text-muted-foreground">Restante por pagar</span>
-                  <span className="truncate text-lg font-black tabular-nums text-primary sm:text-xl">
+                  <span className="text-xs font-semibold text-muted-foreground">Restante por pagar</span>
+                  <FittedAmount size={1.25} className="text-primary">
                     {totals.remaining === null ? '—' : formatMoney(totals.remaining, totalCurrency)}
-                  </span>
+                  </FittedAmount>
                 </div>
               </div>
 
@@ -483,8 +481,8 @@ export function ShoppingListDetailDialog({
               )}
 
               {/* Estimado: subtotales por moneda de los productos de la lista. */}
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] tabular-nums">
-                <span className="font-bold uppercase tracking-wider text-muted-foreground">Estimado</span>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums">
+                <span className="font-bold text-muted-foreground">Estimado</span>
                 {(Object.entries(subtotals) as [CurrencyId, number][]).map(([cur, t]) => (
                   <span key={cur} className="rounded-md bg-background/60 px-1.5 py-0.5 font-semibold text-foreground">
                     {formatMoney(t, cur)}
@@ -494,13 +492,14 @@ export function ShoppingListDetailDialog({
 
               {(needUsd || needEur) && (
                 <div className="flex flex-col gap-2 rounded-lg bg-background/40 p-2.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xs font-bold text-muted-foreground">
                     Tasa de cambio
                   </span>
                   {needUsd && (
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="w-8 text-xs font-bold text-muted-foreground">USD</span>
                       <Segmented
+                        label="Tasa del dólar"
                         value={usdRateSource}
                         onChange={setUsdRateSource}
                         options={[
@@ -510,7 +509,7 @@ export function ShoppingListDetailDialog({
                         ]}
                       />
                       {usdRateSource === 'custom' && (
-                        <Input {...usdCustomInput.inputProps} placeholder="Bs. por $" className="h-8 w-28" />
+                        <Input {...usdCustomInput.inputProps} aria-label="Bs. por dólar" placeholder="Bs. por $" className="h-8 w-28" />
                       )}
                     </div>
                   )}
@@ -518,6 +517,7 @@ export function ShoppingListDetailDialog({
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="w-8 text-xs font-bold text-muted-foreground">EUR</span>
                       <Segmented
+                        label="Tasa del euro"
                         value={eurRateSource}
                         onChange={setEurRateSource}
                         options={[
@@ -526,7 +526,7 @@ export function ShoppingListDetailDialog({
                         ]}
                       />
                       {eurRateSource === 'custom' && (
-                        <Input {...eurCustomInput.inputProps} placeholder="Bs. por €" className="h-8 w-28" />
+                        <Input {...eurCustomInput.inputProps} aria-label="Bs. por euro" placeholder="Bs. por €" className="h-8 w-28" />
                       )}
                     </div>
                   )}

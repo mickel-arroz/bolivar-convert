@@ -72,9 +72,9 @@ export function GoalCompleteDialog({ goal, onOpenChange, wallet }: GoalCompleteD
             <div className="flex flex-col gap-1.5 rounded-lg bg-muted/40 p-3">
               <span className="text-xs font-semibold text-muted-foreground">Gasto por cuenta</span>
               {byAccount.map(({ accountId, amount }) => (
-                <div key={accountId} className="flex items-center justify-between gap-2">
-                  <span className="truncate">{accountName(accountId)}</span>
-                  <span className="shrink-0 font-semibold tabular-nums text-destructive">
+                <div key={accountId} className="flex flex-wrap items-center justify-between gap-x-2">
+                  <span className="min-w-0 truncate">{accountName(accountId)}</span>
+                  <span className="ml-auto min-w-0 text-right font-semibold tabular-nums text-destructive wrap-anywhere">
                     −{formatMoney(amount, goal.currency)}
                   </span>
                 </div>
@@ -93,7 +93,7 @@ export function GoalCompleteDialog({ goal, onOpenChange, wallet }: GoalCompleteD
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <Button
-            className="bg-green-600 text-white hover:bg-green-600/90 dark:bg-green-500 dark:hover:bg-green-500/90"
+            className="bg-green-700 text-white hover:bg-green-700/90 dark:bg-green-500 dark:text-black dark:hover:bg-green-500/90"
             onClick={handleComplete}
             disabled={!date}
           >

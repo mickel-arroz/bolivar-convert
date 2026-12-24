@@ -108,7 +108,7 @@ export function CategoryDeleteDialog({ open, onOpenChange, wallet, category }: C
 
         {isLast ? (
           <p className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-            <AlertIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-500" />
+            <AlertIcon className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-500" />
             <span>Debe existir al menos una categoría. Crea otra antes de eliminar esta.</span>
           </p>
         ) : hasData ? (
@@ -134,7 +134,7 @@ export function CategoryDeleteDialog({ open, onOpenChange, wallet, category }: C
 
             {purchasedCount > 0 && mode === 'delete' && (
               <p className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
-                <AlertIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-500" />
+                <AlertIcon className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-500" />
                 <span>
                   {purchasedCount === 1 ? 'Un producto volverá' : `${purchasedCount} productos volverán`}{' '}
                   a pendiente: el gasto con el que se pagó se elimina junto a la categoría.
@@ -148,6 +148,7 @@ export function CategoryDeleteDialog({ open, onOpenChange, wallet, category }: C
                 type="button"
                 onClick={() => canReassign && setMode('reassign')}
                 disabled={!canReassign}
+                aria-pressed={mode === 'reassign'}
                 className={cn(
                   'flex flex-col items-start gap-0.5 rounded-xl border p-3 text-left transition-all disabled:opacity-50',
                   mode === 'reassign'
@@ -166,6 +167,7 @@ export function CategoryDeleteDialog({ open, onOpenChange, wallet, category }: C
               <button
                 type="button"
                 onClick={() => setMode('delete')}
+                aria-pressed={mode === 'delete'}
                 className={cn(
                   'flex flex-col items-start gap-0.5 rounded-xl border p-3 text-left transition-all',
                   mode === 'delete'
@@ -231,8 +233,9 @@ export function CategoryDeleteDialog({ open, onOpenChange, wallet, category }: C
                           key={o.id}
                           type="button"
                           onClick={() => setStrategy(o.id)}
+                          aria-pressed={strategy === o.id}
                           className={cn(
-                            'rounded-md py-1.5 text-sm font-bold transition-all',
+                            'relative touch-target [--touch-inset-x:0px] rounded-md py-1.5 text-sm font-bold transition-all',
                             strategy === o.id
                               ? 'bg-background text-foreground shadow-sm'
                               : 'text-muted-foreground hover:text-foreground'

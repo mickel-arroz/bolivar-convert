@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { TemplateMigrationDialog } from '@/components/billetera/TemplateMigrationDialog'
 
@@ -51,6 +51,18 @@ describe('TemplateMigrationDialog', () => {
     expect(apply).toHaveBeenCalledWith('b', month, [
       { fromCategoryId: 'food', toCategoryId: 'food', extra: 30, spent: 0, currency: 'USD', sourceExtra: 30 },
     ])
+  })
+
+  it('cada control del reparto dice a qué destino pertenece', () => {
+    open()
+    expect(screen.getByRole('combobox', { name: 'Destino 1 de Comida' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Cuánto pasa al destino 1 de Comida' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Quitar destino 1 de Comida' })).toBeInTheDocument()
+
+    const modes = within(screen.getByRole('group', { name: 'Cómo repartir el destino 1 de Comida' }))
+    expect(modes.getByRole('button', { name: 'Porcentaje', pressed: true })).toBeInTheDocument()
+    fireEvent.click(modes.getByRole('button', { name: 'Monto' }))
+    expect(modes.getByRole('button', { name: 'Monto', pressed: true })).toBeInTheDocument()
   })
 
   it('convierte lo que entra y descuenta el extra en su moneda', () => {

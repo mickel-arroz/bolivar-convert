@@ -90,7 +90,7 @@ export function MigrationPrompt({ cloudHasData }: { cloudHasData: boolean }) {
           </p>
         )}
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 max-md:[&>button]:min-h-11 sm:flex-row sm:justify-end">
           <Button variant="ghost" onClick={handleSkip} disabled={status === 'working'}>
             Empezar vacío
           </Button>

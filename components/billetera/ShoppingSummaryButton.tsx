@@ -105,6 +105,7 @@ export function ShoppingSummaryButton({
 
           <div className="mb-3 flex justify-end">
             <div
+              role="group"
               aria-label="Moneda del resumen"
               className="grid grid-cols-3 gap-1 rounded-lg bg-muted/60 p-0.5"
             >
@@ -113,8 +114,9 @@ export function ShoppingSummaryButton({
                   key={c.id}
                   type="button"
                   onClick={() => setCurrencyOverride(nextOverride(c.id, preferredCurrency))}
+                  aria-pressed={displayCurrency === c.id}
                   className={cn(
-                    'cursor-pointer rounded-md px-2.5 py-1 text-xs font-bold transition-all',
+                    'max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 cursor-pointer rounded-md px-2.5 py-1 text-xs font-bold transition-all',
                     displayCurrency === c.id
                       ? 'bg-background text-foreground shadow-sm'
                       : 'text-muted-foreground hover:text-foreground'
@@ -135,7 +137,7 @@ export function ShoppingSummaryButton({
                   key={row.listId}
                   data-testid="summary-list-row"
                   style={{ borderLeftColor: accent }}
-                  className="flex flex-col gap-2 rounded-xl border border-l-2 border-border/60 p-3"
+                  className="flex min-w-0 flex-col gap-2 rounded-xl border border-l-2 border-border/60 p-3"
                 >
                   {/* El Precio total baja a su propia línea mientras la columna sea
                       estrecha: al lado del nombre solo cabe en la grilla ancha. */}
@@ -155,15 +157,15 @@ export function ShoppingSummaryButton({
                       <button
                         type="button"
                         onClick={() => handleOpenList(row.listId)}
-                        className="block max-w-full cursor-pointer truncate rounded-sm text-left font-bold underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                        className="relative touch-target [--touch-inset-x:0px] block max-w-full cursor-pointer rounded-sm text-left font-bold underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                       >
-                        {row.name}
+                        <span className="block truncate">{row.name}</span>
                       </button>
                       <p className="text-xs tabular-nums text-muted-foreground">
                         {row.purchased} comprados · {row.pending} por comprar
                       </p>
                     </div>
-                    <span className="w-full shrink-0 text-right text-sm font-black tabular-nums lg:w-auto">
+                    <span className="w-full shrink-0 text-right text-sm font-black tabular-nums wrap-anywhere lg:w-auto">
                       {row.total === null ? '—' : formatMoney(row.total, displayCurrency)}
                     </span>
                   </div>
@@ -185,7 +187,7 @@ export function ShoppingSummaryButton({
           </div>
 
           <div className="mt-4 flex flex-col gap-2.5 rounded-xl border border-border/60 bg-muted/30 p-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-foreground">
+            <p className="text-xs font-bold text-foreground">
               Resumen total
             </p>
 
@@ -196,23 +198,23 @@ export function ShoppingSummaryButton({
               onOpenChange={setBreakdownOpen}
             />
 
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
               <span className="text-sm text-muted-foreground">Precio total de todas las listas</span>
               <span
                 data-testid="summary-total"
-                className="shrink-0 text-xl font-black tabular-nums"
+                className="ml-auto min-w-0 text-right text-xl font-black tabular-nums wrap-anywhere"
               >
                 {totals.total === null ? '—' : formatMoney(totals.total, displayCurrency)}
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
               <span className="text-sm font-bold text-muted-foreground">
                 Restante total por pagar
               </span>
               <span
                 data-testid="summary-remaining"
-                className="shrink-0 text-xl font-black tabular-nums text-primary"
+                className="ml-auto min-w-0 text-right text-xl font-black tabular-nums text-primary wrap-anywhere"
               >
                 {totals.remaining === null ? '—' : formatMoney(totals.remaining, displayCurrency)}
               </span>

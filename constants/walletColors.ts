@@ -15,6 +15,18 @@ export const WALLET_COLORS = [
   'var(--wallet-pink)',
 ] as const
 
+export const WALLET_COLOR_NAMES: Record<(typeof WALLET_COLORS)[number], string> = {
+  'var(--wallet-red)': 'Rojo',
+  'var(--wallet-orange)': 'Naranja',
+  'var(--wallet-amber)': 'Ámbar',
+  'var(--wallet-green)': 'Verde',
+  'var(--wallet-teal)': 'Turquesa',
+  'var(--wallet-blue)': 'Azul',
+  'var(--wallet-indigo)': 'Índigo',
+  'var(--wallet-purple)': 'Morado',
+  'var(--wallet-pink)': 'Rosa',
+}
+
 /**
  * Color por defecto (gris) cuando el usuario no elige ninguno. Variable propia, no
  * `--muted-foreground`: en modo oscuro tiene un gris más claro para que se lea sobre el

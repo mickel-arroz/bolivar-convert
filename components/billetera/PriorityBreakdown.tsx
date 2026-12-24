@@ -6,6 +6,7 @@ import type { PriorityTotal } from '@/lib/wallet/shoppingTotals'
 import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from '@/components/ui/collapsible'
 import { ChevronDownIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
+import { FittedAmount } from './FittedAmount'
 import { formatMoney } from './format'
 
 interface PriorityBreakdownProps {
@@ -59,41 +60,32 @@ export function PriorityCards({
           data-testid={testId}
           data-covered={isCovered(row)}
           className={cn(
-            'flex flex-col border border-border/60 bg-background/60 transition-opacity data-[covered=true]:opacity-50',
+            'flex flex-col border border-border/60 bg-background/60 data-[covered=true]:text-muted-foreground',
             compact ? 'gap-1 rounded-lg p-1.5' : 'gap-2 rounded-xl p-2.5'
           )}
         >
           <div className="flex items-center gap-1.5">
             <span
               className={cn(
-                'flex shrink-0 items-center justify-center rounded-[5px] font-bold leading-none text-white',
-                compact ? 'size-4 text-[10px]' : 'size-5 text-[11px]'
+                'flex shrink-0 items-center justify-center rounded-[5px] text-xs font-bold leading-none',
+                row.priority === 1 ? 'text-white dark:text-black' : 'text-black',
+                compact ? 'size-4' : 'size-5'
               )}
               style={{ backgroundColor: PRIORITY_COLORS[row.priority] }}
             >
               {row.priority}
             </span>
-            <span className={cn('truncate font-bold', compact ? 'text-[10px]' : 'text-xs')}>
+            <span className="truncate text-xs font-bold">
               {PRIORITY_LABELS[row.priority]}
             </span>
           </div>
 
           <div className="min-w-0">
-            <p
-              className={cn(
-                'truncate font-black tabular-nums',
-                compact ? 'text-xs' : 'text-sm sm:text-base'
-              )}
-            >
+            <FittedAmount size={compact ? 0.75 : 1}>
               {row.remaining === null ? '—' : formatMoney(row.remaining, displayCurrency)}
-            </p>
+            </FittedAmount>
             {row.total !== null && (
-              <p
-                className={cn(
-                  'truncate tabular-nums text-muted-foreground',
-                  compact ? 'text-[10px]' : 'text-xs'
-                )}
-              >
+              <p className="text-xs tabular-nums text-muted-foreground wrap-anywhere">
                 de {formatMoney(row.total, displayCurrency)}
               </p>
             )}
@@ -133,8 +125,8 @@ export function PriorityBreakdown({
 
   return (
     <Collapsible open={open} onOpenChange={onOpenChange}>
-      <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-2 py-1.5">
-        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+      <CollapsibleTrigger className="flex max-md:min-h-11 pointer-coarse:min-h-11 w-full cursor-pointer items-center gap-2 py-1.5">
+        <span className="text-xs font-bold text-muted-foreground">
           Por prioridad
         </span>
         <span className="flex items-center gap-1">

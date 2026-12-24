@@ -305,8 +305,9 @@ export function TransferFormDialog({ open, onOpenChange, wallet, rates }: Transf
                         key={opt.source}
                         type="button"
                         onClick={() => setRateSource(opt.source)}
+                        aria-pressed={rateSource === opt.source}
                         className={cn(
-                          'rounded-lg border px-3 py-1.5 text-xs font-bold transition-all',
+                          'max-md:min-h-11 pointer-coarse:min-h-11 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all',
                           rateSource === opt.source
                             ? 'border-primary/40 bg-primary/10 text-primary'
                             : 'border-border/60 text-muted-foreground hover:text-foreground'
@@ -318,8 +319,9 @@ export function TransferFormDialog({ open, onOpenChange, wallet, rates }: Transf
                     <button
                       type="button"
                       onClick={() => setRateSource('custom')}
+                      aria-pressed={rateSource === 'custom'}
                       className={cn(
-                        'rounded-lg border px-3 py-1.5 text-xs font-bold transition-all',
+                        'max-md:min-h-11 pointer-coarse:min-h-11 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all',
                         rateSource === 'custom'
                           ? 'border-primary/40 bg-primary/10 text-primary'
                           : 'border-border/60 text-muted-foreground hover:text-foreground'

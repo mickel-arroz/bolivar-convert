@@ -76,7 +76,7 @@ export function ShoppingItemDetailDialog({
           <div className="flex flex-col divide-y divide-border/60">
             {item.description && (
               <div className="pb-2 text-sm">
-                <p className="mb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <p className="mb-1 text-xs font-bold text-muted-foreground">
                   Descripción
                 </p>
                 <p className="whitespace-pre-line break-words text-foreground">{item.description}</p>
@@ -88,7 +88,7 @@ export function ShoppingItemDetailDialog({
               label="Estado"
               value={
                 item.purchased ? (
-                  <span className="text-green-600 dark:text-green-400">Comprado</span>
+                  <span className="text-green-700 dark:text-green-400">Comprado</span>
                 ) : (
                   <span className="text-muted-foreground">Pendiente</span>
                 )

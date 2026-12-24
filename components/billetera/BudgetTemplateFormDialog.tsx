@@ -4,11 +4,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { BudgetTemplate, WalletApi, monthKey } from '@/hooks/useWallet'
 import {
   TEMPLATE_ICON_KEYS,
-  getAccountIcon,
   budgetableCategories,
   getCategoryIcon,
 } from '@/constants/walletCategories'
-import { PlusIcon, PencilIcon, TrashIcon } from '@/components/icons'
+import { PlusIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -19,10 +18,10 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog'
-import { cn } from '@/lib/utils'
 import { notify } from '@/lib/notify'
-import { Field, ColorPicker } from './fields'
+import { Field, ColorPicker, IconPicker } from './fields'
 import { formatMoney } from './format'
+import { EditDeleteButtons } from './EditDeleteButtons'
 import { BudgetFormDialog, BudgetDraftItem } from './BudgetFormDialog'
 
 interface BudgetTemplateFormDialogProps {
@@ -152,26 +151,7 @@ export function BudgetTemplateFormDialog({
             </Field>
 
             <Field group label="Icono">
-              <div className="grid grid-cols-5 gap-1.5">
-                {TEMPLATE_ICON_KEYS.map((key) => {
-                  const Icon = getAccountIcon(key)
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setIcon(key)}
-                      className={cn(
-                        'flex aspect-square items-center justify-center rounded-lg border transition-all',
-                        icon === key
-                          ? 'border-primary/40 bg-primary/10 text-primary'
-                          : 'border-border/50 text-muted-foreground hover:text-foreground'
-                      )}
-                    >
-                      <Icon className="size-5" />
-                    </button>
-                  )
-                })}
-              </div>
+              <IconPicker iconKeys={TEMPLATE_ICON_KEYS} value={icon} onChange={setIcon} />
             </Field>
 
             <Field group label="Color">
@@ -191,7 +171,7 @@ export function BudgetTemplateFormDialog({
                   return (
                     <div
                       key={item.categoryId}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-border/50 bg-muted/20 px-3 py-2"
+                      className="flex flex-wrap items-center justify-between gap-x-2 rounded-lg border border-border/50 bg-muted/20 px-3 py-2"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         <Icon
@@ -202,26 +182,15 @@ export function BudgetTemplateFormDialog({
                           {cat?.name ?? 'Categoría'}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <span className="text-xs text-muted-foreground tabular-nums">
+                      <div className="ml-auto flex min-w-0 items-center gap-2">
+                        <span className="min-w-0 text-right text-xs text-muted-foreground tabular-nums wrap-anywhere">
                           {formatMoney(parseFloat(item.limit.replace(',', '.')) || 0, item.currency)}
                         </span>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => setItemDialog({ open: true, editing: item })}
-                          aria-label="Editar presupuesto"
-                        >
-                          <PencilIcon className="size-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => removeItem(item.categoryId)}
-                          aria-label="Quitar presupuesto"
-                        >
-                          <TrashIcon className="size-4" />
-                        </Button>
+                        <EditDeleteButtons
+                          subject={`presupuesto de ${cat?.name ?? 'la categoría'}`}
+                          onEdit={() => setItemDialog({ open: true, editing: item })}
+                          onDelete={() => removeItem(item.categoryId)}
+                        />
                       </div>
                     </div>
                   )

@@ -17,7 +17,6 @@ function signAndDigits(value: number, options: Intl.NumberFormatOptions, signed 
   return { sign, digits }
 }
 
-/** Un número sin símbolo: «1.015,76». */
 export function formatNumber(
   value: number,
   { minDecimals = 2, maxDecimals = minDecimals, signed }: NumberFormatOptions = {},

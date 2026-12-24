@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect } from '../fixtures'
+import { test, expect, pretendInstalled } from '../fixtures'
 
 const SECTIONS = [
   { path: '/', content: ['Tasas', 'Dólar Oficial (BCV)', 'Euro Oficial (BCV)'] },
@@ -38,15 +38,6 @@ const seed = (page: Page, values: Record<string, string>) =>
     sessionStorage.setItem('seeded', '1')
     for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value)
   }, values)
-
-const pretendInstalled = (page: Page) =>
-  page.addInitScript(() => {
-    const original = window.matchMedia.bind(window)
-    window.matchMedia = (query) =>
-      query === '(display-mode: standalone)'
-        ? Object.assign(new EventTarget(), { matches: true, media: query }) as unknown as MediaQueryList
-        : original(query)
-  })
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { name })
 

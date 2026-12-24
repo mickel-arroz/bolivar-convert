@@ -1,6 +1,5 @@
 import { test, expect } from '../fixtures'
-
-const US_FORMAT = /\d\.\d{1,2}(?!\d)|\d,\d{3}/
+import { US_FORMAT } from '../usFormat'
 
 const SECTIONS = [
   { path: '/', shown: 'Bs. 389,95' },

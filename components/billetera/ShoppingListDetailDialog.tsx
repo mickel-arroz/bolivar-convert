@@ -14,6 +14,7 @@ import { DEFAULT_ACCOUNT_COLOR, textColor } from '@/constants/walletColors'
 import { getAccountIcon } from '@/constants/walletCategories'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Segmented } from '@/components/ui/segmented'
 import {
   AlertDialog,
   AlertDialogContent,
@@ -47,7 +48,7 @@ import { filterShoppingItems } from '@/lib/wallet/shoppingSearch'
 import { cn } from '@/lib/utils'
 import { notify } from '@/lib/notify'
 import { EditDeleteButtons } from './EditDeleteButtons'
-import { FittedAmount } from './FittedAmount'
+import { FittedAmount } from '@/components/FittedAmount'
 import { formatMoney } from './format'
 import { nextOverride, resolveDisplayCurrency } from '@/lib/wallet/displayCurrency'
 import { PriorityBreakdown } from './PriorityBreakdown'
@@ -71,39 +72,6 @@ type EurRateSource = 'bcvEur' | 'custom'
 function rateNum(r: string | undefined): number {
   const n = parseFloat(String(r ?? '0').replace(',', '.'))
   return isNaN(n) ? 0 : n
-}
-
-function Segmented<T extends string>({
-  value,
-  onChange,
-  options,
-  label,
-}: {
-  value: T
-  onChange: (value: T) => void
-  options: readonly { id: T; label: string }[]
-  label: string
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex gap-1 rounded-lg bg-muted/60 p-0.5">
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          onClick={() => onChange(o.id)}
-          aria-pressed={value === o.id}
-          className={cn(
-            'max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-md px-2.5 py-1 text-xs font-bold transition-all',
-            value === o.id
-              ? 'bg-background text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  )
 }
 
 export function ShoppingListDetailDialog({
@@ -450,7 +418,9 @@ export function ShoppingListDetailDialog({
                   Precio total
                 </span>
                 <Segmented
-                  label="Moneda del total"
+                  size="compact"
+                  className="flex"
+                  label="Moneda de visualización"
                   value={totalCurrency}
                   onChange={setTotalCurrency}
                   options={CURRENCIES.map((c) => ({ id: c.id, label: c.symbol }))}
@@ -499,6 +469,8 @@ export function ShoppingListDetailDialog({
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="w-8 text-xs font-bold text-muted-foreground">USD</span>
                       <Segmented
+                        size="compact"
+                        className="flex"
                         label="Tasa del dólar"
                         value={usdRateSource}
                         onChange={setUsdRateSource}
@@ -517,6 +489,8 @@ export function ShoppingListDetailDialog({
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="w-8 text-xs font-bold text-muted-foreground">EUR</span>
                       <Segmented
+                        size="compact"
+                        className="flex"
                         label="Tasa del euro"
                         value={eurRateSource}
                         onChange={setEurRateSource}

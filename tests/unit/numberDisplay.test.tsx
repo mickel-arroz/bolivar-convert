@@ -10,10 +10,9 @@ import { AmountField } from '@/components/billetera/fields'
 import { useRates } from '@/hooks/useRates'
 import type { Account, Category } from '@/hooks/useWallet'
 import type { FeedItem } from '@/lib/wallet/compute'
+import { US_FORMAT } from '../usFormat'
 
 vi.mock('@/hooks/useRates')
-
-const US_FORMAT = /\d\.\d{1,2}(?!\d)|\d,\d{3}/
 
 function usFormatted(container: HTMLElement): string[] {
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)

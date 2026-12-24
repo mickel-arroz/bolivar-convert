@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test'
-import { test, expect } from '../fixtures'
+import { test, expect, pretendInstalled } from '../fixtures'
 
 interface ManifestIcon {
   src: string
@@ -75,12 +75,8 @@ test('el icono ofrece «Nuevo gasto» y «Convertir», cada uno con su icono', a
 test('«Convertir» abre esa sección aunque la última visitada sea otra', async ({ page, context }) => {
   const url = (await shortcut(page, 'Convertir'))?.url ?? ''
   const app = await context.newPage()
-  await app.addInitScript(() => {
-    const original = window.matchMedia.bind(window)
-    window.matchMedia = (query) =>
-      query === '(display-mode: standalone)' ? { ...original(query), matches: true } : original(query)
-    localStorage.setItem('lastVisitedPath', '/historial')
-  })
+  await pretendInstalled(app)
+  await app.addInitScript(() => localStorage.setItem('lastVisitedPath', '/historial'))
   await app.goto(url)
   await expect(app.getByRole('heading', { name: 'Convertir' })).toBeVisible()
   await expect(app).toHaveURL(/\/convertir$/)

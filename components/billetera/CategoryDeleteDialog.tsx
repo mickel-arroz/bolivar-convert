@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Category, WalletApi } from '@/hooks/useWallet'
 import { getCategoryIcon, userCategories } from '@/constants/walletCategories'
 import { Button } from '@/components/ui/button'
+import { Segmented } from '@/components/ui/segmented'
 import {
   Dialog,
   DialogContent,
@@ -222,29 +223,15 @@ export function CategoryDeleteDialog({ open, onOpenChange, wallet, category }: C
                     label="Si coinciden presupuestos del mismo mes"
                     hint="Solo aplica cuando ambas categorías tienen presupuesto en el mismo mes."
                   >
-                    <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted/50 p-1">
-                      {(
-                        [
-                          { id: 'merge', label: 'Unificar' },
-                          { id: 'overwrite', label: 'Sobrescribir' },
-                        ] as const
-                      ).map((o) => (
-                        <button
-                          key={o.id}
-                          type="button"
-                          onClick={() => setStrategy(o.id)}
-                          aria-pressed={strategy === o.id}
-                          className={cn(
-                            'relative touch-target [--touch-inset-x:0px] rounded-md py-1.5 text-sm font-bold transition-all',
-                            strategy === o.id
-                              ? 'bg-background text-foreground shadow-sm'
-                              : 'text-muted-foreground hover:text-foreground'
-                          )}
-                        >
-                          {o.label}
-                        </button>
-                      ))}
-                    </div>
+                    <Segmented
+                      className="grid grid-cols-2"
+                      value={strategy}
+                      onChange={setStrategy}
+                      options={[
+                        { id: 'merge', label: 'Unificar' },
+                        { id: 'overwrite', label: 'Sobrescribir' },
+                      ]}
+                    />
                   </Field>
                 )}
               </div>

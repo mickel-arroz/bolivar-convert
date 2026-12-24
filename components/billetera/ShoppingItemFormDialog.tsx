@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CurrencyId, getCurrency } from '@/constants/currencies'
 import { ShoppingListItem, WalletApi } from '@/hooks/useWallet'
 import { Button } from '@/components/ui/button'
+import { Segmented } from '@/components/ui/segmented'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -23,7 +24,6 @@ import {
 } from '@/components/ui/select'
 import { ACCOUNT_ICON_MAP } from '@/constants/walletCategories'
 import { WalletIcon } from '@/components/icons'
-import { cn } from '@/lib/utils'
 import { notify } from '@/lib/notify'
 import {
   SHOPPING_PRIORITIES,
@@ -193,27 +193,21 @@ export function ShoppingItemFormDialog({
           )}
 
           <Field group label="Prioridad" hint="1 es la más importante; 4 la menos.">
-            <div className="grid grid-cols-4 gap-1 rounded-lg bg-muted/50 p-1">
-              {SHOPPING_PRIORITIES.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPriority(p)}
-                  aria-pressed={priority === p}
-                  className={cn(
-                    'relative touch-target [--touch-inset-x:0px] flex flex-col items-center gap-0.5 rounded-md py-1.5 text-sm font-bold transition-all',
-                    priority === p
-                      ? 'bg-background text-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  <span>{p}</span>
-                  <span className="text-xs font-medium">
-                    {PRIORITY_LABELS[p]}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <Segmented
+              className="grid grid-cols-4"
+              optionClassName="flex flex-col items-center gap-0.5"
+              value={priority}
+              onChange={setPriority}
+              options={SHOPPING_PRIORITIES.map((id) => ({
+                id,
+                label: (
+                  <>
+                    <span>{id}</span>
+                    <span className="text-xs font-medium">{PRIORITY_LABELS[id]}</span>
+                  </>
+                ),
+              }))}
+            />
           </Field>
 
           <Field

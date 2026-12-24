@@ -1,11 +1,5 @@
 import { Card, CardContent } from '@/components/ui/card'
-
-export const RESUMEN_COLUMNS = 'grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start'
-export const ACCOUNTS_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3'
-
-/** Los movimientos de un día, en una sola tarjeta. */
-export const MOVEMENT_LIST =
-  'flex flex-col divide-y divide-border/60 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10'
+import { ACCOUNTS_GRID, MOVEMENT_LIST, RESUMEN_COLUMNS } from './layout'
 
 const pulse = 'animate-pulse rounded bg-muted'
 

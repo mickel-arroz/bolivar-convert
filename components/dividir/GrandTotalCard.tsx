@@ -3,7 +3,7 @@
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { CheckIcon, CopyIcon, DollarIcon, EuroIcon, BinanceIcon } from '@/components/icons'
-import { FittedAmount } from '@/components/billetera/FittedAmount'
+import { FittedAmount } from '@/components/FittedAmount'
 import { InlineCopy } from '@/components/dividir/InlineCopy'
 import { cn } from '@/lib/utils'
 import { formatMoney, formatNumber, formatPercent } from '@/lib/formatNumber'

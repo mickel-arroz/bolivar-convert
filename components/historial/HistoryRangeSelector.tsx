@@ -24,6 +24,7 @@ export function HistoryRangeSelector({ range, onRangeChange }: HistoryRangeSelec
           variant={range === id ? 'secondary' : 'ghost'}
           size="sm"
           onClick={() => onRangeChange(id)}
+          aria-pressed={range === id}
           className={cn(
             "h-11 px-3 text-xs font-bold max-md:flex-1 max-sm:px-1 md:h-8",
             range === id && "bg-background shadow-sm"

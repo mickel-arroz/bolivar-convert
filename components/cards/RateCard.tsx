@@ -1,6 +1,6 @@
 import { ComponentProps, ReactNode } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
-import { FittedAmount } from '@/components/billetera/FittedAmount'
+import { FittedAmount } from '@/components/FittedAmount'
 import { cn } from '@/lib/utils'
 import { formatRate } from '@/lib/formatNumber'
 

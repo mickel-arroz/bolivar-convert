@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useRates } from '@/hooks/useRates'
 import { CurrencyId, getCurrency } from '@/constants/currencies'
 import { cn } from '@/lib/utils'
+import { Segmented } from '@/components/ui/segmented'
 import {
   Dialog,
   DialogContent,
@@ -96,24 +97,15 @@ export function AmountCalculatorDialog({
         <div className="flex flex-col gap-4">
           {accountCurrency === 'VES' && (
             <Field group label="Convertir desde">
-              <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted/50 p-1">
-                {(['USD', 'EUR'] as const).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setSourceForeign(c)}
-                    aria-pressed={sourceForeign === c}
-                    className={cn(
-                      'relative touch-target [--touch-inset-x:0px] rounded-md py-1.5 text-sm font-bold transition-all',
-                      sourceForeign === c
-                        ? 'bg-background text-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    {getCurrency(c).symbol} {getCurrency(c).label}
-                  </button>
-                ))}
-              </div>
+              <Segmented
+                className="grid grid-cols-2"
+                value={sourceForeign}
+                onChange={setSourceForeign}
+                options={(['USD', 'EUR'] as const).map((id) => ({
+                  id,
+                  label: `${getCurrency(id).symbol} ${getCurrency(id).label}`,
+                }))}
+              />
             </Field>
           )}
 

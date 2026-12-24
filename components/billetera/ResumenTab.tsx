@@ -9,7 +9,8 @@ import { bsPerUnit, normalize, type AccountsSummary } from '@/lib/wallet/compute
 import type { AccountFunds } from '@/hooks/useWallet'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { ACCOUNTS_GRID, RESUMEN_COLUMNS, ResumenSkeleton } from './skeletons'
+import { ACCOUNTS_GRID, RESUMEN_COLUMNS } from './layout'
+import { ResumenSkeleton } from './skeletons'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -22,7 +23,7 @@ import { PlusIcon, WalletIcon, DotsIcon, TargetIcon, InfoIcon } from '@/componen
 import { WalletDialogs } from './dialogs'
 import { AccountCard } from './AccountCard'
 import { AccountDeleteDialog } from './AccountDeleteDialog'
-import { FittedAmount } from './FittedAmount'
+import { FittedAmount } from '@/components/FittedAmount'
 import { MovementsSection } from './MovementsSection'
 import { ResetWallet } from './ResetWallet'
 import { formatMoney } from './format'

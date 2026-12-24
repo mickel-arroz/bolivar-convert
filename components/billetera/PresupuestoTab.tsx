@@ -42,6 +42,7 @@ import { notify } from '@/lib/notify'
 import { parseAmount, summarizeBudgets } from '@/lib/wallet/compute'
 import { isGoalReached, sortGoalsForDisplay } from '@/lib/wallet/goalOrder'
 import { WalletDialogs } from './dialogs'
+import { BudgetDeleteDialog } from './BudgetDeleteDialog'
 import { BudgetsSummaryCard } from './BudgetsSummaryCard'
 import { EditDeleteButtons } from './EditDeleteButtons'
 import { AdviceCard } from './AdviceCard'
@@ -70,7 +71,7 @@ interface PresupuestoTabProps {
 }
 
 export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTabProps) {
-  const { state, removeBudget, goalBalances, removeShoppingList } = wallet
+  const { state, goalBalances, removeShoppingList } = wallet
   const { advice, loaded: adviceLoaded } = useAdvice()
   const month = useMemo(() => monthKey(new Date()), [])
   const [concludeOpen, setConcludeOpen] = useState(false)
@@ -722,34 +723,13 @@ export function PresupuestoTab({ wallet, stats, dialogs, rates }: PresupuestoTab
         rates={rates}
       />
 
-      <AlertDialog
+      <BudgetDeleteDialog
         open={budgetDelete.open}
         onOpenChange={(open) => setBudgetDelete((s) => ({ ...s, open }))}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Eliminar presupuesto</AlertDialogTitle>
-            <AlertDialogDescription>
-              Se eliminará el presupuesto de «{budgetDelete.row?.categoryName}» de{' '}
-              {formatMonthLabel(month)}. Los movimientos ya registrados no se ven afectados. Esta
-              acción no se puede deshacer.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (budgetDelete.row) {
-                  removeBudget(budgetDelete.row.budget.id)
-                  notify.success('Presupuesto eliminado')
-                }
-              }}
-            >
-              Eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        wallet={wallet}
+        row={budgetDelete.row}
+        month={month}
+      />
 
       <AlertDialog
         open={!!pendingDeleteList}

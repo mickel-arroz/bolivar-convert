@@ -102,7 +102,7 @@ export function Billetera() {
         />
       </Suspense>
       <div className="flex flex-col gap-5 pb-2 animate-in fade-in duration-500">
-        <SectionHeader title="Billetera" rates={ratesState} />
+        <SectionHeader title="Billetera" ratesState={ratesState} />
 
         {wallet.isMounted && <MigrationPrompt cloudHasData={wallet.hasData} />}
 

@@ -7,7 +7,7 @@ interface SectionHeaderProps {
   title: string
   /** El título queda solo para lectores de pantalla. */
   titleHidden?: boolean
-  rates: Pick<
+  ratesState: Pick<
     ReturnType<typeof useRates>,
     'rates' | 'loading' | 'isStale' | 'isOffline' | 'lastKnownDay' | 'formatLastUpdate'
   >
@@ -17,8 +17,8 @@ interface SectionHeaderProps {
  * Encabezado de todas las secciones: el título y una línea con la fecha de las tasas, o el
  * aviso de la Última tasa conocida. La línea reserva su alto para no mover el contenido.
  */
-export function SectionHeader({ title, titleHidden = false, rates: state }: SectionHeaderProps) {
-  const { rates, loading, isStale, isOffline, lastKnownDay, formatLastUpdate } = state
+export function SectionHeader({ title, titleHidden = false, ratesState }: SectionHeaderProps) {
+  const { rates, loading, isStale, isOffline, lastKnownDay, formatLastUpdate } = ratesState
   const isCurrent = rates.lastUpdate !== '---' && !isStale && !isOffline && !lastKnownDay
 
   return (

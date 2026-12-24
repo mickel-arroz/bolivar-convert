@@ -18,6 +18,7 @@ import {
 } from '@/constants/walletCategories'
 import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
+import { Segmented } from '@/components/ui/segmented'
 import {
   Select,
   SelectTrigger,
@@ -196,29 +197,15 @@ export function CommissionField({
       preview={showPreview ? <AmountPreview value={evaluated!} /> : undefined}
     >
       <div className="flex gap-2">
-        <div
-          role="group"
-          aria-label={`Tipo de ${label.toLowerCase()}`}
-          className="grid shrink-0 grid-cols-2 gap-1 rounded-lg bg-muted/50 p-1"
-        >
-          {options.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() => onTypeChange(o.id)}
-              aria-pressed={type === o.id}
-              disabled={disabled}
-              className={cn(
-                'relative touch-target [--touch-inset-x:0px] rounded-md px-3 py-1.5 text-sm font-bold transition-all',
-                type === o.id
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label={`Tipo de ${label.toLowerCase()}`}
+          className="grid shrink-0 grid-cols-2"
+          optionClassName="px-3"
+          value={type}
+          onChange={onTypeChange}
+          options={options}
+          disabled={disabled}
+        />
         <Input
           {...inputProps}
           placeholder={type === 'percent' ? '0' : '0,00'}
@@ -298,29 +285,17 @@ export function CurrencyToggle({
   disabled?: boolean
 }) {
   return (
-    <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted/50 p-1">
-      {CURRENCIES.map((c) => (
-        <button
-          key={c.id}
-          type="button"
-          onClick={() => onChange(c.id)}
-          aria-pressed={value === c.id}
-          disabled={disabled}
-          className={cn(
-            'relative touch-target [--touch-inset-x:0px] rounded-md py-1.5 text-sm font-bold transition-all disabled:cursor-not-allowed',
-            value === c.id
-              ? 'bg-background text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
-          )}
-        >
-          {c.symbol}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      className="grid grid-cols-3"
+      optionClassName="disabled:cursor-not-allowed"
+      value={value}
+      onChange={onChange}
+      options={CURRENCIES.map((c) => ({ id: c.id, label: c.symbol }))}
+      disabled={disabled}
+    />
   )
 }
 
-/** Cuadrícula de iconos de cuentas, plantillas, planes y listas. */
 export function IconPicker({
   iconKeys,
   value,
@@ -464,31 +439,25 @@ export function TypeToggle({
   onChange: (type: TransactionType) => void
   disabled?: boolean
 }) {
-  const options = [
-    { id: 'expense' as const, label: 'Gasto' },
-    { id: 'income' as const, label: 'Ingreso' },
-  ]
   return (
-    <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted/50 p-1">
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          onClick={() => onChange(o.id)}
-          aria-pressed={value === o.id}
-          disabled={disabled}
-          className={cn(
-            'relative touch-target [--touch-inset-x:0px] rounded-md py-1.5 text-sm font-bold transition-all disabled:cursor-not-allowed disabled:opacity-60',
-            value === o.id
-              ? o.id === 'income'
-                ? 'bg-green-500/15 text-green-800 shadow-sm dark:text-green-400'
-                : 'bg-destructive/10 text-destructive shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      className="grid grid-cols-2"
+      optionClassName="disabled:cursor-not-allowed disabled:opacity-60"
+      value={value}
+      onChange={onChange}
+      options={[
+        {
+          id: 'expense',
+          label: 'Gasto',
+          selectedClassName: 'bg-destructive/10 text-destructive shadow-sm',
+        },
+        {
+          id: 'income',
+          label: 'Ingreso',
+          selectedClassName: 'bg-green-500/15 text-green-800 shadow-sm dark:text-green-400',
+        },
+      ]}
+      disabled={disabled}
+    />
   )
 }

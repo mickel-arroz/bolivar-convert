@@ -55,8 +55,6 @@ export interface DestinationOption {
 const signedColor = (n: number) =>
   n >= 0.005 ? 'text-green-700 dark:text-green-400' : n <= -0.005 ? 'text-destructive' : 'text-foreground'
 
-const formatSigned = (n: number, currency: CurrencyId) => formatMoney(n, currency, { signed: true })
-
 function DestinationLabel({ info, note }: { info: DestinationInfo; note?: ReactNode }) {
   return (
     <span className="flex min-w-0 items-center gap-2">
@@ -382,7 +380,7 @@ function NextMonthSummary({ next, currency }: { next: NextMonth; currency: Curre
     <div key={key} className="flex items-baseline justify-between gap-3">
       <dt className="min-w-0 truncate text-muted-foreground">{label}</dt>
       <dd className={cn('shrink-0 font-semibold', signed && signedColor(amount))}>
-        {signed ? formatSigned(amount, currency) : formatMoney(amount, currency)}
+        {formatMoney(amount, currency, { signed })}
       </dd>
     </div>
   )

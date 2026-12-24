@@ -13,7 +13,9 @@ import { FeedItem } from './feed'
 import { formatDate } from './format'
 import { MovementDetailDialog } from './MovementDetailDialog'
 import { MovementRow } from './MovementRow'
-import { MOVEMENT_LIST, MovementListSkeleton } from './skeletons'
+import { MOVEMENT_LIST } from './layout'
+import type { EditTarget } from './movementActions'
+import { MovementListSkeleton } from './skeletons'
 import { DeleteMovementDialog, DeleteTarget } from './DeleteMovementDialog'
 
 interface MovementsSectionProps {
@@ -69,18 +71,12 @@ export function MovementsSection({ wallet, dialogs, rates }: MovementsSectionPro
   const closeDetail = (returnFocus: boolean) =>
     setDetail((d) => ({ ...d, open: false, returnFocus }))
 
-  const editMovement = (item: FeedItem) => {
-    closeDetail(false)
-    if (item.kind === 'goalMovement') dialogs.openEditGoalMovement(item.id)
-    if (item.kind === 'tx') {
-      const tx = state.transactions.find((t) => t.id === item.id)
+  const openEditor: Record<EditTarget['kind'], (id: string) => void> = {
+    goalMovement: dialogs.openEditGoalMovement,
+    tx: (id) => {
+      const tx = state.transactions.find((t) => t.id === id)
       if (tx) dialogs.openEditTransaction(tx)
-    }
-  }
-
-  const deleteMovement = (item: FeedItem) => {
-    closeDetail(false)
-    if (item.kind !== 'budgetTransfer') setPendingDelete({ kind: item.kind, id: item.id })
+    },
   }
 
   return (
@@ -186,8 +182,14 @@ export function MovementsSection({ wallet, dialogs, rates }: MovementsSectionPro
         returnFocus={detail.returnFocus}
         item={items.find((i) => i.id === detail.item?.id) ?? detail.item}
         state={state}
-        onEdit={editMovement}
-        onDelete={deleteMovement}
+        onEdit={({ kind, id }) => {
+          closeDetail(false)
+          openEditor[kind](id)
+        }}
+        onDelete={(target) => {
+          closeDetail(false)
+          setPendingDelete(target)
+        }}
       />
 
       <DeleteMovementDialog

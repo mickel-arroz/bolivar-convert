@@ -10,7 +10,7 @@ import { DEFAULT_ACCOUNT_COLOR } from '@/constants/walletColors'
 import { Card, CardContent } from '@/components/ui/card'
 import { AlertIcon, TargetIcon, WalletIcon } from '@/components/icons'
 import { EditDeleteButtons } from './EditDeleteButtons'
-import { FittedAmount } from './FittedAmount'
+import { FittedAmount } from '@/components/FittedAmount'
 import { formatMoney } from './format'
 
 interface AccountCardProps {

@@ -2,7 +2,7 @@ import type { CSSProperties, ComponentProps, ComponentType, ReactNode } from 're
 import { WALLET_COLORS, isDefaultColor } from '@/constants/walletColors'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import { FittedAmount } from './FittedAmount'
+import { FittedAmount } from '@/components/FittedAmount'
 import { formatPercent } from './format'
 import type { TimeRange } from '@/hooks/useWallet'
 

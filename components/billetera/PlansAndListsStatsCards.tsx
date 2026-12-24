@@ -1,6 +1,6 @@
 import type { CurrencyId } from '@/constants/currencies'
 import type { TimeRange } from '@/hooks/useWallet'
-import type { RateId } from '@/constants/rates'
+import { RATE_SOURCE_LABEL, type RateId } from '@/constants/rates'
 import { getAccountIcon } from '@/constants/walletCategories'
 import { DEFAULT_ACCOUNT_COLOR } from '@/constants/walletColors'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -21,15 +21,6 @@ import {
 } from './StatsListParts'
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
-
-const RATE_SOURCE_LABEL: Partial<Record<RateId, string>> = {
-  bcvUsd: 'BCV',
-  binanceUsdAvg: 'Binance',
-}
-
-/** Un monto con su signo delante: «+$ 40,00» o «−$ 10,00». */
-const signedMoney = (value: number, currency: CurrencyId) =>
-  formatMoney(value, currency, { signed: true })
 
 function PlanRow({ plan }: { plan: SavingsPlanStat }) {
   const color = plan.color ?? DEFAULT_ACCOUNT_COLOR
@@ -80,7 +71,7 @@ function PlanRow({ plan }: { plan: SavingsPlanStat }) {
               plan.contributed > 0 ? 'text-green-700 dark:text-green-400' : 'text-destructive'
             )}
           >
-            {signedMoney(plan.contributed, plan.currency)} en el periodo
+            {formatMoney(plan.contributed, plan.currency, { signed: true })} en el periodo
           </span>
         )}
       </div>

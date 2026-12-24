@@ -1,10 +1,8 @@
-import { test, expect } from '../fixtures'
+import { test, expect, pretendInstalled } from '../fixtures'
 
 test('la app instalada abre en la última sección, también con el código minificado', async ({ page }) => {
+  await pretendInstalled(page)
   await page.addInitScript(() => {
-    const original = window.matchMedia.bind(window)
-    window.matchMedia = (query) =>
-      query === '(display-mode: standalone)' ? { ...original(query), matches: true } : original(query)
     if (!sessionStorage.getItem('appOpened')) localStorage.setItem('lastVisitedPath', '/dividir')
   })
   await page.goto('/').catch(() => null)

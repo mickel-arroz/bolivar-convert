@@ -42,6 +42,7 @@ export function TipConfigurator({
         <div className="flex p-1 bg-muted/40 rounded-xl border border-border/50">
           <button
             onClick={() => setTipMode('percentage')}
+            aria-pressed={tipMode === 'percentage'}
             className={cn(
               'relative touch-target flex-1 py-2 text-xs font-bold rounded-lg transition-all',
               tipMode === 'percentage'
@@ -53,6 +54,7 @@ export function TipConfigurator({
           </button>
           <button
             onClick={() => setTipMode('amount')}
+            aria-pressed={tipMode === 'amount'}
             className={cn(
               'relative touch-target flex-1 py-2 text-xs font-bold rounded-lg transition-all',
               tipMode === 'amount'
@@ -72,6 +74,7 @@ export function TipConfigurator({
                 <button
                   key={pct}
                   onClick={() => setTipPercentage(pct)}
+                  aria-pressed={tipPercentage === pct}
                   className={cn(
                     'relative touch-target flex-1 py-2 rounded-xl text-sm font-bold border-2 transition-all',
                     tipPercentage === pct

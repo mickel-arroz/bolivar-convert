@@ -17,12 +17,11 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
 import { Field, AmountField, CommissionField } from './fields'
-import { useMathInput, formatPreview } from '@/hooks/useMathInput'
+import { RateSourceField } from './RateSourceField'
 import { resolveCommission } from '@/lib/wallet/compute'
 import { notify } from '@/lib/notify'
-import { formatNumber, todayInputValue } from './format'
+import { todayInputValue } from './format'
 
 interface TransferFormDialogProps {
   open: boolean
@@ -174,8 +173,6 @@ export function TransferFormDialog({ open, onOpenChange, wallet, rates }: Transf
     onOpenChange(false)
   }
 
-  const customRateInput = useMathInput(customRate, setCustomRate, { maxDecimals: 4 })
-
   const customRateLabel =
     differentCur && fromCur && toCur
       ? involvesVes
@@ -287,54 +284,14 @@ export function TransferFormDialog({ open, onOpenChange, wallet, rates }: Transf
             )}
 
             {differentCur && (
-              <Field
-                group
-                label="Tasa de cambio"
-                preview={
-                  rateSource === 'custom' && customRateInput.showPreview ? (
-                    <span className="mr-2 text-xs font-bold tabular-nums text-primary">
-                      = {formatPreview(customRateInput.evaluated!, 4)}
-                    </span>
-                  ) : undefined
-                }
-              >
-                <div className="flex flex-col gap-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {appRateOptions.map((opt) => (
-                      <button
-                        key={opt.source}
-                        type="button"
-                        onClick={() => setRateSource(opt.source)}
-                        aria-pressed={rateSource === opt.source}
-                        className={cn(
-                          'max-md:min-h-11 pointer-coarse:min-h-11 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all',
-                          rateSource === opt.source
-                            ? 'border-primary/40 bg-primary/10 text-primary'
-                            : 'border-border/60 text-muted-foreground hover:text-foreground'
-                        )}
-                      >
-                        {opt.label} {opt.value > 0 ? formatNumber(opt.value) : '—'}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setRateSource('custom')}
-                      aria-pressed={rateSource === 'custom'}
-                      className={cn(
-                        'max-md:min-h-11 pointer-coarse:min-h-11 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all',
-                        rateSource === 'custom'
-                          ? 'border-primary/40 bg-primary/10 text-primary'
-                          : 'border-border/60 text-muted-foreground hover:text-foreground'
-                      )}
-                    >
-                      Personalizada
-                    </button>
-                  </div>
-                  {rateSource === 'custom' && (
-                    <Input {...customRateInput.inputProps} aria-label={customRateLabel} placeholder={customRateLabel} />
-                  )}
-                </div>
-              </Field>
+              <RateSourceField
+                options={appRateOptions}
+                source={rateSource}
+                onSourceChange={setRateSource}
+                customRate={customRate}
+                onCustomRateChange={setCustomRate}
+                customRateLabel={customRateLabel}
+              />
             )}
 
             <CommissionField

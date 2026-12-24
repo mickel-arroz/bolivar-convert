@@ -45,7 +45,7 @@ import { Field, TypeToggle, AmountPreview, CommissionField } from './fields'
 import { CarryoverCorrectionsNotice } from './CarryoverCorrectionsNotice'
 import { mutationError } from './mutationMessages'
 import { useMathInput } from '@/hooks/useMathInput'
-import { resolveCommission } from '@/lib/wallet/compute'
+import { parseAmount, resolveCommission } from '@/lib/wallet/compute'
 import { notify } from '@/lib/notify'
 import { formatMoney, formatPercent, todayInputValue } from './format'
 import { AmountCalculatorDialog } from './AmountCalculatorDialog'
@@ -145,7 +145,7 @@ export function TransactionFormDialog({
   const currentAvailable = accountFunds.find((f) => f.accountId === accountId)?.available ?? 0
   const commissionNum = resolveCommission(amountNum, commission.trim() || undefined, commissionType)
   const commissionSummary = commissionSummaryText(
-    parseFloat(commission.replace(',', '.')) || 0,
+    parseAmount(commission),
     commissionType,
     commissionNum,
     accountCurrency

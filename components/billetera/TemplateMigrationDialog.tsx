@@ -9,6 +9,7 @@ import { parseAmount, normalize } from '@/lib/wallet/compute'
 import { planTemplateSwitch } from '@/lib/wallet/templateSwitch'
 import { PlusIcon, TrashIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { Segmented } from '@/components/ui/segmented'
 import {
   Dialog,
   DialogContent,
@@ -338,31 +339,17 @@ export function TemplateMigrationDialog({
                           </SelectContent>
                         </Select>
                       </div>
-                      <div
-                        role="group"
-                        aria-label={`Cómo repartir el destino ${i + 1} de ${source.name}`}
-                        className="grid shrink-0 grid-cols-2 gap-1 rounded-lg bg-muted/50 p-0.5"
-                      >
-                        {(['percent', 'fixed'] as AllocMode[]).map((m) => (
-                          <button
-                            key={m}
-                            type="button"
-                            onClick={() =>
-                              updateAlloc(source.key, a.id, { mode: m })
-                            }
-                            aria-label={m === 'percent' ? 'Porcentaje' : 'Monto'}
-                            aria-pressed={a.mode === m}
-                            className={cn(
-                              'max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-md px-2.5 py-1 text-xs font-bold transition-all',
-                              a.mode === m
-                                ? 'bg-background text-foreground shadow-sm'
-                                : 'text-muted-foreground hover:text-foreground'
-                            )}
-                          >
-                            {m === 'percent' ? '%' : 'Monto'}
-                          </button>
-                        ))}
-                      </div>
+                      <Segmented
+                        label={`Cómo repartir el destino ${i + 1} de ${source.name}`}
+                        size="compact"
+                        className="grid shrink-0 grid-cols-2 bg-muted/50"
+                        value={a.mode}
+                        onChange={(mode) => updateAlloc(source.key, a.id, { mode })}
+                        options={[
+                          { id: 'percent', label: '%', name: 'Porcentaje' },
+                          { id: 'fixed', label: 'Monto', name: 'Monto' },
+                        ]}
+                      />
                       <DecimalInput
                         value={a.value}
                         onValueChange={(value) => updateAlloc(source.key, a.id, { value })}

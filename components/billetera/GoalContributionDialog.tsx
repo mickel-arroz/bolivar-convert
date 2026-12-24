@@ -6,6 +6,7 @@ import { getCurrency } from '@/constants/currencies'
 import { getAccountIcon } from '@/constants/walletCategories'
 import { CheckIcon, TransferIcon } from '@/components/icons'
 import { Button } from '@/components/ui/button'
+import { Segmented } from '@/components/ui/segmented'
 import { Input } from '@/components/ui/input'
 import {
   Dialog,
@@ -288,28 +289,16 @@ export function GoalContributionDialog({
         </DialogHeader>
 
         {editing?.direction !== 'transfer' && (
-          <div
-            role="group"
-            aria-label="Qué hacer con el dinero"
-            className={cn('mb-4 grid gap-1 rounded-lg bg-muted/50 p-1', editing ? 'grid-cols-2' : 'grid-cols-3')}
-          >
-            {(editing ? (['in', 'out'] as const) : (['in', 'out', 'transfer'] as const)).map((o) => (
-              <button
-                key={o}
-                type="button"
-                onClick={() => (editing ? setDirection(o) : changeDirection(o))}
-                aria-pressed={direction === o}
-                className={cn(
-                  'relative touch-target [--touch-inset-x:0px] rounded-md py-1.5 text-sm font-bold transition-all',
-                  direction === o
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {SUBMIT_LABEL[o]}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Qué hacer con el dinero"
+            className={cn('mb-4 grid', editing ? 'grid-cols-2' : 'grid-cols-3')}
+            value={direction}
+            onChange={(o) => (editing ? setDirection(o) : changeDirection(o))}
+            options={(editing ? (['in', 'out'] as const) : (['in', 'out', 'transfer'] as const)).map((id) => ({
+              id,
+              label: SUBMIT_LABEL[id],
+            }))}
+          />
         )}
 
         {direction === 'transfer' && eligibleGoals.length < 2 ? (

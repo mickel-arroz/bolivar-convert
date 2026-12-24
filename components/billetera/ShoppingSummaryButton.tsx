@@ -7,6 +7,7 @@ import { CURRENCIES, getCurrency, type CurrencyId } from '@/constants/currencies
 import { getAccountIcon } from '@/constants/walletCategories'
 import { DEFAULT_ACCOUNT_COLOR } from '@/constants/walletColors'
 import { Button } from '@/components/ui/button'
+import { Segmented } from '@/components/ui/segmented'
 import {
   Dialog,
   DialogContent,
@@ -104,28 +105,15 @@ export function ShoppingSummaryButton({
           </DialogHeader>
 
           <div className="mb-3 flex justify-end">
-            <div
-              role="group"
-              aria-label="Moneda del resumen"
-              className="grid grid-cols-3 gap-1 rounded-lg bg-muted/60 p-0.5"
-            >
-              {CURRENCIES.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setCurrencyOverride(nextOverride(c.id, preferredCurrency))}
-                  aria-pressed={displayCurrency === c.id}
-                  className={cn(
-                    'max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11 cursor-pointer rounded-md px-2.5 py-1 text-xs font-bold transition-all',
-                    displayCurrency === c.id
-                      ? 'bg-background text-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {c.symbol}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              label="Moneda del resumen"
+              size="compact"
+              className="grid grid-cols-3"
+              optionClassName="cursor-pointer"
+              value={displayCurrency}
+              onChange={(c) => setCurrencyOverride(nextOverride(c, preferredCurrency))}
+              options={CURRENCIES.map((c) => ({ id: c.id, label: c.symbol }))}
+            />
           </div>
 
           {/* Dos listas por fila; una sola ocupa el ancho entero en vez de dejar un hueco. */}

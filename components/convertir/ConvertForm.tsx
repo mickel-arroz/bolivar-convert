@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { deviceStorage } from '@/lib/deviceStorage'
 import { RefreshIcon, CheckIcon, CopyIcon } from '@/components/icons'
 import { SectionHeader } from '@/components/SectionHeader'
-import { FittedAmount } from '@/components/billetera/FittedAmount'
+import { FittedAmount } from '@/components/FittedAmount'
 import { evaluateExpression } from '@/lib/mathExpression'
 import { toCopyableAmount } from '@/lib/copyAmount'
 import { formatMoney, formatNumber, formatRate } from '@/lib/formatNumber'
@@ -127,7 +127,7 @@ export function ConvertForm() {
 
   return (
     <div className="flex flex-col gap-5 max-w-4xl mx-auto w-full animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <SectionHeader title="Convertir" rates={ratesState} />
+      <SectionHeader title="Convertir" ratesState={ratesState} />
 
       {/* Input Section */}
       <Card>

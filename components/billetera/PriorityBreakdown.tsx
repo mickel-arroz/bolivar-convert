@@ -6,7 +6,7 @@ import type { PriorityTotal } from '@/lib/wallet/shoppingTotals'
 import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from '@/components/ui/collapsible'
 import { ChevronDownIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
-import { FittedAmount } from './FittedAmount'
+import { FittedAmount } from '@/components/FittedAmount'
 import { formatMoney } from './format'
 
 interface PriorityBreakdownProps {

@@ -200,7 +200,7 @@ export function BillSplitter() {
 
   return (
     <div className="flex flex-col gap-5 max-w-2xl mx-auto w-full animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <SectionHeader title="Dividir Factura" rates={ratesState} />
+      <SectionHeader title="Dividir Factura" ratesState={ratesState} />
 
       {/* ── Top bar: clear button ── */}
       {hasData && (
@@ -245,6 +245,7 @@ export function BillSplitter() {
                 key={c.id}
                 id={`${uid}-currency-${c.id}`}
                 onClick={() => setCurrency(c.id)}
+                aria-pressed={isMounted && currency === c.id}
                 className={cn(
                   'flex-1 py-3 px-3 rounded-xl text-sm font-black transition-all flex flex-col items-center justify-center',
                   isMounted && currency === c.id
@@ -267,6 +268,7 @@ export function BillSplitter() {
             key={mode}
             id={`${uid}-mode-${mode}`}
             onClick={() => setSplitMode(mode)}
+            aria-pressed={isMounted && splitMode === mode}
             className={cn(
               'flex-1 py-3 px-3 rounded-xl text-sm font-bold transition-all',
               isMounted && splitMode === mode

@@ -1,4 +1,14 @@
+import type { CurrencyId } from '@/constants/currencies'
+import { formatMoney, formatNumber, type NumberFormatOptions } from '@/lib/formatNumber'
+
 export { formatCompact, formatMoney, formatNumber, formatPercent, formatRate } from '@/lib/formatNumber'
+
+/** Un monto cuya cuenta o plan puede ya no existir: sin moneda, solo el número. */
+export const formatOptionalMoney = (
+  value: number,
+  currency: CurrencyId | undefined,
+  options?: NumberFormatOptions
+) => (currency ? formatMoney(value, currency, options) : formatNumber(value, options))
 
 /** Formatea una fecha 'YYYY-MM-DD' o ISO a 'dd mmm yyyy' (en UTC para evitar desfases). */
 export function formatDate(iso: string): string {

@@ -41,6 +41,14 @@ export const RATES_METADATA = {
 
 export type RateId = keyof typeof RATES_METADATA
 
+/** Nombre corto de cada **Fuente de tasa**. */
+export const RATE_SOURCE_LABEL: Record<RateId | 'custom', string> = {
+  bcvUsd: 'BCV',
+  bcvEur: 'BCV',
+  binanceUsdAvg: 'Binance',
+  custom: 'Personalizada',
+}
+
 export type Rates = Partial<Record<RateId, string>> & {
   lastUpdate: string
 }

@@ -99,6 +99,7 @@
   --radius: 0.625rem;
   /* Separación entre la barra del teléfono y el borde de abajo. */
   --nav-bottom: max(1rem, env(safe-area-inset-bottom));
+  --toast-bottom: env(safe-area-inset-bottom);
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -107,6 +108,15 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+}
+
+/* Los avisos salen por encima del «+» flotante y de su menú. */
+:root:has([data-floating-action]) {
+  --toast-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+:root:has([data-quick-actions]) {
+  --toast-bottom: calc(18.5rem + env(safe-area-inset-bottom));
 }
 
 .dark {

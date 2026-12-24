@@ -21,7 +21,7 @@ import { TransferFormDialog } from './TransferFormDialog'
 import { CategoryManagerDialog } from './CategoryManagerDialog'
 import { BudgetFormDialog } from './BudgetFormDialog'
 import { NewExpenseShortcut } from './NewExpenseShortcut'
-import { FloatingExpenseButton, QuickActions } from './QuickActions'
+import { FloatingExpenseButton, QuickActionsMenu } from './QuickActions'
 
 const ACTIVE_TAB_KEY = 'billetera_active_tab'
 
@@ -125,20 +125,17 @@ export function Billetera() {
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={handleTabChange}>
-            <div className="flex items-end gap-3 max-lg:flex-col lg:items-center">
-              <TabsList>
-                <TabsTab value="resumen" className={TAB_CLASS}>
-                  <WalletIcon className="size-4" /> <span>Resumen</span>
-                </TabsTab>
-                <TabsTab value="estadisticas" className={TAB_CLASS}>
-                  <ChartPieIcon className="size-4" /> <span>Estadísticas</span>
-                </TabsTab>
-                <TabsTab value="presupuesto" className={TAB_CLASS}>
-                  <TargetIcon className="size-4" /> <span>Presupuestos</span>
-                </TabsTab>
-              </TabsList>
-              <QuickActions dialogs={dialogs} accountCount={wallet.state.accounts.length} />
-            </div>
+            <TabsList>
+              <TabsTab value="resumen" className={TAB_CLASS}>
+                <WalletIcon className="size-4" /> <span>Resumen</span>
+              </TabsTab>
+              <TabsTab value="estadisticas" className={TAB_CLASS}>
+                <ChartPieIcon className="size-4" /> <span>Estadísticas</span>
+              </TabsTab>
+              <TabsTab value="presupuesto" className={TAB_CLASS}>
+                <TargetIcon className="size-4" /> <span>Presupuestos</span>
+              </TabsTab>
+            </TabsList>
 
             <TabsPanel value="resumen">
               <ResumenTab wallet={wallet} rates={rates} dialogs={dialogs} />
@@ -190,7 +187,10 @@ export function Billetera() {
 
       {/* Fuera del contenedor animado: su `transform` cambiaría la posición fija. */}
       {wallet.isMounted && (
-        <FloatingExpenseButton dialogs={dialogs} accountCount={wallet.state.accounts.length} />
+        <>
+          <FloatingExpenseButton dialogs={dialogs} accountCount={wallet.state.accounts.length} />
+          <QuickActionsMenu dialogs={dialogs} accountCount={wallet.state.accounts.length} />
+        </>
       )}
     </>
   )

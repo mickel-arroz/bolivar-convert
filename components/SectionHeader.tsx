@@ -3,10 +3,12 @@ import { LastKnownRateNotice } from '@/components/LastKnownRateNotice'
 import { ClockIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
 
+export const TITLE_CLASS =
+  'bg-linear-to-br from-foreground to-muted-foreground bg-clip-text font-black tracking-tighter text-transparent'
+
 interface SectionHeaderProps {
   title: string
-  /** El título queda solo para lectores de pantalla. */
-  titleHidden?: boolean
+  titleClassName?: string
   ratesState: Pick<
     ReturnType<typeof useRates>,
     'rates' | 'loading' | 'isStale' | 'isOffline' | 'lastKnownDay' | 'formatLastUpdate'
@@ -14,30 +16,25 @@ interface SectionHeaderProps {
 }
 
 /**
- * Encabezado de todas las secciones: el título y una línea con la fecha de las tasas, o el
- * aviso de la Última tasa conocida. La línea reserva su alto para no mover el contenido.
+ * Encabezado de todas las secciones: la fecha de las tasas, o el aviso de la Última tasa
+ * conocida, y debajo el título. La fecha reserva su alto para no mover el contenido.
  */
-export function SectionHeader({ title, titleHidden = false, ratesState }: SectionHeaderProps) {
+export function SectionHeader({ title, titleClassName, ratesState }: SectionHeaderProps) {
   const { rates, loading, isStale, isOffline, lastKnownDay, formatLastUpdate } = ratesState
   const isCurrent = rates.lastUpdate !== '---' && !isStale && !isOffline && !lastKnownDay
 
   return (
-    <header
-      className={cn(
-        'flex flex-col gap-1',
-        titleHidden ? 'items-center' : 'sm:flex-row sm:items-center sm:gap-3'
-      )}
-    >
-      <h1 className={titleHidden ? 'sr-only' : 'text-2xl font-black tracking-tighter'}>{title}</h1>
-      <div className="flex min-h-5 items-center text-sm">
+    <header className="flex flex-col items-center gap-3 text-center">
+      <div className="flex min-h-9 items-center text-sm">
         {isCurrent && (
-          <p className="flex items-center gap-1.5 text-muted-foreground">
+          <p className="flex items-center gap-2 rounded-lg border border-border/50 bg-secondary/50 px-4 py-2 text-muted-foreground">
             <ClockIcon className="size-4 shrink-0 text-primary" />
             <span>Tasas del {formatLastUpdate(rates.lastUpdate)}</span>
           </p>
         )}
         <LastKnownRateNotice day={lastKnownDay} isOffline={isOffline} loading={loading} />
       </div>
+      <h1 className={cn(TITLE_CLASS, 'px-1 pb-1 text-4xl text-balance md:text-5xl', titleClassName)}>{title}</h1>
     </header>
   )
 }

@@ -43,7 +43,12 @@ async function renderBilletera(list: Account[] = accounts) {
 }
 
 const plus = () => screen.getByRole('button', { name: 'Nuevo gasto' })
-const quickActions = () => within(screen.getByRole('group', { name: 'Registrar movimiento' }))
+const quickActions = () => screen.getByRole('button', { name: 'Registrar movimiento' })
+
+async function quickAction(name: string) {
+  fireEvent.click(quickActions())
+  return screen.findByRole('menuitem', { name: new RegExp(`^${name}`) })
+}
 
 /** Desmonta la app y espera a que las modales retiren sus entradas del historial. */
 async function closeApp() {
@@ -75,14 +80,19 @@ describe('Billetera — registrar desde cualquier pestaña', () => {
     await renderBilletera()
     fireEvent.click(screen.getByRole('tab', { name }))
 
-    for (const action of ['Gasto', 'Ingreso', 'Traspaso'])
-      expect(quickActions().getByRole('button', { name: action })).toBeEnabled()
+    await quickAction('Gasto')
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/^Gasto/),
+      expect.stringMatching(/^Ingreso/),
+      expect.stringMatching(/^Traspaso/),
+    ])
+    for (const item of screen.getAllByRole('menuitem')) expect(item).not.toHaveAttribute('aria-disabled', 'true')
   })
 
   it.each(['Gasto', 'Ingreso'])('«%s» abre el modal con ese tipo', async (name) => {
     await renderBilletera()
 
-    fireEvent.click(quickActions().getByRole('button', { name }))
+    fireEvent.click(await quickAction(name))
 
     const dialog = within(await screen.findByRole('dialog', { name: 'Nuevo movimiento' }))
     expect(dialog.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
@@ -91,28 +101,27 @@ describe('Billetera — registrar desde cualquier pestaña', () => {
   it('«Traspaso» abre el traspaso entre cuentas', async () => {
     await renderBilletera()
 
-    fireEvent.click(quickActions().getByRole('button', { name: 'Traspaso' }))
+    fireEvent.click(await quickAction('Traspaso'))
 
     expect(
       await screen.findByRole('dialog', { name: 'Traspaso entre cuentas' })
     ).toBeInTheDocument()
   })
 
-  it('sin cuentas, todos quedan deshabilitados', async () => {
+  it('sin cuentas no se puede registrar', async () => {
     await renderBilletera([])
 
     expect(plus()).toBeDisabled()
-    for (const name of ['Gasto', 'Ingreso', 'Traspaso'])
-      expect(quickActions().getByRole('button', { name })).toBeDisabled()
+    expect(quickActions()).toBeDisabled()
   })
 
   it('con una sola cuenta solo falta el traspaso', async () => {
     await renderBilletera([accounts[0]])
 
     expect(plus()).toBeEnabled()
-    expect(quickActions().getByRole('button', { name: 'Gasto' })).toBeEnabled()
-    expect(quickActions().getByRole('button', { name: 'Ingreso' })).toBeEnabled()
-    expect(quickActions().getByRole('button', { name: 'Traspaso' })).toBeDisabled()
+    expect(await quickAction('Traspaso')).toHaveAttribute('aria-disabled', 'true')
+    for (const name of ['Gasto', 'Ingreso'])
+      expect(screen.getByRole('menuitem', { name: new RegExp(`^${name}`) })).not.toHaveAttribute('aria-disabled', 'true')
   })
 })
 
@@ -185,7 +194,7 @@ describe('Billetera — acceso directo «Nuevo gasto»', () => {
 
   it('no reemplaza el movimiento que se está escribiendo', async () => {
     const { rerender } = await renderBilletera()
-    fireEvent.click(quickActions().getByRole('button', { name: 'Ingreso' }))
+    fireEvent.click(await quickAction('Ingreso'))
     const modal = within(await screen.findByRole('dialog', { name: 'Nuevo movimiento' }))
     fireEvent.change(modal.getByPlaceholderText('0,00'), { target: { value: '25' } })
 
@@ -199,7 +208,7 @@ describe('Billetera — acceso directo «Nuevo gasto»', () => {
 
   it('conserva otro formulario que ya estaba abierto', async () => {
     const { rerender } = await renderBilletera()
-    fireEvent.click(quickActions().getByRole('button', { name: 'Traspaso' }))
+    fireEvent.click(await quickAction('Traspaso'))
     const transfer = within(await screen.findByRole('dialog', { name: 'Traspaso entre cuentas' }))
     const amount = transfer.getAllByPlaceholderText('0,00')[0]
     fireEvent.change(amount, { target: { value: '25' } })

@@ -6,7 +6,7 @@ test.describe('Dashboard and E2E Web Features', () => {
   }) => {
     await page.goto('/')
 
-    await expect(page.locator('h1')).toHaveText('Tasas')
+    await expect(page.locator('h1')).toHaveText('El valor del Bolívar, preciso y al instante.')
 
     // Validate the core Cards represent the correct info
     await expect(page.getByText('Dólar Oficial (BCV)')).toBeVisible()

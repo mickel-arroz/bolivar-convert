@@ -201,6 +201,19 @@ const CASES = [
   { kind: 'traspaso entre presupuestos', row: /Traspaso a.*Gasolina/, title: 'Traspaso entre presupuestos', actions: [] },
 ]
 
+describe('Movimientos — color de los montos', () => {
+  it.each([
+    { row: /^Panadería/, title: 'Gasto', figure: /^−/, tone: 'text-destructive' },
+    { row: /Quincena/, title: 'Ingreso', figure: /^\+/, tone: 'text-green-700' },
+  ])('$title: $tone en la lista y en el detalle', async ({ row: rowName, title, figure, tone }) => {
+    await renderMovements()
+
+    expect(within(row(rowName)).getByText(figure)).toHaveClass(tone)
+    const detail = await openDetail(rowName, title)
+    expect(detail.getByText(figure)).toHaveClass(tone)
+  })
+})
+
 describe('Movimientos — acciones del detalle', () => {
   it.each(CASES)('$kind: $actions', async ({ row: rowName, title, actions }) => {
     await renderMovements()

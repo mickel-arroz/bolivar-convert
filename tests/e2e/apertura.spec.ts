@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { test, expect, pretendInstalled } from '../fixtures'
 
 const SECTIONS = [
-  { path: '/', content: ['Tasas', 'Dólar Oficial (BCV)', 'Euro Oficial (BCV)'] },
+  { path: '/', content: ['El valor del Bolívar, preciso y al instante.', 'Dólar Oficial (BCV)', 'Euro Oficial (BCV)'] },
   { path: '/convertir', content: ['Convertir', 'Monto a Convertir', 'Binance P2P'] },
   { path: '/historial', content: ['Historial de Tasas', 'Gráfica de Evolución'] },
   { path: '/dividir', content: ['Dividir Factura', 'Moneda de la cuenta', 'Partes iguales'] }

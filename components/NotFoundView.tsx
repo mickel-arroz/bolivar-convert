@@ -3,11 +3,9 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { TrendingUpIcon } from '@/components/icons'
+import { TITLE_CLASS } from '@/components/SectionHeader'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-
-const TITLE_CLASS =
-  'bg-linear-to-br from-foreground to-muted-foreground bg-clip-text font-black tracking-tighter text-transparent'
 
 export function NotFoundView() {
   const router = useRouter()

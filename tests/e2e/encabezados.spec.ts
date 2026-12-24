@@ -1,13 +1,13 @@
 import { test, expect } from '../fixtures'
 
 const SECTIONS = [
-  { path: '/', title: 'Tasas', content: 'Dólar Oficial (BCV)' },
+  { path: '/', title: 'El valor del Bolívar, preciso y al instante.', content: 'Dólar Oficial (BCV)' },
   { path: '/convertir', title: 'Convertir', content: 'Monto a Convertir' },
   { path: '/historial', title: 'Historial de Tasas', content: 'Gráfica de Evolución' },
   { path: '/dividir', title: 'Dividir Factura', content: 'Moneda de la cuenta' }
 ]
 
-const MAX_CONTENT_TOP = 250
+const MAX_CONTENT_TOP = 340
 
 for (const { path, title, content } of SECTIONS) {
   test(`en ${title} el contenido aparece apenas se entra`, async ({ page }) => {

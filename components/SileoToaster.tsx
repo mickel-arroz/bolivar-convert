@@ -23,7 +23,7 @@ export function SileoToaster() {
       offset={{
         top: 'env(safe-area-inset-top)',
         right: 'env(safe-area-inset-right)',
-        bottom: 'env(safe-area-inset-bottom)'
+        bottom: 'var(--toast-bottom)'
       }}
       options={{ fill: 'var(--toast-bg)', roundness: 12 }}
     />

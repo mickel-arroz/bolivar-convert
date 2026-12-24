@@ -74,7 +74,8 @@ const SCREENS: Screen[] = [
     name: 'la explicación de la tasa de Binance',
     open: async (page) => {
       await page.goto('/')
-      // El aviso se cierra al desplazar la página, y el primer hover puede desplazarla.
+      // El aviso se cierra al desplazar la página: la tarjeta tiene que estar a la vista antes del hover.
+      await page.getByText('Mediana de Binance P2P').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
       await expect(async () => {
         await page.mouse.move(0, 0)
         await page.getByText('Mediana de Binance P2P').hover()

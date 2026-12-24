@@ -41,6 +41,7 @@ interface MovementDetail {
 }
 
 const POSITIVE = 'text-green-700 dark:text-green-400'
+const NEGATIVE = 'text-destructive'
 
 function commissionRows(
   amount: number,
@@ -72,7 +73,7 @@ function describeMovement(item: FeedItem, state: WalletState): MovementDetail {
       return {
         title: isIncome ? 'Ingreso' : 'Gasto',
         figure: formatOptionalMoney(isIncome ? amount : -amount, acc?.currency, { signed: true }),
-        figureClass: isIncome ? POSITIVE : undefined,
+        figureClass: isIncome ? POSITIVE : NEGATIVE,
         rows: [
           { label: 'Categoría', value: categoryName(tx.categoryId) ?? '—' },
           { label: 'Cuenta', value: acc?.name ?? '—' },
@@ -146,14 +147,15 @@ function describeMovement(item: FeedItem, state: WalletState): MovementDetail {
       const bt = item.budgetTransfer
       const extra = parseSigned(bt.extra)
       const spent = parseAmount(bt.spent)
+      const net = extra - spent
       const budgetName = (categoryId: string, templateId: string) =>
         [categoryName(categoryId) ?? '—', state.budgetTemplates.find((t) => t.id === templateId)?.name]
           .filter(Boolean)
           .join(' · ')
       return {
         title: 'Traspaso entre presupuestos',
-        figure: formatOptionalMoney(extra - spent, bt.currency, { signed: true }),
-        figureClass: extra - spent > 0 ? POSITIVE : undefined,
+        figure: formatOptionalMoney(net, bt.currency, { signed: true }),
+        figureClass: net > 0 ? POSITIVE : net < 0 ? NEGATIVE : undefined,
         rows: [
           { label: 'Desde', value: budgetName(bt.fromCategoryId, bt.fromTemplateId) },
           { label: 'Hacia', value: budgetName(bt.toCategoryId, bt.toTemplateId) },

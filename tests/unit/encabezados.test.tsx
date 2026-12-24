@@ -48,19 +48,19 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe.each([
-  ['Tasas', <Dashboard key="t" />],
+  ['El valor del Bolívar, preciso y al instante.', <Dashboard key="t" />],
   ['Convertir', <ConvertForm key="c" />],
   ['Historial de Tasas', <HistoryPage key="h" />],
   ['Dividir Factura', <BillSplitter key="d" />],
   ['Billetera', <Billetera key="b" />],
 ])('Encabezado de %s', (title, section) => {
-  it('tiene el título, la fecha de las tasas y nada más', async () => {
+  it('tiene la fecha de las tasas, el título y nada más', async () => {
     await open(section)
 
     const heading = screen.getByRole('heading', { level: 1 })
     expect(heading).toHaveTextContent(title)
     expect(heading.closest('header')?.textContent).toMatch(
-      new RegExp(`^${title}Tasas del 23 dic\\.? 2026, 0?8:00 a\\. m\\.$`, 'u')
+      new RegExp(`^Tasas del 23 dic\\.? 2026, 0?8:00 a\\. m\\.${title}$`, 'u')
     )
   })
 })

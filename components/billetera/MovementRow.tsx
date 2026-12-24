@@ -3,6 +3,7 @@
 import { ComponentType, createElement, ReactNode } from 'react'
 import { Account, Category, Goal } from '@/hooks/useWallet'
 import { CATEGORY_ICON_MAP, ACCOUNT_ICON_MAP, getAccountIcon } from '@/constants/walletCategories'
+import type { CurrencyId } from '@/constants/currencies'
 import { DEFAULT_ACCOUNT_COLOR, textColor } from '@/constants/walletColors'
 import {
   TransferIcon,
@@ -29,16 +30,18 @@ interface RowButtonProps {
   title: ReactNode
   subtitle: ReactNode
   amount: string
-  /** El monto es dinero que entra. */
-  positive?: boolean
+  /** Dinero que entra (verde) o que sale (rojo). */
+  tone?: 'in' | 'out'
   /** Líneas bajo el monto. */
-  amountNotes?: (string | false | undefined)[]
+  amountNotes?: ReactNode[]
 }
+
+const AMOUNT_TONE = { in: 'text-green-700 dark:text-green-400', out: 'text-destructive' }
 
 type RowIcon = ComponentType<{ className?: string }>
 
 /** Si el nombre y el monto no caben juntos, el monto baja a otra línea. */
-function RowButton({ onClick, icon, title, subtitle, amount, positive, amountNotes = [] }: RowButtonProps) {
+function RowButton({ onClick, icon, title, subtitle, amount, tone, amountNotes = [] }: RowButtonProps) {
   return (
     <button
       type="button"
@@ -56,7 +59,7 @@ function RowButton({ onClick, icon, title, subtitle, amount, positive, amountNot
           <span
             className={cn(
               'block text-sm font-black tabular-nums md:text-base',
-              positive && 'text-green-700 dark:text-green-400'
+              tone && AMOUNT_TONE[tone]
             )}
           >
             {amount}
@@ -122,6 +125,10 @@ function AccountAndNote({ account, note }: { account: Account | undefined; note:
   )
 }
 
+function Commission({ amount, currency }: { amount: number; currency: CurrencyId }) {
+  return <span className={AMOUNT_TONE.out}>Comis. {formatMoney(-amount, currency)}</span>
+}
+
 const accountIcon = (account: Account | undefined): RowIcon =>
   ACCOUNT_ICON_MAP[account?.icon ?? 'wallet'] ?? WalletIcon
 const categoryIcon = (category: Category | undefined): RowIcon =>
@@ -163,7 +170,7 @@ export function MovementRow({
             />
           }
           amount={formatMoney(net, bt.currency, { signed: true })}
-          positive={net > 0}
+          tone={net > 0 ? 'in' : net < 0 ? 'out' : undefined}
           amountNotes={[
             extra !== 0 && spent > 0 && `Extra ${formatMoney(extra, bt.currency, { signed: true })}`,
             spent > 0 && `Gasto ${formatMoney(-spent, bt.currency)}`,
@@ -195,7 +202,7 @@ export function MovementRow({
           amount={to ? formatMoney(parseFloat(tr.toAmount), to.currency) : '—'}
           amountNotes={[
             from && formatMoney(-parseFloat(tr.fromAmount), from.currency),
-            from && commission > 0 && `Comis. ${formatMoney(-commission, from.currency)}`,
+            from && commission > 0 && <Commission amount={commission} currency={from.currency} />,
           ]}
         />
       )
@@ -277,9 +284,9 @@ export function MovementRow({
           title={category?.name ?? 'Sin categoría'}
           subtitle={<AccountAndNote account={account} note={tx.note} />}
           amount={formatOptionalMoney(isIncome ? amount : -amount, account?.currency, { signed: true })}
-          positive={isIncome}
+          tone={isIncome ? 'in' : 'out'}
           amountNotes={[
-            account && commission > 0 && `Comis. ${formatMoney(-commission, account.currency)}`,
+            account && commission > 0 && <Commission amount={commission} currency={account.currency} />,
           ]}
         />
       )

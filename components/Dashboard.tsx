@@ -37,7 +37,11 @@ export function Dashboard() {
 
   return (
     <div className="flex flex-col gap-5 pb-2 -mt-4 md:-mt-8 animate-in fade-in zoom-in-95 duration-500">
-      <SectionHeader title="Tasas" titleHidden ratesState={ratesState} />
+      <SectionHeader
+        title="El valor del Bolívar, preciso y al instante."
+        titleClassName="text-4xl font-extrabold tracking-tight md:pb-4 md:text-6xl"
+        ratesState={ratesState}
+      />
 
       <div className="grid gap-3 md:gap-6 md:grid-cols-2 lg:grid-cols-3 w-full max-w-6xl mx-auto">
         {loading && rates.lastUpdate === '---'

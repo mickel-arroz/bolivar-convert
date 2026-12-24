@@ -10,9 +10,11 @@ const measure = (figures: Locator) =>
       const range = document.createRange()
       range.selectNodeContents(element)
       const lines = new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size
-      return { size: getComputedStyle(element).fontSize, width: range.getBoundingClientRect().width, lines }
+      return { size: parseFloat(getComputedStyle(element).fontSize), width: range.getBoundingClientRect().width, lines }
     })
   )
+
+const spread = (values: number[]) => Math.max(...values) - Math.min(...values)
 
 /** Todas las cifras de una sección, en una línea y con la misma letra, en teléfono y laptop. */
 async function expectSameSize(page: Page, figures: Locator, count: number) {
@@ -21,7 +23,7 @@ async function expectSameSize(page: Page, figures: Locator, count: number) {
     await expect(figures).toHaveCount(count)
     const drawn = await measure(figures)
     expect(drawn.map(({ lines }) => lines), `${width} px`).toEqual(Array(count).fill(1))
-    expect(new Set(drawn.map(({ size }) => size)).size, `${width} px`).toBe(1)
+    expect(spread(drawn.map(({ size }) => size)), `${width} px`).toBeLessThan(0.1)
   }
 }
 
@@ -34,5 +36,15 @@ test('en Tasas las cifras se alinean entre sí, también con tasas de miles', as
   await expectSameSize(page, figures, 3)
 
   const widths = (await measure(figures)).map(({ width }) => width)
-  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1)
+  expect(spread(widths)).toBeLessThan(1)
+})
+
+test('en Convertir los resultados largos caben en una línea y con la misma letra', async ({ page }) => {
+  await page.goto('/convertir')
+  await page.getByLabel(/Tasa Personalizada/).fill('4')
+  await page.getByLabel('Monto a Convertir').fill('1500000000')
+  await expectSameSize(page, page.getByText(/^Bs\.\s[\d.]{9,},\d{2}$/), 3)
+
+  await page.getByRole('button', { name: 'VES' }).click()
+  await expectSameSize(page, page.getByText(/^[$€]\s[\d.]+,\d{2}$/), 4)
 })

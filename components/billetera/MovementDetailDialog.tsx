@@ -95,7 +95,7 @@ function describeMovement(item: FeedItem, state: WalletState): MovementDetail {
     return {
       title: isIncome ? 'Ingreso' : 'Gasto',
       figure: money(isIncome ? amount : -amount, acc?.currency, true),
-      figureClass: isIncome ? POSITIVE : 'text-destructive',
+      figureClass: isIncome ? POSITIVE : undefined,
       rows: [
         { label: 'Categoría', value: categoryName(tx.categoryId) ?? 'Sin categoría' },
         { label: 'Cuenta', value: acc?.name ?? '—' },
@@ -175,7 +175,7 @@ function describeMovement(item: FeedItem, state: WalletState): MovementDetail {
   return {
     title: 'Traspaso entre presupuestos',
     figure: money(extra - spent, bt.currency, true),
-    figureClass: extra - spent < 0 ? 'text-destructive' : POSITIVE,
+    figureClass: extra - spent > 0 ? POSITIVE : undefined,
     rows: [
       { label: 'Desde', value: budgetName(bt.fromCategoryId, bt.fromTemplateId) },
       { label: 'Hacia', value: budgetName(bt.toCategoryId, bt.toTemplateId) },

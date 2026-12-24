@@ -44,7 +44,7 @@ export function AccountCard({
   const conversions = rates ? accountConversions(available, account.currency, rates) : []
 
   return (
-    <Card style={{ boxShadow: `0 0 0 2px color-mix(in oklch, ${accent} 40%, transparent)` }}>
+    <Card>
       <CardContent className="flex flex-col gap-2">
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -68,21 +68,21 @@ export function AccountCard({
         <div className="flex flex-col gap-0.5">
           <FittedAmount
             data-testid="account-available"
-            size={1.5}
+            size={1.625}
             className={available < 0 ? 'text-destructive' : 'text-foreground'}
           >
             {formatMoney(available, account.currency)}
           </FittedAmount>
           {conversions.length > 0 && (
-            <div data-testid="account-conversions" className="flex flex-wrap gap-1.5 py-1">
+            <div
+              data-testid="account-conversions"
+              className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs font-medium text-muted-foreground"
+            >
               {conversions.map((c) => (
-                <span
-                  key={`${c.currency}-${c.source}`}
-                  className="rounded-full bg-muted/60 px-2.5 py-1 text-xs font-bold tabular-nums text-muted-foreground"
-                >
-                  {formatMoney(c.value, c.currency)}{' '}
-                  <span className="font-medium">{c.source}</span>
-                </span>
+                <div key={`${c.currency}-${c.source}`} className="contents">
+                  <span className="text-right tabular-nums">{formatMoney(c.value, c.currency)}</span>{' '}
+                  <span>{c.source}</span>
+                </div>
               ))}
             </div>
           )}
@@ -94,7 +94,7 @@ export function AccountCard({
             </p>
           )}
           {inGoals !== 0 && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs font-semibold text-muted-foreground">
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs font-medium text-muted-foreground">
               <p data-testid="account-total" className="flex items-center gap-1.5">
                 <WalletIcon className="size-3.5 shrink-0" />
                 <span className="tabular-nums">

@@ -36,7 +36,7 @@ function RowButton({ onClick, icon, children }: RowButtonProps) {
       type="button"
       aria-haspopup="dialog"
       onClick={onClick}
-      className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-border/50 bg-card px-3 py-2.5 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50"
     >
       {icon}
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">{children}</span>
@@ -64,7 +64,7 @@ export function MovementRow({
       <RowButton
         onClick={onOpen}
         icon={
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <TemplateIcon className="size-4" />
           </span>
         }
@@ -84,10 +84,7 @@ export function MovementRow({
         </span>
         <span className="ml-auto block text-right">
           <span
-            className={cn(
-              'block text-sm font-black tabular-nums',
-              net < 0 ? 'text-destructive' : 'text-green-700 dark:text-green-400'
-            )}
+            className={cn('block text-sm font-black tabular-nums md:text-base', net > 0 && 'text-green-700 dark:text-green-400')}
           >
             {formatMoney(net, bt.currency, { signed: true })}
           </span>
@@ -117,7 +114,7 @@ export function MovementRow({
       <RowButton
         onClick={onOpen}
         icon={
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <TransferIcon className="size-4" />
           </span>
         }
@@ -133,7 +130,7 @@ export function MovementRow({
           </span>
         </span>
         <span className="ml-auto block text-right">
-          <span className="block text-sm font-black tabular-nums">
+          <span className="block text-sm font-black tabular-nums md:text-base">
             {to ? formatMoney(parseFloat(tr.toAmount), to.currency) : '—'}
           </span>
           {from && (
@@ -142,7 +139,7 @@ export function MovementRow({
             </span>
           )}
           {from && trCommission > 0 && (
-            <span className="block text-xs text-destructive tabular-nums">
+            <span className="block text-xs text-muted-foreground tabular-nums">
               Comis. −{formatMoney(trCommission, from.currency)}
             </span>
           )}
@@ -181,7 +178,7 @@ export function MovementRow({
             </span>
           </span>
           <span className="ml-auto block text-right">
-            <span className="block text-sm font-black tabular-nums">
+            <span className="block text-sm font-black tabular-nums md:text-base">
               {goal ? formatMoney(m.amount, goal.currency) : formatNumber(m.amount)}
             </span>
             <span className="block text-xs text-muted-foreground">Apartado</span>
@@ -219,7 +216,7 @@ export function MovementRow({
           </span>
         </span>
         <span className="ml-auto block text-right">
-          <span className="block text-sm font-black tabular-nums">
+          <span className="block text-sm font-black tabular-nums md:text-base">
             {account ? formatMoney(m.amount, account.currency) : formatNumber(m.amount)}
           </span>
           <span className="block text-xs text-muted-foreground">{isIn ? 'Apartado' : 'Disponible'}</span>
@@ -263,16 +260,13 @@ export function MovementRow({
       </span>
       <span className="ml-auto block text-right">
         <span
-          className={cn(
-            'block text-sm font-black tabular-nums',
-            isIncome ? 'text-green-700 dark:text-green-400' : 'text-destructive'
-          )}
+          className={cn('block text-sm font-black tabular-nums md:text-base', isIncome && 'text-green-700 dark:text-green-400')}
         >
           {isIncome ? '+' : '−'}
           {account ? formatMoney(parseFloat(tx.amount), account.currency) : formatNumber(parseFloat(tx.amount))}
         </span>
         {account && txCommission > 0 && (
-          <span className="block text-xs text-destructive tabular-nums">
+          <span className="block text-xs text-muted-foreground tabular-nums">
             Comis. −{formatMoney(txCommission, account.currency)}
           </span>
         )}

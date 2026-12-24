@@ -3,11 +3,15 @@ import { Card, CardContent } from '@/components/ui/card'
 export const RESUMEN_COLUMNS = 'grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start'
 export const ACCOUNTS_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3'
 
+/** Los movimientos de un día, en una sola tarjeta. */
+export const MOVEMENT_LIST =
+  'flex flex-col divide-y divide-border/60 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10'
+
 const pulse = 'animate-pulse rounded bg-muted'
 
 function MovementRowSkeleton() {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-border/50 bg-card px-3 py-2.5">
+    <div className="flex items-center gap-3 px-4 py-2.5">
       <div className="size-9 shrink-0 animate-pulse rounded-full bg-muted" />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className={`${pulse} h-3.5 w-28`} />
@@ -30,7 +34,7 @@ export function AdviceSkeleton() {
 
 export function MovementListSkeleton({ rows = 6 }: { rows?: number }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className={MOVEMENT_LIST}>
       {Array.from({ length: rows }).map((_, i) => (
         <MovementRowSkeleton key={i} />
       ))}
@@ -45,7 +49,7 @@ export function ResumenSkeleton() {
         <Card>
           <CardContent className="flex flex-col gap-3">
             <div className={`${pulse} h-3 w-28`} />
-            <div className={`${pulse} h-8 w-40`} />
+            <div className={`${pulse} h-10 w-52`} />
             <div className="flex gap-2">
               <div className={`${pulse} h-6 w-16 rounded-full`} />
               <div className={`${pulse} h-6 w-16 rounded-full`} />

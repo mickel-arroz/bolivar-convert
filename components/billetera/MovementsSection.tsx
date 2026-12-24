@@ -13,7 +13,7 @@ import { FeedItem } from './feed'
 import { formatDate } from './format'
 import { MovementDetailDialog } from './MovementDetailDialog'
 import { MovementRow } from './MovementRow'
-import { MovementListSkeleton } from './skeletons'
+import { MOVEMENT_LIST, MovementListSkeleton } from './skeletons'
 import { DeleteMovementDialog, DeleteTarget } from './DeleteMovementDialog'
 
 interface MovementsSectionProps {
@@ -138,7 +138,7 @@ export function MovementsSection({ wallet, dialogs, rates }: MovementsSectionPro
               >
                 {formatDate(day.date)}
               </h3>
-              <ul className="flex flex-col gap-2">
+              <ul className={MOVEMENT_LIST}>
                 {day.items.map((item) => (
                   <li key={item.id}>
                     <MovementRow

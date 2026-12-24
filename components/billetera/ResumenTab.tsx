@@ -87,9 +87,9 @@ export function ResumenTab({ wallet, rates, dialogs }: ResumenTabProps) {
       <div className={RESUMEN_COLUMNS}>
         <section aria-label="Patrimonio y cuentas" className="flex min-w-0 flex-col gap-6">
           <Card>
-            <CardContent className="flex flex-col gap-3">
-              <div className="flex items-start justify-between gap-2">
-                <span className="flex items-center gap-1 text-xs font-bold text-muted-foreground">
+            <CardContent className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1 text-sm font-semibold text-muted-foreground">
                   Patrimonio neto
                   <Popover>
                     <PopoverTrigger
@@ -133,18 +133,18 @@ export function ResumenTab({ wallet, rates, dialogs }: ResumenTabProps) {
               </div>
               {netWorthCalc.ratesAvailable ? (
                 <div className="flex flex-col gap-0.5">
-                  <FittedAmount size={1.875} className="tracking-tight">
+                  <FittedAmount size={2.5}>
                     {formatMoney(netWorthCalc.value, netWorthCurrency)}
                   </FittedAmount>
                   {netWorthCalc.inGoals !== 0 && (
                     <>
-                      <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                         <TargetIcon className="size-3.5 shrink-0" />
                         <span className="tabular-nums">
                           De lo cual {formatMoney(netWorthCalc.inGoals, netWorthCurrency)} en planes
                         </span>
                       </p>
-                      <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                         <WalletIcon className="size-3.5 shrink-0" />
                         <span className="tabular-nums">
                           Disponible:{' '}
@@ -162,16 +162,16 @@ export function ResumenTab({ wallet, rates, dialogs }: ResumenTabProps) {
                   — <span className="text-sm font-medium">tasa no disponible</span>
                 </p>
               )}
-              <div className="flex flex-wrap items-end gap-2">
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
                 {CURRENCIES.map((c) => (
                   <span
                     key={c.id}
-                    className="rounded-full bg-muted/60 px-2.5 py-1 text-xs font-bold tabular-nums text-muted-foreground"
+                    className="text-sm font-semibold tabular-nums"
                   >
                     {formatMoney(totals[c.id] ?? 0, c.id)}
                   </span>
                 ))}
-                <Button size="sm" className="ml-auto" onClick={dialogs.openNewAccount}>
+                <Button size="sm" variant="outline" className="ml-auto" onClick={dialogs.openNewAccount}>
                   <PlusIcon /> Nueva cuenta
                 </Button>
               </div>

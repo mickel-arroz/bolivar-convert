@@ -14,6 +14,7 @@ import {
   CopyIcon
 } from '@/components/icons'
 import { SectionHeader } from '@/components/SectionHeader'
+import { FittedAmount } from '@/components/billetera/FittedAmount'
 import { evaluateExpression } from '@/lib/mathExpression'
 import { toCopyableAmount } from '@/lib/copyAmount'
 import { formatMoney, formatNumber, formatRate } from '@/lib/formatNumber'
@@ -128,9 +129,9 @@ export function ConvertForm() {
             {/* Amount & Currency */}
             <div className="flex flex-col gap-1.5">
               <div className="flex min-h-4 items-center justify-between gap-2">
-                <label htmlFor="amount-input" className="text-xs font-black uppercase tracking-widest text-muted-foreground/80">Monto a Convertir</label>
+                <label htmlFor="amount-input" className="text-sm font-semibold text-muted-foreground">Monto a Convertir</label>
                 {amountInput.showPreview && (
-                  <span className="mr-2 text-xs font-bold tabular-nums text-primary">
+                  <span className="mr-2 whitespace-nowrap text-xs font-bold tabular-nums text-primary">
                     = {formatPreview(amountInput.evaluated!)}
                   </span>
                 )}
@@ -140,10 +141,10 @@ export function ConvertForm() {
                   {...amountInput.inputProps}
                   readOnly={!isMounted}
                   id="amount-input"
-                  className={cn("w-full bg-background border-2 border-border/50 rounded-xl h-16 px-5 pr-36 sm:pr-44 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border", hiddenText)}
+                  className={cn("w-full bg-background border-2 border-border/50 rounded-xl h-16 px-5 lg:pr-44 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border", hiddenText)}
                   placeholder="0,00 (admite + - * /)"
                 />
-                <div className="absolute right-2 top-2 bottom-2 flex p-1 bg-secondary/50 rounded-lg border border-border/50">
+                <div className="mt-2 flex p-1 lg:absolute lg:inset-y-2 lg:right-2 lg:mt-0 bg-secondary/50 rounded-lg border border-border/50">
                   {CURRENCIES.map(({ id }) => (
                     <button
                       key={id}
@@ -151,7 +152,7 @@ export function ConvertForm() {
                       aria-pressed={isMounted && formData.currency === id}
                       onClick={() => handleCurrencyChange(id)}
                       className={cn(
-                        "px-2 sm:px-3 rounded-md text-xs font-black transition-all",
+                        "flex-1 min-h-11 px-3 lg:min-h-0 rounded-md text-xs font-bold transition-all",
                         isMounted && formData.currency === id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                       )}
                     >
@@ -165,7 +166,7 @@ export function ConvertForm() {
             {/* Custom Rate */}
             <div className="flex flex-col gap-1.5">
               <div className="flex min-h-4 items-center justify-between gap-2">
-                <label htmlFor="custom-rate-input" className="text-xs font-black uppercase tracking-widest text-muted-foreground/80">Tasa Personalizada (Bs./<span className={cn(!isMounted && 'invisible')}>{formData.currency === 'EUR' ? 'EUR' : 'USD'}</span>)</label>
+                <label htmlFor="custom-rate-input" className="text-sm font-semibold text-muted-foreground">Tasa Personalizada (Bs./<span className={cn(!isMounted && 'invisible')}>{formData.currency === 'EUR' ? 'EUR' : 'USD'}</span>)</label>
                 {rateInput.showPreview && (
                   <span className="mr-2 whitespace-nowrap text-xs font-bold tabular-nums text-primary">
                     = {formatPreview(rateInput.evaluated!, 4)}
@@ -180,7 +181,7 @@ export function ConvertForm() {
                   {...rateInput.inputProps}
                   readOnly={!isMounted}
                   id="custom-rate-input"
-                  className={cn("w-full bg-background border-2 border-border/50 rounded-xl h-16 pl-12 px-5 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border", hiddenText)}
+                  className={cn("w-full bg-background border-2 border-border/50 rounded-xl h-16 pl-12 pr-5 text-2xl font-bold transition-all focus:outline-none focus:border-primary/50 focus:ring-4 focus:ring-primary/10 group-hover:border-border", hiddenText)}
                   placeholder="0,00"
                 />
               </div>
@@ -201,7 +202,7 @@ export function ConvertForm() {
               icon={<DollarIcon className="size-5 text-green-600 dark:text-green-400" />}
               subLabel={`Tasa Oficial: ${formatRate(rates.bcvUsd)}`}
               colorClass="bg-green-50/50 dark:bg-green-500/10 border-green-200/60 dark:border-green-500/20"
-              textColor="text-green-600 dark:text-green-400"
+              textColor="text-green-700 dark:text-green-400"
             />
           </div>
         )}
@@ -216,7 +217,7 @@ export function ConvertForm() {
               icon={<EuroIcon className="size-5 text-blue-500 dark:text-blue-400" />}
               subLabel={`Tasa Oficial: ${formatRate(rates.bcvEur)}`}
               colorClass="bg-blue-50/50 dark:bg-blue-500/10 border-blue-200/60 dark:border-blue-500/20"
-              textColor="text-blue-500 dark:text-blue-400"
+              textColor="text-blue-600 dark:text-blue-400"
             />
           </div>
         )}
@@ -231,7 +232,7 @@ export function ConvertForm() {
               icon={<BinanceIcon className="size-5 text-yellow-600 dark:text-yellow-500" />}
               subLabel={`Mercado P2P: ${formatRate(rates.binanceUsdAvg)}`}
               colorClass="bg-yellow-50/50 dark:bg-yellow-500/10 border-yellow-200/60 dark:border-yellow-500/20"
-              textColor="text-yellow-600 dark:text-yellow-500"
+              textColor="text-yellow-700 dark:text-yellow-500"
             />
           </div>
         )}
@@ -293,11 +294,11 @@ function ResultCard({ label, value, currency, icon, subLabel, colorClass, textCo
           </div>
           
           <div className="flex flex-col items-end text-right">
-            <span className="text-[8px] font-black uppercase tracking-widest text-muted-foreground/60 leading-none mb-0.5">
+            <span className="text-xs font-medium text-muted-foreground leading-tight">
               {subLabelPrefix}
             </span>
             <span className={cn(
-              "text-[12px] font-black tracking-tight drop-shadow-xs",
+              "text-xs font-bold",
               textColor
             )}>
               {subLabelValue}
@@ -306,33 +307,22 @@ function ResultCard({ label, value, currency, icon, subLabel, colorClass, textCo
         </div>
         
         <div className="flex flex-col mt-1">
-          <span className="text-[10px] font-bold text-muted-foreground/80">{label}</span>
-          <div className="flex items-baseline gap-1.5 overflow-hidden">
-            <span className={cn(
-              "text-2xl font-black tracking-tighter truncate",
-              highlight ? "text-primary" : "text-foreground"
-            )}>
-              {formatMoney(value, currency)}
+          <span className="text-xs font-semibold text-muted-foreground">{label}</span>
+          <div className="flex items-center gap-1.5">
+            <div className="min-w-0 flex-1">
+              <FittedAmount size={1.5} className={cn("tracking-tighter", highlight ? "text-primary" : "text-foreground")}>
+                {formatMoney(value, currency)}
+              </FittedAmount>
+            </div>
+            <span className={cn("text-xs font-bold shrink-0", copied ? textColor : "text-muted-foreground")}>
+              {copied ? 'Copiado' : currency}
             </span>
-            <span className="text-xs font-black text-muted-foreground/50 shrink-0">{currency}</span>
+            {copied ? (
+              <CheckIcon className={cn("size-4 shrink-0 animate-in zoom-in duration-300", textColor)} />
+            ) : (
+              <CopyIcon className="size-4 shrink-0 text-muted-foreground group-hover:text-primary transition-colors duration-300" />
+            )}
           </div>
-        </div>
-
-        {/* Copy Indicator Icon - Slightly smaller, primary color on hover */}
-        <div className="absolute bottom-4 right-4 transition-all">
-          {copied ? (
-            <div className={cn(
-              "flex items-center gap-1.5 text-[9px] font-black uppercase tracking-tighter animate-in fade-in zoom-in duration-300",
-              textColor
-            )}>
-              <span>Copiado</span>
-              <CheckIcon className="size-3.5" />
-            </div>
-          ) : (
-            <div className="text-muted-foreground/30 group-hover:text-primary/70 transition-colors duration-300">
-              <CopyIcon className="size-4" />
-            </div>
-          )}
         </div>
       </CardContent>
     </Card>

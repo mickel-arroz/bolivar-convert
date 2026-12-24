@@ -64,10 +64,10 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.5 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.52 0.22 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -90,7 +90,7 @@
   --wallet-purple: oklch(0.55 0.22 305);
   --wallet-pink: oklch(0.62 0.22 350);
   /* Gris por defecto de cuentas, listas y categorías sin color (igual que muted-foreground). */
-  --wallet-gray: oklch(0.556 0 0);
+  --wallet-gray: oklch(0.5 0 0);
   --scrollbar-thumb: oklch(0.556 0 0 / 0.4);
   --scrollbar-thumb-hover: oklch(0.556 0 0 / 0.65);
   --radius: 0.625rem;
@@ -161,6 +161,19 @@
 @utility p-modal-safe {
   padding: calc(1.5rem + env(safe-area-inset-top)) calc(1.5rem + env(safe-area-inset-right))
     calc(1.5rem + env(safe-area-inset-bottom)) calc(1.5rem + env(safe-area-inset-left));
+}
+
+/* En el teléfono, lleva la zona táctil a 44 px sin agrandar el dibujo. Necesita `relative` (o similar).
+   Con `--touch-inset-x: 0px` crece solo a lo alto, para botones pegados a otros. */
+@utility touch-target {
+  @media (width < 48rem) or (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: min(0px, (100% - 2.75rem) / 2);
+      inset-inline: var(--touch-inset-x, min(0px, (100% - 2.75rem) / 2));
+    }
+  }
 }
 
 @layer base {

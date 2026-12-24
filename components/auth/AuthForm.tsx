@@ -179,7 +179,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
           <p className="text-center text-sm text-muted-foreground">
             {copy.switchText}{' '}
-            <Link href={copy.switchHref} className="font-medium text-primary hover:underline">
+            <Link href={copy.switchHref} className="relative touch-target inline-block font-medium text-primary hover:underline">
               {copy.switchCta}
             </Link>
           </p>

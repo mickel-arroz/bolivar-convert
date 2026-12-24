@@ -10,14 +10,14 @@ interface FittedAmountProps extends ComponentProps<'p'> {
   size: number
 }
 
-/** Un monto en una sola línea: si no cabe en su contenedor, reduce la letra en vez de cortarse. */
+/** Un monto en una sola línea: si no cabe en su contenedor, reduce la letra, hasta 12 px, en vez de cortarse. */
 export function FittedAmount({ children, size, className, style, ...props }: FittedAmountProps) {
   return (
     <div className="@container">
       <p
-        className={cn('font-black tabular-nums', className)}
+        className={cn('font-black tabular-nums wrap-anywhere', className)}
         style={{
-          fontSize: `min(${size}rem, ${(100 / (children.length * DIGIT_WIDTH)).toFixed(2)}cqi)`,
+          fontSize: `max(0.75rem, min(${size}rem, ${(100 / (children.length * DIGIT_WIDTH)).toFixed(2)}cqi))`,
           lineHeight: 1.3,
           ...style,
         }}

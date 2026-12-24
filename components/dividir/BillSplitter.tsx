@@ -210,7 +210,7 @@ export function BillSplitter() {
               render={
                 <button
                   id={`${uid}-clear`}
-                  className="inline-flex items-center gap-2 h-8 px-3 text-xs font-bold rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 transition-colors"
+                  className="relative touch-target inline-flex items-center gap-2 h-8 px-3 text-xs font-bold rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 transition-colors"
                 />
               }
             >
@@ -236,7 +236,7 @@ export function BillSplitter() {
       {/* ── Currency selector ── */}
       <Card className="border-border/50 bg-card/50 backdrop-blur-sm shadow-xl dark:shadow-2xl py-0">
         <CardContent className="px-5 py-6">
-          <p className="text-sm font-black uppercase tracking-widest text-muted-foreground/80 mb-4 text-center">
+          <p className="text-sm font-semibold text-muted-foreground mb-4 text-center">
             Moneda de la cuenta
           </p>
           <div className="flex gap-2 p-1.5 bg-muted/30 rounded-2xl border border-border/50">
@@ -253,7 +253,7 @@ export function BillSplitter() {
                 )}
               >
                 <span className="block text-xl leading-none mb-1">{c.symbol}</span>
-                <span className="text-xs leading-tight font-bold opacity-80">{c.id}</span>
+                <span className="text-xs leading-tight font-bold">{c.id}</span>
               </button>
             ))}
           </div>
@@ -304,7 +304,7 @@ export function BillSplitter() {
           </div>
 
           {people.length === 0 && (
-            <p className={cn('text-xs text-muted-foreground/50 text-center', !isMounted && 'invisible')}>
+            <p className={cn('text-xs text-muted-foreground text-center', !isMounted && 'invisible')}>
               Comienza agregando las personas que participarán en la cuenta
             </p>
           )}

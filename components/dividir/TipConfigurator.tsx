@@ -43,7 +43,7 @@ export function TipConfigurator({
           <button
             onClick={() => setTipMode('percentage')}
             className={cn(
-              'flex-1 py-2 text-xs font-bold rounded-lg transition-all',
+              'relative touch-target flex-1 py-2 text-xs font-bold rounded-lg transition-all',
               tipMode === 'percentage'
                 ? 'bg-background shadow-sm text-foreground'
                 : 'text-muted-foreground hover:bg-muted/50'
@@ -54,7 +54,7 @@ export function TipConfigurator({
           <button
             onClick={() => setTipMode('amount')}
             className={cn(
-              'flex-1 py-2 text-xs font-bold rounded-lg transition-all',
+              'relative touch-target flex-1 py-2 text-xs font-bold rounded-lg transition-all',
               tipMode === 'amount'
                 ? 'bg-background shadow-sm text-foreground'
                 : 'text-muted-foreground hover:bg-muted/50'
@@ -73,7 +73,7 @@ export function TipConfigurator({
                   key={pct}
                   onClick={() => setTipPercentage(pct)}
                   className={cn(
-                    'flex-1 py-2 rounded-xl text-sm font-bold border-2 transition-all',
+                    'relative touch-target flex-1 py-2 rounded-xl text-sm font-bold border-2 transition-all',
                     tipPercentage === pct
                       ? 'border-primary bg-primary/10 text-primary'
                       : 'border-border/40 bg-background text-muted-foreground hover:border-primary/30'

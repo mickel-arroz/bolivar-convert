@@ -56,7 +56,7 @@ export function SummaryTable({
   return (
     <div className="flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-4 duration-400">
       <div className="flex items-center justify-between">
-        <h2 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+        <h2 className="text-sm font-semibold text-muted-foreground">
           Resumen por persona
         </h2>
       </div>
@@ -65,28 +65,28 @@ export function SummaryTable({
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/30">
-              <TableHead className="font-black text-xs uppercase tracking-wider text-foreground pl-4">
+              <TableHead className="font-bold text-xs text-foreground pl-4">
                 Persona
               </TableHead>
-              <TableHead className="font-black text-xs uppercase tracking-wider text-foreground text-right">
+              <TableHead className="font-bold text-xs text-foreground text-right">
                 Consumo
               </TableHead>
               {!tipIncluded && tipValue > 0 && (
-                <TableHead className="font-black text-xs uppercase tracking-wider text-foreground text-right">
+                <TableHead className="font-bold text-xs text-foreground text-right">
                   Propina
                 </TableHead>
               )}
               {!ivaIncluded && (
-                <TableHead className="font-black text-xs uppercase tracking-wider text-foreground text-right">
+                <TableHead className="font-bold text-xs text-foreground text-right">
                   IVA
                 </TableHead>
               )}
               {showIgtf && (
-                <TableHead className="font-black text-xs uppercase tracking-wider text-foreground text-right">
+                <TableHead className="font-bold text-xs text-foreground text-right">
                   IGTF
                 </TableHead>
               )}
-              <TableHead className="font-black text-xs uppercase tracking-wider text-primary text-right pr-4">
+              <TableHead className="font-bold text-xs text-primary text-right pr-4">
                 Total
               </TableHead>
             </TableRow>
@@ -100,7 +100,7 @@ export function SummaryTable({
                   <TableCell className="pl-4">
                     <div className="flex items-center gap-2">
                       <div className="w-6 h-6 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-                        <span className="text-[10px] font-black text-primary uppercase">
+                        <span className="text-xs font-black text-primary uppercase">
                           {p.name.charAt(0)}
                         </span>
                       </div>
@@ -131,7 +131,7 @@ export function SummaryTable({
                       {pConversions.length > 0 && (
                         <div className="flex flex-col items-end">
                           {pConversions.map((c) => (
-                            <span key={c.rateId} className="text-[10px] font-medium text-muted-foreground leading-tight">
+                            <span key={c.rateId} className="text-xs font-medium text-muted-foreground leading-tight">
                               {formatMoney(c.value, c.currency)} {c.shortLabel}
                             </span>
                           ))}
@@ -146,7 +146,7 @@ export function SummaryTable({
 
           <TableFooter>
             <TableRow>
-              <TableCell className="pl-4 font-black text-[10px] uppercase tracking-wider">
+              <TableCell className="pl-4 font-bold text-xs">
                 Total
               </TableCell>
               <TableCell className="text-right font-mono font-bold text-sm">
@@ -183,8 +183,8 @@ export function SummaryTable({
       >
         {copied ? (
           <>
-            <CheckIcon className="w-4 h-4 text-green-500" />
-            <span className="text-green-500">Resumen copiado</span>
+            <CheckIcon className="w-4 h-4 text-green-700 dark:text-green-400" />
+            <span className="text-green-700 dark:text-green-400">Resumen copiado</span>
           </>
         ) : (
           <>

@@ -77,7 +77,7 @@ function SortableNavRow({
       <button
         type="button"
         aria-label={`Reordenar ${item.label}`}
-        className="flex items-center justify-center p-5 text-muted-foreground/50 hover:text-foreground transition-colors touch-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-r-xl"
+        className="flex items-center justify-center p-5 text-muted-foreground hover:text-foreground transition-colors touch-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-r-xl"
         {...attributes}
         {...listeners}
       >

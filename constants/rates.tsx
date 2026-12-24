@@ -61,7 +61,7 @@ export const RATE_CARDS_CONFIG: (RateInfo & { badge: React.ReactNode })[] = [
   {
     ...RATES_METADATA.bcvUsd,
     badge: (
-      <RateBadge className="text-green-700/80 bg-green-500/10">
+      <RateBadge className="text-green-800 dark:text-green-400 bg-green-500/10">
         <LandmarkIcon className="w-3.5 h-3.5" /> Tasa del Banco Central de Venezuela
       </RateBadge>
     )
@@ -69,7 +69,7 @@ export const RATE_CARDS_CONFIG: (RateInfo & { badge: React.ReactNode })[] = [
   {
     ...RATES_METADATA.bcvEur,
     badge: (
-      <RateBadge className="text-blue-500/80 bg-blue-500/10">
+      <RateBadge className="text-blue-700 dark:text-blue-400 bg-blue-500/10">
         <LandmarkIcon className="w-3.5 h-3.5" /> Tasa del Banco Central de Venezuela
       </RateBadge>
     )
@@ -79,8 +79,8 @@ export const RATE_CARDS_CONFIG: (RateInfo & { badge: React.ReactNode })[] = [
     className: 'md:col-span-2 lg:col-span-1',
     badge: (
       <Tooltip>
-        <TooltipTrigger className="text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md appearance-none bg-transparent border-none p-0 cursor-help">
-          <RateBadge className="text-yellow-600 dark:text-yellow-400 bg-yellow-500/10 hover:bg-yellow-500/20 transition-colors">
+        <TooltipTrigger className="relative touch-target text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md appearance-none bg-transparent border-none p-0 cursor-help">
+          <RateBadge className="text-yellow-800 dark:text-yellow-400 bg-yellow-500/10 hover:bg-yellow-500/20 transition-colors">
             <BinanceIcon className="w-3.5 h-3.5 text-yellow-600 dark:text-yellow-400" />{' '}
             Mediana de Binance P2P <InfoIcon className="w-3 h-3 ml-0.5 opacity-70" />
           </RateBadge>

@@ -63,16 +63,16 @@ export function PersonCard({
   return (
     <Card className="border-border/50 bg-card/50 backdrop-blur-sm overflow-hidden py-0 shadow-md">
       {/* Person header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border/40 bg-muted/20">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 border-b border-border/40 bg-muted/20">
+        <div className="flex min-w-0 items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
             <span className="text-sm font-black text-primary uppercase">
               {person.name.charAt(0) || '?'}
             </span>
           </div>
-          <span className="font-bold text-sm text-foreground">{person.name}</span>
+          <span className="min-w-0 wrap-anywhere font-bold text-sm text-foreground">{person.name}</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <span className="text-xs font-mono text-muted-foreground bg-muted/40 px-2 py-1 rounded-md">
             {formatMoney(subtotal, currency)}
           </span>
@@ -80,7 +80,7 @@ export function PersonCard({
             <AlertDialogTrigger
               render={
                 <button
-                  className="p-2 rounded-lg text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-colors"
+                  className="relative touch-target p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                 />
               }
             >
@@ -108,25 +108,25 @@ export function PersonCard({
       {/* Items list */}
       <div className="px-4 pt-3 pb-1 flex flex-col gap-1.5">
         {person.items.length === 0 && (
-          <p className="text-xs text-muted-foreground/50 italic py-2 text-center">
+          <p className="text-xs text-muted-foreground italic py-2 text-center">
             Sin ítems — agrega uno abajo
           </p>
         )}
         {person.items.map((item) => (
           <div
             key={item.id}
-            className="flex items-center justify-between gap-2 py-2 px-3 rounded-xl bg-muted/20"
+            className="flex flex-wrap items-center justify-between gap-2 py-2 px-3 rounded-xl bg-muted/20"
           >
-            <span className="text-sm text-muted-foreground truncate flex-1 min-w-0">
-              {item.title || <em className="opacity-40">Sin nombre</em>}
+            <span className="text-sm text-muted-foreground truncate flex-1 min-w-24">
+              {item.title || <em>Sin nombre</em>}
             </span>
-            <span className="text-sm font-mono font-semibold text-foreground shrink-0">
+            <span className="text-sm font-mono font-semibold text-foreground shrink-0 ml-auto">
               {formatMoney(parseAmount(item.amount), currency)}
             </span>
             <button
               onClick={() => onRemoveItem(person.id, item.id)}
               aria-label="Eliminar ítem"
-              className="p-1.5 rounded-lg text-muted-foreground/50 hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
+              className="relative touch-target p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
             >
               <TrashIcon className="w-3.5 h-3.5" />
             </button>

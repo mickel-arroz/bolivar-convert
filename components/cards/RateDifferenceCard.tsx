@@ -55,7 +55,7 @@ const RateSelector = ({
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border/60 bg-secondary/20 hover:bg-secondary/40 hover:border-primary/30 transition-all group outline-none focus-visible:ring-2 focus-visible:ring-primary/20">
+      <DropdownMenuTrigger className="relative touch-target flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border/60 bg-secondary/20 hover:bg-secondary/40 hover:border-primary/30 transition-all group outline-none focus-visible:ring-2 focus-visible:ring-primary/20">
         <span className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate max-w-32">
           {value === 'custom' ? `Personalizado` : RATES_METADATA[value as RateId].shortLabel}
         </span>
@@ -93,9 +93,9 @@ const RateSelector = ({
                 <div className="flex flex-col gap-3">
                   <div className="flex flex-col gap-1.5">
                     <div className="flex min-h-4 items-center justify-between gap-2">
-                      <label className="text-[10px] font-black uppercase text-muted-foreground/70 tracking-tighter">Valor de Tasa (Bs.)</label>
+                      <label className="text-xs font-semibold text-muted-foreground">Valor de Tasa (Bs.)</label>
                       {rateInput.showPreview && (
-                        <span className="mr-2 text-[10px] font-black tabular-nums text-primary">
+                        <span className="mr-2 text-xs font-bold tabular-nums text-primary">
                           = {formatPreview(rateInput.evaluated!, 4)}
                         </span>
                       )}
@@ -105,7 +105,7 @@ const RateSelector = ({
                       onKeyDown={(e) => {
                         if (e.key === ' ') e.stopPropagation();
                       }}
-                      className="flex h-10 w-full rounded-lg border border-border bg-background px-3 py-1 text-sm shadow-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary/30"
+                      className="flex h-11 md:h-10 w-full rounded-lg border border-border bg-background px-3 py-1 text-sm shadow-xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary/30"
                       placeholder="0,00"
                     />
                   </div>
@@ -116,9 +116,9 @@ const RateSelector = ({
                       e.stopPropagation();
                       handleSelect('custom');
                     }}
-                    className="w-full text-xs font-black bg-primary text-primary-foreground py-2.5 rounded-md hover:bg-primary/90 transition-all shadow-sm active:scale-[0.98]"
+                    className="w-full text-sm font-bold bg-primary text-primary-foreground min-h-11 md:min-h-9 rounded-md hover:bg-primary/90 transition-all shadow-sm active:scale-[0.98]"
                   >
-                    APLICAR TASA
+                    Aplicar tasa
                   </button>
                 </div>
               </DropdownMenuSubContent>
@@ -145,9 +145,9 @@ export function RateDifferenceCard({ rates }: RateDifferenceCardProps) {
 
   // Cargar preferencias
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved) {
-      try {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY)
+      if (saved) {
         const { rate1, rate2, customVal } = JSON.parse(saved)
         queueMicrotask(() => {
           setState(prev => ({
@@ -156,9 +156,9 @@ export function RateDifferenceCard({ rates }: RateDifferenceCardProps) {
             customValue: customVal || prev.customValue
           }))
         })
-      } catch (e) {
-        console.error('Error loading comparison preferences:', e)
       }
+    } catch (e) {
+      console.error('Error loading comparison preferences:', e)
     }
     queueMicrotask(() => {
       setIsMounted(true)
@@ -168,11 +168,15 @@ export function RateDifferenceCard({ rates }: RateDifferenceCardProps) {
   // Guardar preferencias
   useEffect(() => {
     if (isMounted) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ 
-        rate1: state.rate1, 
-        rate2: state.rate2,
-        customVal: state.customValue
-      }))
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ 
+          rate1: state.rate1, 
+          rate2: state.rate2,
+          customVal: state.customValue
+        }))
+      } catch {
+        /* ignore */
+      }
     }
   }, [state, isMounted])
 
@@ -241,7 +245,7 @@ export function RateDifferenceCard({ rates }: RateDifferenceCardProps) {
               <TrendingUpIcon className="w-5 h-5" />
             </div>
             <div className="flex flex-col items-center md:items-start min-w-0">
-              <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">Comparativa</span>
+              <span className="text-sm font-semibold text-muted-foreground mb-2">Comparativa</span>
               <div className="flex items-center gap-2">
                 <RateSelector 
                   value={state.rate1} 
@@ -250,7 +254,7 @@ export function RateDifferenceCard({ rates }: RateDifferenceCardProps) {
                   customValue={state.customValue}
                   setCustomValue={setCustomValue}
                 />
-                <span className="text-muted-foreground text-[10px] font-black uppercase opacity-40">vs</span>
+                <span className="text-muted-foreground text-xs font-medium">vs</span>
                 <RateSelector 
                   value={state.rate2} 
                   onValueChange={handleRate2Change} 
@@ -265,18 +269,18 @@ export function RateDifferenceCard({ rates }: RateDifferenceCardProps) {
 
           <div className="flex items-center justify-center bg-secondary/30 rounded-2xl px-6 py-3 border border-border/40 w-full md:w-auto">
             {!comparison ? (
-              <span className="text-muted-foreground animate-pulse font-medium">Calculando...</span>
+              <span className="text-muted-foreground font-medium">Calculando...</span>
             ) : (
               <div className="flex flex-col items-center md:items-end text-center md:text-right">
                 <div className={cn(
                   "text-2xl font-black tracking-tight",
-                  comparison.isPositive && "text-red-500",
-                  comparison.isNegative && "text-green-600",
+                  comparison.isPositive && "text-red-700 dark:text-red-400",
+                  comparison.isNegative && "text-green-700 dark:text-green-400",
                   comparison.isEqual && "text-muted-foreground"
                 )}>
                   {formatPercent(comparison.isEqual ? 0 : comparison.ratio, { minDecimals: 2, signed: comparison.isPositive })}
                 </div>
-                <div className="text-xs font-semibold text-muted-foreground/80 mt-0.5">
+                <div className="text-xs font-semibold text-muted-foreground mt-0.5">
                   {comparison.isEqual ? (
                     'Tasas iguales'
                   ) : (
@@ -284,7 +288,7 @@ export function RateDifferenceCard({ rates }: RateDifferenceCardProps) {
                       {comparison.label2} es{' '}
                       <span className={cn(
                         "font-bold",
-                        comparison.isPositive ? "text-red-500/90" : "text-green-600/90"
+                        comparison.isPositive ? "text-red-700 dark:text-red-400" : "text-green-700 dark:text-green-400"
                       )}>
                         {comparison.isPositive ? 'superior' : 'inferior'}
                       </span>{' '}

@@ -102,12 +102,12 @@ function DialogContent({
             >
               {title}
             </p>
-            <div className="pointer-events-auto flex items-center gap-1">
+            <div className="pointer-events-auto flex items-center gap-1 max-md:gap-5">
               {actions}
               {showClose && (
                 <DialogPrimitive.Close
                   data-slot="dialog-close-x"
-                  className="rounded-full p-1 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                  className="relative touch-target rounded-full p-1 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   <CloseIcon className="size-4" />
                   <span className="sr-only">Cerrar</span>
@@ -131,7 +131,7 @@ function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        'sticky -bottom-[26px] z-10 -mx-6 -mb-6 mt-6 flex flex-col-reverse gap-2 bg-card px-6 pt-4 pb-[max(calc(1rem+2px),env(safe-area-inset-bottom))] max-lg:-bottom-[calc(26px+env(safe-area-inset-bottom))] max-lg:-mb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:flex-row sm:justify-end',
+        'sticky -bottom-[26px] z-10 -mx-6 -mb-6 mt-6 max-md:[&>button]:min-h-11 flex flex-col-reverse gap-2 bg-card px-6 pt-4 pb-[max(calc(1rem+2px),env(safe-area-inset-bottom))] max-lg:-bottom-[calc(26px+env(safe-area-inset-bottom))] max-lg:-mb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:flex-row sm:justify-end',
         className
       )}
       {...props}

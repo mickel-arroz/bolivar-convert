@@ -28,7 +28,7 @@ export function Dashboard() {
     const isUp = diff > 0
 
     return (
-      <div className={cn("flex items-center gap-1 text-[11px] font-bold mt-1", isUp ? "text-green-500" : "text-red-500")}>
+      <div className={cn("flex items-center gap-1 text-xs font-bold mt-1", isUp ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400")}>
         <TrendingUpIcon className={cn("w-3 h-3", !isUp && "rotate-180")} />
         <span>{formatPercent(ratio, { minDecimals: 2 })}</span>
       </div>
@@ -68,7 +68,7 @@ export function Dashboard() {
         <div className="flex flex-col items-center gap-4">
           {(isStale || error) && (
             isOffline ? (
-              <span className="flex items-center gap-2 text-sm font-medium text-amber-600 dark:text-amber-400">
+              <span className="flex items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-400">
                 <WifiOffIcon className="w-4 h-4" />
                 Sin conexión
               </span>
@@ -76,7 +76,7 @@ export function Dashboard() {
               <button
                 onClick={() => fetchRates()}
                 disabled={loading}
-                className="flex items-center gap-2 text-sm font-medium text-primary hover:underline disabled:opacity-50 disabled:no-underline"
+                className="relative touch-target flex items-center gap-2 text-sm font-medium text-primary hover:underline disabled:opacity-50 disabled:no-underline"
               >
                 <RefreshIcon className={cn("w-4 h-4", loading && "animate-spin")} />
                 {loading ? 'Actualizando...' : 'Reintentar actualización'}

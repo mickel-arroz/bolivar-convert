@@ -70,7 +70,7 @@ function AlertDialogFooter({ className, ...props }: ComponentProps<'div'>) {
     <div
       data-slot="alert-dialog-footer"
       className={cn(
-        'mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end [[data-slot=alert-dialog-header]+&]:mt-0',
+        'mt-6 max-md:[&>button]:min-h-11 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end [[data-slot=alert-dialog-header]+&]:mt-0',
         className
       )}
       {...props}

@@ -17,7 +17,7 @@ interface HistoryRangeSelectorProps {
 
 export function HistoryRangeSelector({ range, onRangeChange }: HistoryRangeSelectorProps) {
   return (
-    <div className="flex flex-wrap items-center gap-1 bg-muted/50 p-1 rounded-lg">
+    <div className="flex w-full items-center gap-1 md:w-auto bg-muted/50 p-1 rounded-lg">
       {RANGES.map(({ id, label }) => (
         <Button
           key={id}
@@ -25,7 +25,7 @@ export function HistoryRangeSelector({ range, onRangeChange }: HistoryRangeSelec
           size="sm"
           onClick={() => onRangeChange(id)}
           className={cn(
-            "h-11 px-3 text-xs font-bold max-sm:flex-1 max-sm:px-1 md:h-8",
+            "h-11 px-3 text-xs font-bold max-md:flex-1 max-sm:px-1 md:h-8",
             range === id && "bg-background shadow-sm"
           )}
         >

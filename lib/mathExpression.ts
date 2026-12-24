@@ -189,8 +189,11 @@ export function hasMathOperator(input: string): boolean {
   return /[+\-*/]/.test(input.replace(/^\s*-/, '')) // ignora un signo negativo inicial
 }
 
+/** Largo máximo de una expresión escrita en un input numérico. */
+export const MAX_EXPRESSION_LENGTH = 64
+
 /** Deja solo dígitos, separadores decimales, operadores y paréntesis. */
-export function sanitizeExpression(input: string, maxLen = 32): string {
+export function sanitizeExpression(input: string, maxLen = MAX_EXPRESSION_LENGTH): string {
   return input.replace(/[^0-9.,+\-*/() ]/g, '').slice(0, maxLen)
 }
 

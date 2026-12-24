@@ -6,13 +6,14 @@ import {
   hasMathOperator,
   sanitizeExpression,
   formatEvaluated,
+  MAX_EXPRESSION_LENGTH,
 } from '@/lib/mathExpression'
 import { formatNumber } from '@/lib/formatNumber'
 
 interface UseMathInputOptions {
   /** Decimales máximos del resultado al normalizar (default 2). */
   maxDecimals?: number
-  /** Largo máximo de la expresión escrita (default 32). */
+  /** Largo máximo de la expresión escrita (default `MAX_EXPRESSION_LENGTH`). */
   maxLen?: number
 }
 
@@ -33,7 +34,7 @@ export function toFieldText(value: string): string {
 export function useMathInput(
   value: string,
   onValueChange: (numeric: string) => void,
-  { maxDecimals = 2, maxLen = 32 }: UseMathInputOptions = {}
+  { maxDecimals = 2, maxLen = MAX_EXPRESSION_LENGTH }: UseMathInputOptions = {}
 ) {
   // Texto en edición: puede ser una expresión mientras el usuario escribe.
   const [text, setText] = useState(() => toFieldText(value))

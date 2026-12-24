@@ -112,7 +112,7 @@ export function ResumenTab({ wallet, rates, dialogs }: ResumenTabProps) {
                         variant="ghost"
                         size="icon-sm"
                         aria-label="Cambiar moneda del patrimonio"
-                        className="[--touch-inset-x:initial]"
+                        className="touch-target-isolated"
                       >
                         <DotsIcon className="size-4" />
                       </Button>

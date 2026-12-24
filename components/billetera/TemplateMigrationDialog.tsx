@@ -362,7 +362,7 @@ export function TemplateMigrationDialog({
                         size="icon-sm"
                         onClick={() => removeAlloc(source.key, a.id)}
                         aria-label={`Quitar destino ${i + 1} de ${source.name}`}
-                        className="[--touch-inset-x:initial]"
+                        className="touch-target-isolated"
                       >
                         <TrashIcon className="size-4" />
                       </Button>

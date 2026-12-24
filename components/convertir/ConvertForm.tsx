@@ -27,6 +27,19 @@ interface ConvertPrefs {
 
 const DEFAULT_PREFS: ConvertPrefs = { amount: '1', currency: 'USD', customRate: '0.00' }
 
+interface RateSource {
+  id: RateId
+  unit: CurrencyId
+  label: string
+  rateLabel: string
+}
+
+const RATE_SOURCES: RateSource[] = [
+  { id: 'bcvUsd', unit: 'USD', label: RATES_METADATA.bcvUsd.shortLabel, rateLabel: 'Tasa Oficial' },
+  { id: 'bcvEur', unit: 'EUR', label: RATES_METADATA.bcvEur.shortLabel, rateLabel: 'Tasa Oficial' },
+  { id: 'binanceUsdAvg', unit: 'USD', label: 'Binance P2P', rateLabel: 'Mercado P2P' }
+]
+
 /** Lo guardado sin versión e idéntico a los valores de fábrica anteriores (1 bolívar) recibe los actuales. */
 function parsePrefs(saved: string): ConvertPrefs {
   const { version, ...prefs }: ConvertPrefs & { version?: number } = JSON.parse(saved)
@@ -80,7 +93,7 @@ export function ConvertForm() {
       const value = !rate ? 0 : currency === 'VES' ? numAmount / rate : numAmount * rate
       return { value, amount: formatMoney(value, currency === 'VES' ? unit : 'VES') }
     }
-    const fromSource = (id: RateId, unit: CurrencyId, label: string, rateLabel: string) => ({
+    const fromSource = ({ id, unit, label, rateLabel }: RateSource) => ({
       id,
       label,
       icon: RATES_METADATA[id].icon,
@@ -89,12 +102,9 @@ export function ConvertForm() {
       rate: formatRate(rates[id]),
       ...convert(rates[id], unit)
     })
-    const showsRateOf = (unit: CurrencyId) => currency === 'VES' || currency === unit
 
     return [
-      ...(showsRateOf('USD') ? [fromSource('bcvUsd', 'USD', RATES_METADATA.bcvUsd.shortLabel, 'Tasa Oficial')] : []),
-      ...(showsRateOf('EUR') ? [fromSource('bcvEur', 'EUR', RATES_METADATA.bcvEur.shortLabel, 'Tasa Oficial')] : []),
-      ...(showsRateOf('USD') ? [fromSource('binanceUsdAvg', 'USD', 'Binance P2P', 'Mercado P2P')] : []),
+      ...RATE_SOURCES.filter(({ unit }) => currency === 'VES' || currency === unit).map(fromSource),
       {
         id: 'custom',
         label: 'Personalizada',

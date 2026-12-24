@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { deviceStorage } from '@/lib/deviceStorage'
 import { formatMoney, formatNumber, formatPercent } from '@/lib/formatNumber'
 import { useMathInput, formatPreview } from '@/hooks/useMathInput'
 
@@ -145,7 +146,7 @@ export function RateDifferenceCard({ rates }: RateDifferenceCardProps) {
   // Cargar preferencias
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY)
+      const saved = deviceStorage.get(STORAGE_KEY)
       if (saved) {
         const { rate1, rate2, customVal } = JSON.parse(saved)
         queueMicrotask(() => {
@@ -167,15 +168,11 @@ export function RateDifferenceCard({ rates }: RateDifferenceCardProps) {
   // Guardar preferencias
   useEffect(() => {
     if (isMounted) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ 
-          rate1: state.rate1, 
-          rate2: state.rate2,
-          customVal: state.customValue
-        }))
-      } catch {
-        /* ignore */
-      }
+      deviceStorage.set(STORAGE_KEY, JSON.stringify({
+        rate1: state.rate1,
+        rate2: state.rate2,
+        customVal: state.customValue
+      }))
     }
   }, [state, isMounted])
 

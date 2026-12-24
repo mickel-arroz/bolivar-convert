@@ -60,7 +60,7 @@ export function Header() {
         <div className="flex items-center gap-2 z-20">
           <Button
             variant="ghost"
-            className="w-9 px-0 [--touch-inset-x:initial]"
+            className="w-9 px-0 touch-target-isolated"
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           >
             <SunIcon className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />

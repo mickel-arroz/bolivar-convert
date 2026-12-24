@@ -75,23 +75,20 @@ function RowButton({ onClick, icon, title, subtitle, amount, positive, amountNot
   )
 }
 
-function IconCircle({ className, color, children }: { className?: string; color?: string; children: ReactNode }) {
+interface IconCircleProps {
+  className?: string
+  color?: string
+  /** Tiñe el fondo con `color`. */
+  tinted?: boolean
+  children: ReactNode
+}
+
+function IconCircle({ className, color, tinted, children }: IconCircleProps) {
+  const backgroundColor = tinted ? `color-mix(in oklch, ${color} 18%, transparent)` : undefined
   return (
     <span
       className={cn('flex size-9 shrink-0 items-center justify-center rounded-full', className)}
-      style={color ? { color } : undefined}
-    >
-      {children}
-    </span>
-  )
-}
-
-/** Círculo teñido con el color del plan de ahorro. */
-function PlanIconCircle({ accent, children }: { accent: string; children: ReactNode }) {
-  return (
-    <span
-      className="flex size-9 shrink-0 items-center justify-center rounded-full"
-      style={{ backgroundColor: `color-mix(in oklch, ${accent} 18%, transparent)`, color: accent }}
+      style={color ? { color, backgroundColor } : undefined}
     >
       {children}
     </span>
@@ -215,9 +212,9 @@ export function MovementRow({
           <RowButton
             onClick={onOpen}
             icon={
-              <PlanIconCircle accent={toAccent}>
+              <IconCircle color={toAccent} tinted>
                 <TransferIcon className="size-4" />
-              </PlanIconCircle>
+              </IconCircle>
             }
             title={
               <>
@@ -242,9 +239,9 @@ export function MovementRow({
         <RowButton
           onClick={onOpen}
           icon={
-            <PlanIconCircle accent={accent}>
+            <IconCircle color={accent} tinted>
               {createElement(getAccountIcon(goal?.icon), { className: 'size-4' })}
-            </PlanIconCircle>
+            </IconCircle>
           }
           title={
             <>

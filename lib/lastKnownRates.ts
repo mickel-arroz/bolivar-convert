@@ -1,3 +1,5 @@
+import { deviceStorage } from '@/lib/deviceStorage'
+
 const STORAGE_KEY = 'bolivar_convert_last_known_rates'
 const TIME_ZONE = 'America/Caracas'
 
@@ -18,17 +20,12 @@ const hasDate = (data: RatesResponse | null) =>
 
 /** Guarda la Última tasa conocida. Sin fecha no se guarda: siempre se muestra con ella. */
 export function saveLastKnownRates(data: RatesResponse) {
-  if (!hasDate(data)) return
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-  } catch {
-    /* ignore */
-  }
+  if (hasDate(data)) deviceStorage.set(STORAGE_KEY, JSON.stringify(data))
 }
 
 export function readLastKnownRates(): RatesResponse | null {
   try {
-    const data: RatesResponse | null = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
+    const data: RatesResponse | null = JSON.parse(deviceStorage.get(STORAGE_KEY) ?? 'null')
     return hasDate(data) ? data : null
   } catch {
     return null

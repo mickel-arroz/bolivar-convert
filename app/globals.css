@@ -181,6 +181,14 @@
   }
 }
 
+/* Junto a `touch-target`, anula su `--touch-inset-x`: la zona también crece a lo ancho, para botones
+   aislados. Las dos clases del selector le dan prioridad sin depender del orden del CSS. */
+@utility touch-target-isolated {
+  &.touch-target {
+    --touch-inset-x: initial;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

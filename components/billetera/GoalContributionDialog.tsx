@@ -327,7 +327,7 @@ export function GoalContributionDialog({
                 <Button
                   variant="outline"
                   size="icon-sm"
-                  className="self-center [--touch-inset-x:initial]"
+                  className="self-center touch-target-isolated"
                   onClick={swapPlans}
                   aria-label="Invertir los planes"
                 >

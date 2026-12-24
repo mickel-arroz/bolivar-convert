@@ -67,7 +67,7 @@ function SheetContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-3 right-3 [--touch-inset-x:initial]"
+                className="absolute top-3 right-3 touch-target-isolated"
                 size="icon-sm"
               />
             }

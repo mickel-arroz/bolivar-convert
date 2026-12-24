@@ -18,7 +18,7 @@ export function EditDeleteButtons({ subject, onEdit, onDelete }: EditDeleteButto
         size="icon-sm"
         onClick={onEdit}
         aria-label={`Editar ${subject}`}
-        className="[--touch-inset-x:initial]"
+        className="touch-target-isolated"
       >
         <PencilIcon className="size-4" />
       </Button>
@@ -28,7 +28,7 @@ export function EditDeleteButtons({ subject, onEdit, onDelete }: EditDeleteButto
           size="icon-sm"
           onClick={onDelete}
           aria-label={`Eliminar ${subject}`}
-          className="[--touch-inset-x:initial]"
+          className="touch-target-isolated"
         >
           <TrashIcon className="size-4" />
         </Button>

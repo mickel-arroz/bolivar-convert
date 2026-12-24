@@ -13,6 +13,6 @@ export const config = {
      * - service worker / PWA (sw.js, swe-worker)
      * - assets estáticos por extensión
      */
-    '/((?!_next/static|_next/image|favicon.ico|manifest.json|sw.js|swe-worker-.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|swe-worker-.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 }

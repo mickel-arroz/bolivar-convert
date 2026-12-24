@@ -94,6 +94,8 @@
   --scrollbar-thumb: oklch(0.556 0 0 / 0.4);
   --scrollbar-thumb-hover: oklch(0.556 0 0 / 0.65);
   --radius: 0.625rem;
+  /* Separación entre la barra del teléfono y el borde de abajo. */
+  --nav-bottom: max(1rem, env(safe-area-inset-bottom));
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -155,12 +157,19 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Relleno de un modal a pantalla completa: el normal (1.5rem) más el área segura. */
+@utility p-modal-safe {
+  padding: calc(1.5rem + env(safe-area-inset-top)) calc(1.5rem + env(safe-area-inset-right))
+    calc(1.5rem + env(safe-area-inset-bottom)) calc(1.5rem + env(safe-area-inset-left));
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background text-foreground min-h-full flex flex-col items-center;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
     background-image:
       radial-gradient(
         at 0% 0%,
@@ -193,7 +202,7 @@
   html[data-scroll-locked],
   body[data-scroll-locked],
   body[style*='overflow: hidden'] {
-    padding-right: 0px !important;
+    padding-right: env(safe-area-inset-right) !important;
     margin-right: 0px !important;
     overflow: hidden !important;
   }

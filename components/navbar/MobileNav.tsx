@@ -29,7 +29,7 @@ export function MobileNav() {
   }, [pathname])
 
   return (
-    <nav className="md:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-lg h-16 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] dark:shadow-[0_25px_100px_rgba(0,0,0,0.7)] bg-background/60 backdrop-blur-md border border-border/50">
+    <nav className="md:hidden fixed bottom-(--nav-bottom) left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-lg h-16 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] dark:shadow-[0_25px_100px_rgba(0,0,0,0.7)] bg-background/60 backdrop-blur-md border border-border/50">
       {/* Contenedor de Elementos - Relativo para estar sobre las capas de cristal y con flex para el layout */}
       <div className="relative z-10 flex items-center justify-around h-full w-full px-2">
         {orderedItems.slice(0, 3).map((item) => {
@@ -96,7 +96,7 @@ export function MobileNav() {
               />
             </div>
 
-            <div className="p-8 border-t border-border/10 bg-muted/20 flex flex-col items-center gap-2">
+            <div className="p-8 pb-[calc(2rem+env(safe-area-inset-bottom))] border-t border-border/10 bg-muted/20 flex flex-col items-center gap-2">
               <p className="text-xs text-muted-foreground font-medium">
                 Desarrollado por{' '}
                 <a

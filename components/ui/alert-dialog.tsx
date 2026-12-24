@@ -44,7 +44,7 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         className={cn(
           'fixed inset-0 z-50 m-auto h-fit w-[calc(100%-2rem)] max-w-sm rounded-3xl bg-card ring-1 ring-border/70 p-6 shadow-[0_24px_64px_-16px_rgb(0_0_0/0.5)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] data-ending-style:translate-y-2 data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:translate-y-4 data-starting-style:scale-[0.97] data-starting-style:opacity-0',
-          'max-lg:flex max-lg:flex-col max-lg:justify-center max-lg:overflow-y-auto max-lg:h-dvh! max-lg:max-h-dvh! max-lg:w-screen! max-lg:max-w-[100vw]! max-lg:rounded-none! max-lg:border-0! max-lg:shadow-none max-lg:ring-0 max-lg:data-starting-style:translate-y-12 max-lg:data-starting-style:scale-100 max-lg:data-ending-style:scale-100',
+          'max-lg:p-modal-safe max-lg:flex max-lg:flex-col max-lg:justify-center-safe max-lg:overflow-y-auto max-lg:h-dvh! max-lg:max-h-dvh! max-lg:w-screen! max-lg:max-w-[100vw]! max-lg:rounded-none! max-lg:border-0! max-lg:shadow-none max-lg:ring-0 max-lg:data-starting-style:translate-y-12 max-lg:data-starting-style:scale-100 max-lg:data-ending-style:scale-100',
           className
         )}
         {...props}

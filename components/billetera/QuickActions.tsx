@@ -15,7 +15,7 @@ export function FloatingExpenseButton({ dialogs, accountCount }: QuickActionsPro
       aria-label="Nuevo gasto"
       onClick={() => dialogs.openNewTransaction('expense')}
       disabled={accountCount === 0}
-      className="fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(6rem+env(safe-area-inset-bottom))] z-40 size-14 rounded-full shadow-lg md:hidden"
+      className="fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(5rem+var(--nav-bottom))] z-40 size-14 rounded-full shadow-lg md:hidden"
     >
       <PlusIcon className="size-6" />
     </Button>

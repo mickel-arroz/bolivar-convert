@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { ReactNode } from 'react'
 import { Geist, Geist_Mono, Montserrat } from 'next/font/google'
 import './globals.css'
@@ -14,6 +14,7 @@ import { OfflineBanner } from '@/components/OfflineBanner'
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 import { restoreLastSectionScript } from '@/lib/lastSection'
+import { themeColorScript } from '@/lib/themeColor'
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -34,9 +35,9 @@ const montserrat = Montserrat({
 export const metadata: Metadata = {
   title: 'Bolívar Convert',
   description: 'Tasas de cambio del Banco Central de Venezuela y Binance',
-  manifest: '/manifest.json',
   icons: {
-    icon: '/icon.svg'
+    icon: '/icon.svg',
+    apple: '/apple-icon.png'
   },
   openGraph: {
     title: 'Bolívar Convert',
@@ -61,6 +62,12 @@ export const metadata: Metadata = {
   }
 }
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover'
+}
+
 export default function RootLayout({
   children
 }: Readonly<{
@@ -74,6 +81,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col items-center" suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: restoreLastSectionScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeColorScript }} />
         {/* Guarda la zona horaria del dispositivo en la cookie `tz` antes de hidratar: el
             servidor la lee para saber cuál es el día del usuario (ADR 0005). Solo
             reescribe si cambió, por ejemplo al viajar. */}

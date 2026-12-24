@@ -20,6 +20,11 @@ export function SileoToaster() {
     <Toaster
       position={isDesktop ? 'bottom-right' : 'top-right'}
       theme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      offset={{
+        top: 'env(safe-area-inset-top)',
+        right: 'env(safe-area-inset-right)',
+        bottom: 'env(safe-area-inset-bottom)'
+      }}
       options={{ fill: 'var(--toast-bg)', roundness: 12 }}
     />
   )

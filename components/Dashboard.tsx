@@ -28,7 +28,7 @@ export function Dashboard() {
     const isUp = diff > 0
 
     return (
-      <div className={cn("flex items-center gap-1 text-xs font-bold mt-1", isUp ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400")}>
+      <div className={cn("flex items-center gap-1 text-sm font-bold tabular-nums", isUp ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400")}>
         <TrendingUpIcon className={cn("w-3 h-3", !isUp && "rotate-180")} />
         <span>{formatPercent(ratio, { minDecimals: 2 })}</span>
       </div>
@@ -39,7 +39,7 @@ export function Dashboard() {
     <div className="flex flex-col gap-5 pb-2 -mt-4 md:-mt-8 animate-in fade-in zoom-in-95 duration-500">
       <SectionHeader title="Tasas" titleHidden rates={ratesState} />
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 w-full max-w-6xl mx-auto">
+      <div className="grid gap-3 md:gap-6 md:grid-cols-2 lg:grid-cols-3 w-full max-w-6xl mx-auto">
         {loading && rates.lastUpdate === '---'
           ? RATE_CARDS_CONFIG.map((card) => <RateCardSkeleton key={card.id} label={card.label} />)
           : RATE_CARDS_CONFIG.map((card) => (
